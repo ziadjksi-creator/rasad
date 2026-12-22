@@ -1,8 +1,6 @@
 /** Installs the APK on the running emulator and checks the engine, live stores and self-update. */
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
-const { chromium } = createRequire(import.meta.url)('playwright');
 const sh = (c: string) => execSync(c, { encoding: 'utf8', maxBuffer: 1e8 });
 const sleep = (s: number) => new Promise((r) => setTimeout(r, s * 1000));
 fs.mkdirSync('results', { recursive: true });
@@ -11,70 +9,78 @@ const say = (m: string) => { console.log(m); log.push(m); fs.writeFileSync('resu
 const shot = (n: string) => sh(`adb exec-out screencap -p > results/${n}.png`);
 const PKG = 'com.ziad.rasad';
 
-async function attach() {
-  for (let i = 0; i < 40; i++) {
-    try {
-      const pid = sh(`adb shell pidof ${PKG}`).trim();
-      sh(`adb forward tcp:9333 localabstract:webview_devtools_remote_${pid}`);
-      const b = await chromium.connectOverCDP('http://127.0.0.1:9333');
-      const page = b.contexts()[0].pages()[0];
-      await page.waitForSelector('text=اكتمال الفحص التلقائي', { timeout: 20000 });
-      return { b, page };
-    } catch { await sleep(3); }
-  }
-  throw new Error('app did not start');
+/** Evaluate JS inside the app's WebView (raw DevTools protocol; Playwright cannot attach to WebView). */
+async function ev<T = any>(expression: string, timeout = 90): Promise<T> {
+  const pid = sh(`adb shell pidof ${PKG}`).trim();
+  sh(`adb forward tcp:9333 localabstract:webview_devtools_remote_${pid}`);
+  const targets = (await fetch('http://127.0.0.1:9333/json').then((r) => r.json())) as any[];
+  const ws = new WebSocket(targets.find((t) => t.type === 'page').webSocketDebuggerUrl);
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      setTimeout(() => reject(new Error('timeout: ' + expression.slice(0, 80))), timeout * 1000).unref();
+      ws.onerror = () => reject(new Error('devtools socket error'));
+      ws.onclose = () => reject(new Error('page went away'));
+      ws.onopen = () => ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true, userGesture: true } }));
+      ws.onmessage = (m) => {
+        const d = JSON.parse(String(m.data));
+        if (d.id !== 1) return;
+        if (d.result?.exceptionDetails) reject(new Error(d.result.exceptionDetails.exception?.description || 'js error'));
+        else resolve(d.result.result.value);
+      };
+    });
+  } finally { ws.close(); }
 }
-const version = (page: any) => page.evaluate(() => (document.body.textContent!.match(/إصدار التطبيق\s*(1\.0\.\d+)/) || [])[1]);
-const launch = () => sh(`adb shell monkey -p ${PKG} -c android.intent.category.LAUNCHER 1`);
+async function until(expr: string, seconds: number, what: string) {
+  let last = '';
+  for (let i = 0; i < seconds; i += 2) {
+    try { if (await ev(expr, 20)) return; } catch (e) { last = String(e); }
+    await sleep(2);
+  }
+  throw new Error(`${what} never happened ${last}`);
+}
+const launch = async () => {
+  sh(`adb shell monkey -p ${PKG} -c android.intent.category.LAUNCHER 1`);
+  await until(`document.body.innerText.includes('اكتمال الفحص التلقائي')`, 120, 'app start');
+};
+const version = () => ev<string>(`(document.body.textContent.match(/إصدار التطبيق\\s*(1\\.0\\.\\d+)/)||[])[1]`);
+const api = (p: string, post = false) => ev(`fetch('${p}',{method:'${post ? 'POST' : 'GET'}'}).then(r=>r.json())`);
 
 try {
-  sh('adb install -r rasad.apk'); launch();
-  let { b, page } = await attach();
-  say(`first launch: version ${await version(page)}`);
-  await sleep(4); shot('1-launch');
-  const stores = await page.evaluate(() => fetch('/api/stores/test', { method: 'POST' }).then((r) => r.json()));
-  for (const r of stores.results) say(`store ${r.store}: ok=${r.ok} price=${r.samplePrice} ${r.latencyMs}ms ${r.sampleTitle || r.message}`);
-  const job = await page.evaluate(() => fetch('/api/scrape/status').then((r) => r.json()));
-  say(`job: ${JSON.stringify(job.job)}`);
-  // look one real product up through the app itself, as a user would
-  await page.getByLabel('باركود صنف واحد').fill('3610340673801');
-  await page.getByRole('button', { name: 'بحث', exact: true }).click();
-  await page.getByLabel('إغلاق النافذة').waitFor({ timeout: 60000 }); await sleep(3); shot('1b-lookup');
-  await page.evaluate(() => fetch('/api/scrape/stop', { method: 'POST' }));
-  await sleep(3);
-  await b.close().catch(() => {});
-
-  const manifest = await fetch(process.env.VITE_OTA_MANIFEST! + '?t=' + Date.now()).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const manifest = await fetch(process.env.VITE_OTA_MANIFEST! + '?t=' + Date.now()).then((r) => (r.ok ? r.json() : null)) as any;
   say(`published update: ${manifest ? '1.0.' + manifest.build : 'none yet'}`);
-  await sleep(25);
-  sh(`adb shell am force-stop ${PKG}`); launch();
-  ({ b, page } = await attach());
-  await sleep(35);
-  await b.close().catch(() => {});
-  ({ b, page } = await attach());
-  const v = await version(page);
-  say(`after relaunch: version ${v}`);
-  shot('2-after-update');
-  if (manifest && v !== `1.0.${manifest.build}`) throw new Error('self-update did not apply');
-  await b.close().catch(() => {});
-  sh(`adb shell am force-stop ${PKG}`); launch();
-  ({ b, page } = await attach());
-  const again = await version(page);
-  say(`third launch: version ${again}`);
-  if (again !== v) throw new Error('update was rolled back');
-  say(`data kept after update: ${await page.locator('article').count()} item`);
-  await page.locator('article').first().scrollIntoViewIfNeeded(); await sleep(3); shot('3-cards');
-  await page.locator('article').first().click(); await sleep(2); shot('4-detail');
-  sh('adb shell input keyevent 4'); await sleep(1);
-  say(`back closes detail: ${(await page.getByLabel('إغلاق النافذة').count()) === 0}`);
-  await page.getByRole('button', { name: /تحميل Excel/ }).click(); await sleep(8); shot('5-share');
-  say(`share sheet: ${/ChooserActivity|ResolverActivity/i.test(sh('adb shell dumpsys activity activities'))}`);
+  sh('adb install -r rasad.apk');
+  await launch(); shot('1-launch'); say(`first launch: ${await version()}`);
+  if (manifest) await until(`document.body.textContent.includes('1.0.${manifest.build}')`, 90, 'self-update');
+  await sleep(12);
+  say(`after self-update: ${await version()}`); shot('2-after-update');
+
+  for (const r of (await api('/api/stores/test', true)).results)
+    say(`store ${r.store}: ok=${r.ok} price=${r.samplePrice} ${r.latencyMs}ms ${r.sampleTitle || ''} ${r.message}`);
+
+  await ev(`(()=>{const i=document.querySelector('[aria-label="باركود صنف واحد"]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,'3610340673801');
+    i.dispatchEvent(new Event('input',{bubbles:true}));setTimeout(()=>i.form.requestSubmit(),200)})()`);
+  await until(`!!document.querySelector('[aria-label="إغلاق النافذة"]')`, 90, 'barcode lookup');
+  await sleep(4); shot('3-lookup');
+  sh('adb shell input keyevent 4'); await sleep(2);
+  say(`back button closes the detail: ${await ev(`!document.querySelector('[aria-label="إغلاق النافذة"]')`)}`);
+  await sleep(4);
+
+  sh(`adb shell am force-stop ${PKG}`);
+  await launch(); await sleep(12);
+  const c = await api('/api/catalog');
+  say(`relaunch: ${await version()}, saved products ${c.catalog.length}, saved prices ${Object.keys(c.prices).length}`);
+  if (manifest && (await version()) !== `1.0.${manifest.build}`) throw new Error('update was rolled back');
+  if (c.catalog.length !== 1 || !c.prices['3610340673801']) throw new Error('data was not kept');
+  await ev(`document.querySelector('article').scrollIntoView({block:'center'})`); await sleep(3); shot('4-card');
+  await ev(`[...document.querySelectorAll('button')].find(b=>b.innerText.includes('تحميل Excel')).click()`); await sleep(8); shot('5-share');
+  say(`share sheet opened: ${/Chooser|Resolver|intentresolver/i.test(sh('adb shell dumpsys window | grep -i mCurrentFocus'))}`);
   say('DEVICE OK');
 } catch (e) {
   say('FAILED: ' + (e as Error).stack);
   try { shot('failure'); } catch {}
   process.exitCode = 1;
 } finally {
-  fs.writeFileSync('results/logcat.txt', sh('adb logcat -d').split('\n').filter((l) => /Capacitor|chromium|rasad|AndroidRuntime/i.test(l)).slice(-400).join('\n'));
+  fs.writeFileSync('results/logcat.txt', sh('adb logcat -d').split('\n').filter((l) => /Capacitor|chromium|Capgo|AndroidRuntime/i.test(l) && !/AppsFilter|CapacitorCookies/.test(l)).map((l) => l.slice(0, 400)).slice(-600).join('\n'));
   process.exit(process.exitCode ?? 0);
 }
