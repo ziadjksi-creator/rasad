@@ -52,7 +52,7 @@ try {
     fetch(u + '?t=' + Date.now()).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
   const manifest = (manifests.filter(Boolean) as any[]).sort((a, b) => b.build - a.build)[0];
   say(`published update: ${manifest ? '2.0.' + (manifest.build - 24) : 'none yet'}`);
-  sh('adb install -r rasad.apk');
+  sh('adb install -r rasad-v2.apk');
   await launch(); shot('1-launch'); say(`first launch: ${await version()}`);
   if (manifest) await until(`document.body.textContent.includes('2.0.${manifest.build - 24}')`, 90, 'self-update');
   await sleep(12);
