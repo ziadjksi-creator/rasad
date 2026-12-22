@@ -123,7 +123,7 @@ try {
   say('nice list kept, bytes: ' + await ev(`new Promise((ok,no)=>{const q=indexedDB.open('rasad-own',1);q.onerror=()=>no(q.error);q.onsuccess=()=>{const st=q.result.transaction('kv','readwrite').objectStore('kv');const g=st.get('nice');g.onsuccess=()=>{
     const d=JSON.parse(g.result);d.at-=2*3600e3;for(const h of d.hits)h.price=1;const t=JSON.stringify(d);st.put(t,'nice').onsuccess=()=>ok(t.length)}}})`));
   sh(`adb shell am force-stop ${PKG}`); await sleep(3); await launch();
-  say('nice price from the old list: ' + await ev(`fetch('/api/scrape/one',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({productId:'3610340673801',stores:['niceone']})}).then(r=>r.json()).then(d=>d.record.stores.niceone.price+' '+d.record.stores.niceone.matchMethod)`));
+  say('nice price from the old list: ' + await ev(`fetch('/api/lookup/one',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({barcode:'3610340673801'})}).then(r=>r.json()).then(d=>d.record.stores.niceone.price+' '+d.record.stores.niceone.matchMethod)`));
   // smoothness: how often the screen freezes in the seconds after opening, and while a list is being scanned
   const frames = `(async(s)=>{const f=[];let last=performance.now();const end=last+s*1000;await new Promise(d=>{const g=t=>{f.push(t-last);last=t;t<end?requestAnimationFrame(g):d()};requestAnimationFrame(g)});
     return {fps:Math.round(f.length/s),frozenMs:Math.round(f.filter(x=>x>100).reduce((a,b)=>a+b,0)),freezes:f.filter(x=>x>100).length,worst:Math.round(Math.max(...f))}})`;
