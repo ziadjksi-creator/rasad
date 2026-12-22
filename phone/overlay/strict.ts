@@ -1,9 +1,9 @@
 /**
- * Arabic / English product normalization, query generation, and match scoring
- * so barcode fallbacks still match the exact product, type, and bottle size.
+ * Strict variant check. Runs on top of whatever matcher the AI Studio project ships and can only
+ * lower its score: same brand + type + size is not proof that it is the same product.
  */
 
-export interface NormalizedProductInfo {
+interface NormalizedProductInfo {
   original: string;
   normalized: string;
   tokens: string[];
@@ -74,6 +74,11 @@ const SYNONYMS: Array<[RegExp, string]> = [
   [/كثيف|كثافة|volume|thick/gi, ' volume '],
   [/ترطيب|مرطب|hydrat|moistur/gi, ' hydra '],
   [/لاميلار|lamellar/gi, ' lamellar '],
+  [/نياسيناميد|نياسين|niacinamide/gi, ' niacinamide '],
+  [/ريتينول|retinol/gi, ' retinol '],
+  [/العيوب|عيوب|بثور|حب\s*الشباب|blemish\w*|acne/gi, ' blemish '],
+  [/تنعيم|لتنعيم|smoothing/gi, ' smoothing '],
+  [/رغوي|foaming/gi, ' foaming '],
   [/موز|banana/gi, ' banana '],
   [/بابايا|papaya/gi, ' papaya '],
   [/جوجوبا|jojoba/gi, ' jojoba '],
@@ -106,7 +111,7 @@ const STOP_WORDS = new Set([
   'فائق', 'اللمعان', 'الباهت', 'لتلميع', 'للرجال', 'رجال', 'نساء', 'سيدات', 'اطفال', 'أطفال',
 ]);
 
-export function normalizeArabicText(input: string): string {
+function normalizeArabicText(input: string): string {
   return (input || '')
     .replace(ARABIC_DIACRITICS, '')
     .replace(/[أإآٱ]/g, 'ا')
@@ -119,7 +124,7 @@ export function normalizeArabicText(input: string): string {
     .toLowerCase();
 }
 
-export function extractSizeMl(text: string): number | null {
+function extractSizeMl(text: string): number | null {
   const s = normalizeArabicText(text);
   // Check liters like "1.15 لتر" or "1.5l"
   const literMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:لتر|liter|litre|l)\b/i);
@@ -143,7 +148,7 @@ export function extractSizeMl(text: string): number | null {
   return null;
 }
 
-export function detectProductType(text: string): NormalizedProductInfo['type'] {
+function detectProductType(text: string): NormalizedProductInfo['type'] {
   const s = normalizeArabicText(text);
   if (/شامبو.*بلسم|بلسم.*شامبو|2\s*[*فيx]\s*1/.test(s)) return 'shampoo';
   if (/مثبت\s*شعر|سبراي\s*مثبت|hairspray|hair\s*spray|ايلنت|elnett/.test(s)) return 'spray';
@@ -159,7 +164,7 @@ export function detectProductType(text: string): NormalizedProductInfo['type'] {
   return 'other';
 }
 
-export function analyzeProduct(text: string): NormalizedProductInfo {
+function analyzeProduct(text: string): NormalizedProductInfo {
   const norm = normalizeArabicText(text);
   let canonical = norm;
   for (const [re, rep] of SYNONYMS) {
@@ -201,7 +206,7 @@ const VARIANT_TOKENS = new Set([
   'strawberry', 'mint', 'lemon', 'apple', 'moringa', 'grape', 'blackseed', 'vitamino', 'absolut', 'silver',
   'prolonger', 'blondifier', 'castor', 'lamellar',
   'banana', 'papaya', 'jojoba', 'hibiscus', 'henna', 'yogurt', 'ceramide', 'arginine', 'pomegranate', 'lavender',
-  'pineapple', 'apricot', 'chamomile', 'garlic', 'onion', 'arugula', 'rosemary', 'rose', 'silk', 'botanix',
+  'pineapple', 'apricot', 'chamomile', 'garlic', 'onion', 'arugula', 'rosemary', 'rose', 'silk', 'botanix', 'niacinamide', 'retinol', 'blemish', 'smoothing', 'foaming',
 ]);
 /** What the product promises; weaker than an ingredient but still tells variants apart. */
 const BENEFIT_TOKENS = new Set(['dandruff', 'fall', 'repair', 'color', 'curly', 'smooth', 'volume', 'hydra']);
@@ -251,134 +256,15 @@ function variantCap(target: NormalizedProductInfo, cand: NormalizedProductInfo):
   return ratio < 0.75 || twoInOneDiffers ? APPROXIMATE : 99;
 }
 
-/**
- * Compute match confidence (0..100) between catalog product and scraped candidate.
- */
-export function scoreCandidate(
-  target: NormalizedProductInfo,
-  candidateTitle: string,
-  candidateBarcode?: string | null,
-  targetBarcode?: string
-): { score: number; exactBarcode: boolean } {
-  if (candidateBarcode && targetBarcode) {
-    const cb = candidateBarcode.replace(/\D/g, '');
-    const tb = targetBarcode.replace(/\D/g, '');
-    if (cb.length >= 8 && cb === tb) {
-      return { score: 100, exactBarcode: true };
-    }
-  }
-
-  const cand = analyzeProduct(candidateTitle);
-  let score = 0;
-
-  // Brand match is mandatory for reliable non-barcode matching
-  if (target.brandKey) {
-    if (cand.brandKey === target.brandKey) {
-      score += 30;
-    } else if (cand.brandKey && cand.brandKey !== target.brandKey) {
-      score -= 60; // Clearly different known brand
-    } else {
-      // Candidate does not mention the target brand at all (e.g., Aussie, Embrace, EO, GB Organic)
-      // Allow sub-lines like Elvive (L'Oreal) or Ultra Doux (Garnier) only when the sub-line itself matches
-      const hasSubline =
-        (target.brandKey === 'loreal' && /\belvive\b|\belseve\b|\bmatrix\b/.test(cand.normalized)) ||
-        (target.brandKey === 'garnier' && /\bultradoux\b/.test(cand.normalized));
-      if (hasSubline) {
-        score += 18;
-      } else {
-        score -= 45;
-      }
-    }
-  }
-
-  // Product type match (never confuse shampoo with conditioner, serum, or hairspray!)
-  if (target.type !== 'other' && cand.type !== 'other') {
-    if (target.type === cand.type) {
-      score += 20;
-    } else {
-      score -= 40;
-    }
-  } else if (target.type !== 'other' && cand.type === 'other') {
-    score -= 12;
-  }
-
-  // Bottle size match (400ml vs 600ml is a different SKU!)
-  if (target.sizeMl && cand.sizeMl) {
-    const diff = Math.abs(target.sizeMl - cand.sizeMl);
-    if (diff === 0) {
-      score += 22;
-    } else if (diff <= 25) {
-      score += 10; // e.g. 340ml vs 350ml or 375ml vs 390ml
-    } else {
-      score -= 30; // clearly wrong size
-    }
-  }
-
-  // Token overlap (key product line ingredients/names)
-  const targetFeatureTokens = target.tokens.filter((t) => t !== target.brandKey);
-  if (targetFeatureTokens.length > 0) {
-    let matched = 0;
-    for (const tk of targetFeatureTokens) {
-      if (cand.tokens.includes(tk) || cand.normalized.includes(tk)) {
-        matched += 1;
-      }
-    }
-    score += Math.round((matched / targetFeatureTokens.length) * 35);
-  }
-
-  // Penalize retail bundles/multi-packs (ignore wholesale carton notation like ك*12 or 24*350مل)
+/** Highest score (0..99) the evidence allows for this candidate title. */
+export function strictCap(targetName: string, candidateTitle: string): number {
+  const target = analyzeProduct(targetName);
   const targetIsRetailBundle = /عرض|مجانا|\+\s*بلسم|2\s*[*في×x]\s*1|مجموعة|طقم/.test(target.original);
   const candIsPack =
     /\+\s*بلسم|مجموعة|عرض|مزدوج|توأم|(?:^|\s)2\s*(?:حبة|قطعة|عبوة|حبات|قطع)|قطعتين|حبتين|عبوتين|\d\s*[x×]\s*2(?!\d)|bundle|\bduo\b|\btrio\b|twin/i.test(
       candidateTitle
     );
-  if (!targetIsRetailBundle && candIsPack) {
-    // A twin pack's price is never the price of one bottle
-    score = Math.min(score - 24, REJECTED);
-  }
-
-  score = Math.min(score, variantCap(target, cand));
-
-  return { score: Math.max(0, Math.min(99, score)), exactBarcode: false };
-}
-
-/**
- * Clean noisy wholesale carton descriptions like "ك*24" or "24*350مل" into clean search queries.
- */
-export function buildSearchQueries(name: string): string[] {
-  const cleaned = name
-    .replace(/ك\s*[*×x]\s*\d+/gi, ' ')
-    .replace(/\b\d+\s*[*×x]\s*(?=\d{2,4})/gi, ' ')
-    .replace(/\b1\s*[*×x]\s*\d+\s*[*×x]\s*/gi, ' ')
-    .replace(/شامبو\s+شعر|بلسم\s+شعر/gi, (m) => m.split(/\s+/)[0])
-    .replace(/\s+/g, ' ')
-    .trim();
-
-  // Fix common colloquial Arabic spellings for Saudi retail search engines
-  const smart = cleaned
-    .replace(/جليكو\s*جلوس/gi, 'جليكوليك جلوس')
-    .replace(/جلايكو\s*جلوس/gi, 'جليكوليك جلوس')
-    .replace(/غارانييه|غارنيه|جارنيير/gi, 'غارنييه')
-    .replace(/الترادوكس/gi, 'الترا دوكس')
-    .replace(/صنصيلك/gi, 'صانسيلك')
-    .replace(/هيداند\s*شولدرز/gi, 'هيد اند شولدرز')
-    .replace(/هريل\s*ايسنسز/gi, 'هيربل ايسنسز')
-    .replace(/الال?في[فڤ]/gi, 'إلفيف')
-    .replace(/الارجينين/gi, 'أرجينين')
-    .replace(/لااسطورى/gi, 'الاسطوري')
-    .replace(/الفرولة/gi, 'الفراولة')
-    .replace(/المروينجا/gi, 'المورينجا');
-
-  const queries: string[] = [];
-  if (smart) queries.push(smart);
-
-  // Shorter query: first 5 meaningful tokens + size
-  const tokens = smart.split(/\s+/).filter((t) => t.length >= 2);
-  if (tokens.length > 5) {
-    const size = extractSizeMl(name);
-    const shortQ = tokens.slice(0, 4).join(' ') + (size ? ` ${size}` : '');
-    if (!queries.includes(shortQ)) queries.push(shortQ);
-  }
-
-  return queries.slice(0, 2);
+  // A twin pack's price is never the price of one bottle
+  if (!targetIsRetailBundle && candIsPack) return REJECTED;
+  return variantCap(target, analyzeProduct(candidateTitle));
 }

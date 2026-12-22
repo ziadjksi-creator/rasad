@@ -1,28 +1,9 @@
 {
   "compilerOptions": {
-    "target": "ES2022",
-    "experimentalDecorators": true,
-    "useDefineForClassFields": false,
-    "module": "ESNext",
-    "types": ["vite/client"],
-    "lib": [
-      "ES2022",
-      "DOM",
-      "DOM.Iterable"
-    ],
-    "skipLibCheck": true,
-    "moduleResolution": "bundler",
-    "isolatedModules": true,
-    "moduleDetection": "force",
-    "allowJs": true,
-    "jsx": "react-jsx",
-    "paths": {
-      "@/*": [
-        "./*"
-      ]
-    },
-    "allowImportingTsExtensions": true,
-    "noEmit": true
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler", "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["vite/client", "node"], "jsx": "react-jsx", "strict": true, "skipLibCheck": true, "noEmit": true,
+    "isolatedModules": true, "allowImportingTsExtensions": true,
+    "paths": { "studio:matcher": ["./upstream/server/matcher.ts"], "studio:scrapers": ["./upstream/server/scrapers.ts"] }
   },
-  "exclude": ["dist"]
+  "include": ["phone", "test", "vite.config.ts"]
 }

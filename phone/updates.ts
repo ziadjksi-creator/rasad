@@ -1,6 +1,7 @@
 import { App as NativeApp } from '@capacitor/app';
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
+import { toast } from './toast';
 
 /**
  * Over-the-air updates: every push publishes a web bundle; the app downloads it silently and
@@ -8,7 +9,8 @@ import { CapacitorUpdater } from '@capgo/capacitor-updater';
  */
 export const BUILD: number = Number(import.meta.env.VITE_BUILD || 0);
 export const APP_VERSION = `1.0.${BUILD}`;
-const MANIFEST_URL: string | undefined = import.meta.env.VITE_OTA_MANIFEST;
+/** One manifest per repository that can publish (AI Studio project, phone layer); the newest wins. */
+const MANIFEST_URLS: string[] = (import.meta.env.VITE_OTA_MANIFESTS || '').split(',').filter(Boolean);
 const PENDING_KEY = 'rasad.pendingBundle';
 const TRIES_KEY = 'rasad.updateTries';
 const SEEN_KEY = 'rasad.seenBuild';
@@ -40,9 +42,15 @@ const ls = {
   },
 };
 
-const toast = (text: string): void => {
-  window.dispatchEvent(new CustomEvent('rasad:toast', { detail: { kind: 'ok', text } }));
-};
+async function readManifest(base: string): Promise<Manifest | null> {
+  try {
+    const res = await CapacitorHttp.get({ url: `${base}?t=${Date.now()}`, connectTimeout: 8000, readTimeout: 8000 });
+    const m = (typeof res.data === 'string' ? JSON.parse(res.data) : res.data) as Manifest;
+    return res.status === 200 && m.build > 0 ? m : null;
+  } catch {
+    return null;
+  }
+}
 
 export function startUpdates(ready: Promise<void>, isScanning: () => Promise<boolean>): void {
   if (!Capacitor.isNativePlatform()) return;
@@ -53,8 +61,8 @@ export function startUpdates(ready: Promise<void>, isScanning: () => Promise<boo
     const seen = Number(ls.get(SEEN_KEY) || 0);
     if (seen && seen < BUILD) setTimeout(() => toast(`تم تحديث التطبيق تلقائياً إلى الإصدار ${APP_VERSION}`), 1200);
     ls.set(SEEN_KEY, String(BUILD));
-  });
-  if (!MANIFEST_URL) return;
+  }).catch(() => undefined);
+  if (MANIFEST_URLS.length === 0) return;
 
   let busy = false;
   let lastCheck = 0;
@@ -73,13 +81,9 @@ export function startUpdates(ready: Promise<void>, isScanning: () => Promise<boo
     busy = true;
     lastCheck = Date.now();
     try {
-      const res = await CapacitorHttp.get({
-        url: `${MANIFEST_URL}?t=${Date.now()}`,
-        connectTimeout: 8000,
-        readTimeout: 8000,
-      });
-      const m = (typeof res.data === 'string' ? JSON.parse(res.data) : res.data) as Manifest;
-      if (res.status !== 200 || !(m.build > BUILD)) return;
+      const found = await Promise.all(MANIFEST_URLS.map(readManifest));
+      const m = found.filter((x) => x !== null).sort((a, b) => b.build - a.build)[0];
+      if (!m || !(m.build > BUILD)) return;
       if (Number((await NativeApp.getInfo()).build) < m.minApk) {
         toast('يوجد إصدار جديد يحتاج تثبيت ملف APK جديد');
         return;

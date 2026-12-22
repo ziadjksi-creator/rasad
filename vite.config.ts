@@ -1,69 +1,55 @@
+/**
+ * Builds the phone app out of the untouched AI Studio project in ./upstream:
+ * its UI as is, plus phone/ around it, and its server.ts inside a worker with small Node stand-ins.
+ */
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import fs from 'fs';
-import path from 'path';
-import {defineConfig} from 'vite';
+import path from 'node:path';
+import { defineConfig, type Plugin } from 'vite';
 
-// `vite build --mode mobile` produces the phone bundle (engine runs on the device, see src/mobile)
-export default defineConfig(({mode}) => {
-  const mobile = mode === 'mobile';
-  return {
-    ...(mobile
-      ? {
-          base: './',
-          publicDir: false as const,
-          build: {outDir: 'dist-mobile', target: 'chrome87'},
-          worker: {format: 'es' as const},
-          define: {'process.env.NAHDI_ALGOLIA_APP_ID': 'undefined', 'process.env.NAHDI_ALGOLIA_SEARCH_KEY': 'undefined'},
-        }
-      : {}),
-    plugins: [
-      react(),
-      tailwindcss(),
-      // The phone app ships its own fonts, so it also looks right offline
-      mobile && {
-        name: 'strip-remote-fonts',
-        transformIndexHtml: (html: string) =>
-          html
-            .replace(/\s*<link[^>]+fonts\.g[^>]+>/g, '')
-            .replace('initial-scale=1.0', 'initial-scale=1.0, viewport-fit=cover'),
-      },
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
-      {
-        name: 'copy-unbundled-src-assets',
-        apply: 'build',
-        closeBundle(error?: Error): void {
-          if (error) {
-            return;
-          }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
-          const distAssets = path.resolve(distDir, 'src/assets');
-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
-          }
-        },
-      },
-    ],
-    // Pre-bundle pre-installed React hook libraries at boot so lazy discovery
-    // with HMR disabled cannot split React across mismatched .vite/deps hashes.
-    optimizeDeps: {
-      include: ['react', 'react-dom', 'react-dom/client', 'lucide-react'],
-    },
-    resolve: {
-      dedupe: ['react', 'react-dom'],
-      alias: {
-        '@': path.resolve(__dirname, '.'),
-      },
-    },
-    server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modify—file watching is disabled to prevent flickering during agent edits.
-      hmr: process.env.DISABLE_HMR !== 'true',
-      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
-      watch: process.env.DISABLE_HMR === 'true' ? null : {},
-    },
-  };
+const at = (p: string) => path.resolve(__dirname, p).replace(/\\/g, '/');
+const up = at('upstream');
+
+const serverOnPhone = (): Plugin => ({
+  name: 'server-on-phone',
+  enforce: 'pre',
+  resolveId(source, importer) {
+    if (source === 'studio:matcher') return `${up}/server/matcher.ts`;
+    if (source === 'studio:scrapers') return `${up}/server/scrapers.ts`;
+    const from = (importer || '').split('?')[0].replace(/\\/g, '/');
+    if (!from.startsWith(`${up}/`) || from.includes('/node_modules/')) return null;
+    const node = source.replace(/^node:/, '');
+    if (['fs', 'path', 'express', 'dotenv', 'vite'].includes(node)) return at(`phone/shims/${node}.ts`);
+    if (node === 'fs/promises') return at('phone/shims/fs.ts');
+    if (node === 'url') return at('phone/shims/path.ts');
+    if (node === 'dotenv/config') return at('phone/shims/dotenv.ts');
+    if (from.startsWith(`${up}/server`)) {
+      if (/(^|\/)matcher(\.ts)?$/.test(source)) return at('phone/overlay/matcher.ts');
+      if (/(^|\/)scrapers(\.ts)?$/.test(source)) return at('phone/overlay/scrapers.ts');
+    }
+    return null;
+  },
+});
+
+const phoneShell = (): Plugin => ({
+  name: 'phone-shell',
+  enforce: 'pre',
+  transformIndexHtml: (html) =>
+    html
+      .replace(/\s*<link[^>]+fonts\.g[^>]+>/g, '') // fonts are bundled, so it looks right offline too
+      .replace('initial-scale=1.0', 'initial-scale=1.0, viewport-fit=cover'),
+  transform(code, id) {
+    if (id.split('?')[0].replace(/\\/g, '/') === `${up}/src/main.tsx`) return `import ${JSON.stringify(at('phone/bootstrap.ts'))};\n${code}`;
+    return null;
+  },
+});
+
+export default defineConfig({
+  root: up,
+  base: './',
+  publicDir: false,
+  plugins: [phoneShell(), react(), tailwindcss()],
+  resolve: { dedupe: ['react', 'react-dom'], alias: { '@': up } },
+  worker: { format: 'es', plugins: () => [serverOnPhone()] },
+  build: { outDir: at('dist-mobile'), emptyOutDir: true, target: 'chrome87' },
 });

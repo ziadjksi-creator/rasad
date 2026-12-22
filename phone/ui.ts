@@ -1,0 +1,110 @@
+/**
+ * Fits whatever UI the AI Studio project ships to a phone, from the outside: no component is edited,
+ * and anything not recognised simply keeps its original look.
+ */
+import { canShare, shareBlob } from './share';
+
+const LAYOUT_KEY = 'rasad.layout';
+const layout = (): 'cards' | 'table' => {
+  try { return localStorage.getItem(LAYOUT_KEY) === 'table' ? 'table' : 'cards'; } catch { return 'cards'; }
+};
+
+function applyLayout(): void {
+  document.documentElement.dataset.layout = layout();
+}
+
+/** Wide tables become cards: tag them and copy each column's header onto its cells for the labels. */
+function tagTables(): void {
+  for (const table of document.querySelectorAll<HTMLTableElement>('main table')) {
+    const heads = [...table.querySelectorAll('thead th')];
+    if (heads.length < 6) continue;
+    const kind = heads[0].querySelector('input[type=checkbox]') ? 'products' : 'list';
+    if (table.dataset.phone !== kind) table.dataset.phone = kind;
+    const labels = heads.map((th) => (th.firstElementChild && !th.querySelector('input') ? th.firstElementChild.textContent : th.textContent)?.trim() || '');
+    for (const row of table.tBodies[0]?.rows || []) {
+      if (row.cells.length !== heads.length) continue;
+      for (let i = 0; i < labels.length; i++) {
+        const cell = row.cells[i];
+        if (cell.dataset.label !== labels[i]) cell.dataset.label = labels[i];
+      }
+    }
+  }
+}
+
+/** Version and layout switch, at the bottom of the side menu. */
+function addMenuFooter(version: string): void {
+  const aside = document.querySelector('aside nav')?.parentElement;
+  if (!aside || aside.querySelector('.phone-footer')) return;
+  const box = document.createElement('div');
+  box.className = 'phone-footer';
+  const draw = (): void => {
+    box.innerHTML = `<button type="button">عرض المنتجات: <b>${layout() === 'cards' ? 'بطاقات' : 'جدول'}</b></button>
+      <div>إصدار التطبيق <span dir="ltr">${version}</span></div>`;
+    box.querySelector('button')!.onclick = () => {
+      try { localStorage.setItem(LAYOUT_KEY, layout() === 'cards' ? 'table' : 'cards'); } catch { /* private mode */ }
+      applyLayout();
+      draw();
+    };
+  };
+  draw();
+  aside.append(box);
+}
+
+const onScreen = (el: Element): boolean => {
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight;
+};
+
+/** Android back: close what is open, then return to the first tab. False when there is nothing left. */
+export function goBack(): boolean {
+  const close = [...document.querySelectorAll<HTMLElement>('button[aria-label^="إغلاق"]')].reverse().find(onScreen);
+  if (close) {
+    close.click();
+    return true;
+  }
+  const home = document.querySelector<HTMLElement>('aside nav button');
+  const others = [...document.querySelectorAll('aside nav button')].slice(1);
+  if (home && others.some((b) => b.className !== home.className && others.filter((o) => o.className === b.className).length === 1 && others.length > 1)) {
+    home.click();
+    return true;
+  }
+  return false;
+}
+
+export function adaptUi(version: string): void {
+  applyLayout();
+  let queued = false;
+  const pass = (): void => {
+    queued = false;
+    tagTables();
+    addMenuFooter(version);
+  };
+  new MutationObserver(() => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(pass);
+  }).observe(document.documentElement, { childList: true, subtree: true });
+
+  // Android greys out .xlsx files when the picker is given a list of extensions
+  document.addEventListener('click', (e) => {
+    if (e.target instanceof HTMLInputElement && e.target.type === 'file') e.target.removeAttribute('accept');
+  }, true);
+
+  if (!canShare()) return;
+  const blobs = new Map<string, Blob>();
+  const create = URL.createObjectURL.bind(URL);
+  URL.createObjectURL = (obj: Blob | MediaSource) => {
+    const url = create(obj);
+    if (obj instanceof Blob) {
+      blobs.set(url, obj);
+      setTimeout(() => blobs.delete(url), 60_000);
+    }
+    return url;
+  };
+  const click = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+    const blob = this.download ? blobs.get(this.href) : undefined;
+    if (blob) void shareBlob(this.download, blob);
+    else click.call(this);
+  };
+}

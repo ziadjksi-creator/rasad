@@ -28,6 +28,20 @@ export function mockStore(rawUrl: string, body?: string): MockReply | null {
       ? { status: 200, type: 'application/javascript', body: 'algolia("ABCDE12345","0123456789abcdef0123456789abcdef");"prod_ar_products"' }
       : html('<script src="/_next/static/chunks/app/search-1.js"></script>');
   }
+  if (u.hostname === 'api.lableb.com') {
+    const results = q === '3610340673801'
+      ? [{ lang: 'ar', name: 'لوريال باريس - شامبو الفيف جليكوليك جلوس 400 مل', skus: [q], price: 20, sale_price: 13.57, is_sale: true, is_available: true, stock_quantity: 120, url: 'https://daralamirat.com.sa/ar/x/p1' }]
+      : [];
+    return { status: 200, type: 'application/json', body: JSON.stringify({ response: { results } }) };
+  }
+  if (u.hostname.toLowerCase() === 'e49bsrdt7i-dsn.algolia.net') {
+    const first = String(body).includes('product_id%3E%3D0%22');
+    const hits = first
+      ? [{ product_id: 1, isbn: '3610340673801', price: 13.0435, actualPrice: 21.7391, tax_class_id: 9, inStock: 0, ar: { name: 'لوريال باريس شامبو ايفليف جليكوليك جلوس - 400مل' } },
+         ...Array.from({ length: 1100 }, (_, i) => ({ product_id: i + 2, isbn: String(7000000000000 + i), price: 10, ar: { name: 'x' } }))]
+      : [];
+    return { status: 200, type: 'application/json', body: JSON.stringify({ results: [{ hits }] }) };
+  }
   if (u.hostname.toLowerCase() === 'abcde12345-dsn.algolia.net') {
     const query = String(JSON.parse(body || '{}').query || '');
     const hits = /جليكوليك جلوس/.test(query) && /شامبو/.test(query)

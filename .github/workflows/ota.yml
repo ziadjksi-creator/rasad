@@ -1,32 +1,44 @@
 name: phone-update
-# Every push to main becomes an over-the-air update: phones download it by themselves, no APK needed.
+# Builds the phone app from the AI Studio project (rasad-studio) + this repo's phone layer, tests it and
+# publishes it as an over-the-air update in the repository that called it. Phones pick the newest.
 on:
   push:
     branches: [main]
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: write
-concurrency: phone-update
+concurrency:
+  group: phone-update-${{ github.repository }}
+  cancel-in-progress: true
 jobs:
   publish:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with: { repository: ziadjksi-creator/rasad, ref: main, fetch-depth: 0 }
+      - uses: actions/checkout@v4
+        with: { repository: ziadjksi-creator/rasad-studio, ref: main, fetch-depth: 0, path: upstream }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci --no-audit --no-fund
-      - run: npx tsc --noEmit && npm test
-      - name: Drive the phone UI
+      - run: npm test
+      - name: Build
+        run: |
+          # commits on both sides: always grows, and equal for equal content
+          N=$(( $(git rev-list --count HEAD) + $(git -C upstream rev-list --count HEAD) ))
+          echo "VITE_BUILD=$N" >> "$GITHUB_ENV"
+          export VITE_BUILD=$N
+          B=https://raw.githubusercontent.com/ziadjksi-creator
+          export VITE_OTA_MANIFESTS=$B/rasad-studio/ota/latest.json,$B/rasad/ota/latest.json
+          npm run build
+      - name: Try it before publishing
         run: |
           npm i --no-save --no-audit --no-fund playwright && npx playwright install --with-deps chromium
-          npm run test:phone
-      - name: Build and publish the bundle
-        env:
-          VITE_BUILD: ${{ github.run_number }}
-          VITE_OTA_MANIFEST: https://raw.githubusercontent.com/${{ github.repository }}/ota/latest.json
+          npx tsx test/phone-ui.mts gate
+      - name: Publish
         run: |
-          npm run build:mobile
           mkdir /tmp/ota && (cd dist-mobile && zip -qr /tmp/ota/app-$VITE_BUILD.zip .)
           node -e '
             const fs=require("fs"),c=require("crypto"),n=+process.env.VITE_BUILD;
@@ -34,7 +46,7 @@ jobs:
               url:`https://raw.githubusercontent.com/${process.env.GITHUB_REPOSITORY}/ota/app-${n}.zip`,
               checksum:c.createHash("sha256").update(fs.readFileSync(`/tmp/ota/app-${n}.zip`)).digest("hex"),
               ...JSON.parse(fs.readFileSync("ota.json"))}))'
-          cat /tmp/ota/latest.json
+          cat /tmp/ota/latest.json; echo "### 📱 نزل للموبايل: الإصدار 1.0.$VITE_BUILD" >> "$GITHUB_STEP_SUMMARY"
           cd /tmp/ota && git init -q -b ota && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "v1.0.$VITE_BUILD"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ota

@@ -1,16 +1,16 @@
-# رصد الأسعار
+# رصد الأسعار — تطبيق الموبايل
 
-مقارنة أسعار منتجات العناية في دار الأميرات ونايس ون والنهدي وأوت لت العناية.
+التطبيق نفسه بيتعدّل في Google AI Studio (المستودع [rasad-studio](https://github.com/ziadjksi-creator/rasad-studio)). المستودع ده فيه طبقة الموبايل بس.
+
+**إزاي التحديث بيوصل:** تعديل في AI Studio ثم Push to GitHub ← بناء واختبار تلقائي ← الموبايل ينزل الإصدار الجديد لوحده. لو الاختبار فشل، الموبايل يفضل على آخر إصدار سليم.
 
 | | |
 |---|---|
-| `server/core.ts`, `server/scrapers.ts`, `server/matcher.ts` | المحرك (مشترك بين الويب والموبايل) |
-| `server.ts` | نسخة الويب: Express وحفظ على القرص |
-| `src/` | الواجهة (مشتركة) |
-| `src/mobile/` | تشغيل المحرك داخل الهاتف، الحفظ المحلي، والتحديث التلقائي |
+| `phone/engine.worker.ts`, `phone/shims/` | تشغيل `server.ts` بتاع AI Studio زي ما هو داخل الموبايل |
+| `phone/overlay/` | البحث بالباركود المضبوط (نايس ون ودار الأميرات) وتشديد المطابقة بالاسم |
+| `phone/ui.ts`, `phone/phone.css` | البطاقات، زر الرجوع، مشاركة الملفات |
+| `phone/updates.ts` | التحديث التلقائي |
 
-**الويب:** `npm install` ثم `npm run dev` (http://localhost:3000)، وللإنتاج `npm run build` ثم `NODE_ENV=production npm start`.
+**تشغيل محلي:** `npm install`، `npm run studio`، `npm run build`، ثم `npm test` و`npm run test:phone`.
 
-**الموبايل:** أي push على `main` يُختبر ثم يصل للهواتف كتحديث تلقائي. ملف APK جديد مطلوب فقط عند تغيير `android/` أو إضافة إضافة native، ووقتها ارفع `minApk` في `ota.json`.
-
-**الاختبارات:** `npm test` للمحرك، `npm run test:phone` للواجهة، و`apk.yml` على محاكي أندرويد فعلي.
+ملف APK جديد مطلوب فقط عند تغيير `android/` أو إضافة مكتبة native، ووقتها ارفع `minApk` في `ota.json`.

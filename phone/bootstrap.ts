@@ -8,10 +8,18 @@ import '@fontsource/ibm-plex-sans-arabic/700.css';
 import '@fontsource/jetbrains-mono/latin-400.css';
 import '@fontsource/jetbrains-mono/latin-500.css';
 import '@fontsource/jetbrains-mono/latin-600.css';
-import type { FromWorker, NetRequest, NetResponse, ToWorker } from './protocol';
-import { startUpdates } from './updates';
+import './phone.css';
+import type { ApiReply, FromWorker, NetRequest, NetResponse, ToWorker } from './protocol';
+import { adaptUi, goBack } from './ui';
+import { APP_VERSION, startUpdates } from './updates';
 
 const native = Capacitor.isNativePlatform();
+
+/** Android wants JSON bodies as objects. */
+function parseBody(body: string | undefined): unknown {
+  if (body === undefined) return undefined;
+  try { return JSON.parse(body); } catch { return body; }
+}
 
 async function doNet(req: NetRequest): Promise<NetResponse> {
   if (!native) {
@@ -22,10 +30,10 @@ async function doNet(req: NetRequest): Promise<NetResponse> {
     url: req.url,
     method: req.method,
     headers: req.headers,
-    data: req.body === undefined ? undefined : JSON.parse(req.body),
+    data: parseBody(req.body),
     responseType: 'text',
-    connectTimeout: 10000,
-    readTimeout: 10000,
+    connectTimeout: 12000,
+    readTimeout: 25000,
   });
   return {
     status: r.status,
@@ -39,17 +47,19 @@ const realFetch = window.fetch.bind(window);
 const worker = new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'module' });
 const send = (msg: ToWorker): void => worker.postMessage(msg);
 
-const apiWaiting = new Map<number, (r: { status: number; json: unknown }) => void>();
+const apiWaiting = new Map<number, (r: ApiReply) => void>();
 let apiSeq = 0;
 let markReady: () => void;
-const ready = new Promise<void>((r) => (markReady = r));
+let markFailed: (e: Error) => void;
+const ready = new Promise<void>((ok, no) => ((markReady = ok), (markFailed = no)));
+ready.catch((e) => console.error('engine did not start', e));
 
 worker.onmessage = (ev: MessageEvent<FromWorker>) => {
   const msg = ev.data;
-  if (msg.t === 'ready') {
-    markReady();
-  } else if (msg.t === 'api') {
-    apiWaiting.get(msg.id)?.({ status: msg.status, json: msg.json });
+  if (msg.t === 'ready') markReady();
+  else if (msg.t === 'failed') markFailed(new Error(msg.error));
+  else if (msg.t === 'api') {
+    apiWaiting.get(msg.id)?.(msg.reply);
     apiWaiting.delete(msg.id);
   } else {
     doNet(msg.req).then(
@@ -58,26 +68,25 @@ worker.onmessage = (ev: MessageEvent<FromWorker>) => {
     );
   }
 };
-worker.onerror = (e) => console.error('engine worker error', e.message);
+worker.onerror = (e) => markFailed(new Error(e.message));
 
 /** The UI keeps calling fetch('/api/...') exactly like the web app; here it is answered on the phone. */
 window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-  if (typeof input !== 'string' || !input.startsWith('/api/')) return realFetch(input, init);
+  const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  const path = raw.startsWith(`${location.origin}/api/`) ? raw.slice(location.origin.length) : raw;
+  if (!path.startsWith('/api/')) return realFetch(input, init);
   await ready;
   const id = ++apiSeq;
-  const r = await new Promise<{ status: number; json: unknown }>((resolve) => {
+  let body: unknown;
+  if (typeof init?.body === 'string') {
+    try { body = JSON.parse(init.body); } catch { body = init.body; }
+  }
+  const r = await new Promise<ApiReply>((resolve) => {
     apiWaiting.set(id, resolve);
-    send({
-      t: 'api',
-      id,
-      method: init?.method || 'GET',
-      path: input,
-      body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined,
-    });
+    send({ t: 'api', id, method: (init?.method || 'GET').toUpperCase(), path, body });
   });
-  const job = (r.json as { job?: { running?: boolean } } | null)?.job;
-  if (job) keepAwake(Boolean(job.running));
-  return { ok: r.status < 400, status: r.status, json: async () => r.json } as Response;
+  if (path.startsWith('/api/scrape/')) keepAwake(/"running":true/.test(r.text));
+  return new Response(r.text, { status: r.status, headers: { 'content-type': r.type } });
 };
 
 /** Android suspends the page when the screen sleeps, so hold the screen on while a scan runs. */
@@ -105,11 +114,11 @@ if (native) {
   void StatusBar.setStyle({ style: Style.Light }).catch(() => undefined);
   void StatusBar.setBackgroundColor({ color: '#FFFFFF' }).catch(() => undefined);
   void NativeApp.addListener('backButton', () => {
-    // The UI cancels the event when it had something to close
-    const unhandled = window.dispatchEvent(new CustomEvent('rasad:back', { cancelable: true }));
-    if (unhandled) void NativeApp.minimizeApp();
+    if (!goBack()) void NativeApp.minimizeApp();
   });
 }
+adaptUi(APP_VERSION);
+(window as unknown as Record<string, unknown>).__rasadBack = goBack; // for the automated tests
 
 startUpdates(ready, async () => {
   const r = await window.fetch('/api/scrape/status');

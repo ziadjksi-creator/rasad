@@ -1,15 +1,8 @@
 node_modules/
-build/
-dist/
-coverage/
-.DS_Store
+dist-mobile/
+results/
 *.log
 .env*
-!.env.example
-dist-mobile/
-server.js
-data/custom-catalog.json
-*.tmp
-# Your product list and prices stay on your machine
-src/data/catalog.json
-data/
+*.apk
+# The AI Studio project (repository rasad-studio) is checked out here at build time
+upstream/

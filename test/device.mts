@@ -46,7 +46,9 @@ const version = () => ev<string>(`(document.body.textContent.match(/إصدار �
 const api = (p: string, post = false) => ev(`fetch('${p}',{method:'${post ? 'POST' : 'GET'}'}).then(r=>r.json())`);
 
 try {
-  const manifest = await fetch(process.env.VITE_OTA_MANIFEST! + '?t=' + Date.now()).then((r) => (r.ok ? r.json() : null)) as any;
+  const manifests = await Promise.all(process.env.VITE_OTA_MANIFESTS!.split(',').map((u) =>
+    fetch(u + '?t=' + Date.now()).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
+  const manifest = (manifests.filter(Boolean) as any[]).sort((a, b) => b.build - a.build)[0];
   say(`published update: ${manifest ? '1.0.' + manifest.build : 'none yet'}`);
   sh('adb install -r rasad.apk');
   await launch(); shot('1-launch'); say(`first launch: ${await version()}`);
@@ -76,6 +78,17 @@ try {
   await ev(`document.querySelector('article').scrollIntoView({block:'center'})`); await sleep(3); shot('4-card');
   await ev(`[...document.querySelectorAll('button')].find(b=>b.innerText.includes('تحميل Excel')).click()`); await sleep(8); shot('5-share');
   say(`share sheet opened: ${/Chooser|Resolver|intentresolver/i.test(sh('adb shell dumpsys window | grep -i mCurrentFocus'))}`);
+  sh('adb shell input keyevent 4'); await sleep(2);
+  // a short real list, scanned the way a user would
+  const items = [['3610340673849', 'بلسم لوريال باريس جليكو جلوس 360 مل'], ['3610340673863', 'شامبو لوريال باريس جليكو جلوس 600 مل'],
+    ['3610340673788', 'شامبو لوريال باريس جليكو جلوس 200مل'], ['8700216684699', 'شامبو للشعر هيربل بزيت الارغان المغربي 400مل'],
+    ['3610340670992', 'شامبو لوريال باريس الفيف هيالورون بيور 200 مل'], ['6281006438828', 'شامبو شعر كلير 700 مل لتساقط الشعر رجال']].map(([id, name]) => ({ id, name }));
+  await ev(`fetch('/api/catalog/import',{method:'POST',headers:{'Content-Type':'application/json'},body:${JSON.stringify(JSON.stringify({ mode: 'replace', clearOldPrices: true, autoStart: true, items }))}}).then(r=>r.json()).then(()=>1)`);
+  await sleep(3);
+  await until(`fetch('/api/catalog').then(r=>r.json()).then(d=>!d.job.running&&Object.keys(d.prices).length===6)`, 150, 'list scan');
+  const d = await api('/api/catalog');
+  for (const it of items) say(`${it.name}: ` + Object.values(d.prices[it.id].stores as any).map((x: any) => `${x.store}=${x.found ? `${x.price} ${x.matchMethod}` : x.error || x.matchMethod}`).join(' | '));
+  shot('6-list');
   say('DEVICE OK');
 } catch (e) {
   say('FAILED: ' + (e as Error).stack);

@@ -1,0 +1,44 @@
+/* Phone-only looks, applied over the AI Studio styles */
+main a[class*="group-hover"] { opacity: 1 !important; padding: 6px; margin: -4px 0; }
+
+.phone-footer { padding: 10px 20px 14px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #52606d; display: grid; gap: 8px; }
+.phone-footer button { text-align: right; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #0f172a; }
+.phone-footer b { color: #0f6a5f; }
+.phone-footer span { font-family: "JetBrains Mono", monospace; color: #0f172a; }
+
+.phone-toast { position: fixed; inset-inline: 16px; bottom: 76px; z-index: 60; padding: 12px 16px; border-radius: 10px; background: #0f6a5f; color: #fff;
+  font-size: 14px; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+.phone-toast[data-show] { opacity: 1; }
+
+@media (max-width: 767px) {
+  [data-layout="cards"] main div:has(> table[data-phone]) { max-height: none; overflow: visible; }
+  [data-layout="cards"] table[data-phone] { display: block; min-width: 0; }
+  [data-layout="cards"] table[data-phone] :is(tbody, tr, td) { display: block; }
+  [data-layout="cards"] table[data-phone] td { padding: 0; white-space: normal; text-align: right; }
+  [data-layout="cards"] table[data-phone="list"] thead { display: none; }
+  [data-layout="cards"] table[data-phone="list"] tr { padding: 14px 16px; display: grid; gap: 8px; }
+  [data-layout="cards"] table[data-phone="list"] td:not([colspan]) { display: grid; grid-template-columns: 110px 1fr; gap: 10px; }
+  [data-layout="cards"] table[data-phone="list"] td:not([colspan])::before { content: attr(data-label); font-size: 12px; color: #64748b; }
+
+  /* header row becomes a "select page" bar */
+  [data-layout="cards"] table[data-phone="products"] thead { display: block; position: static; box-shadow: none; }
+  [data-layout="cards"] table[data-phone="products"] thead tr { display: block; }
+  [data-layout="cards"] table[data-phone="products"] thead th { display: none; }
+  [data-layout="cards"] table[data-phone="products"] thead th:first-child { display: flex; align-items: center; gap: 10px; width: auto; padding: 12px 16px; }
+  [data-layout="cards"] table[data-phone="products"] thead th:first-child::after { content: "تحديد الصفحة"; font-weight: 500; }
+
+  [data-layout="cards"] table[data-phone="products"] tbody tr:has(> td:nth-child(3)) {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 14px 16px; position: relative; }
+  [data-layout="cards"] table[data-phone="products"] input[type="checkbox"] { width: 20px; height: 20px; }
+  [data-layout="cards"] table[data-phone="products"] tbody td:first-child:not([colspan]) { position: absolute; top: 12px; right: 8px; padding: 10px 8px; }
+  [data-layout="cards"] table[data-phone="products"] tbody td:nth-child(2) { grid-column: 1 / -1; padding-right: 32px; padding-bottom: 4px; }
+  [data-layout="cards"] table[data-phone="products"] tbody td:nth-child(2) .line-clamp-1 { -webkit-line-clamp: 2; }
+  [data-layout="cards"] table[data-phone="products"] tbody td:nth-child(n + 3):not(:nth-last-child(-n + 2)) {
+    border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 8px; padding: 8px 12px; min-height: 62px; }
+  [data-layout="cards"] table[data-phone="products"] tbody td:nth-child(n + 3):not(:nth-last-child(-n + 2)):has(.font-bold) { border-color: #86c79b; background: #f0fdf4; }
+  [data-layout="cards"] table[data-phone="products"] tbody td:nth-child(n + 3):not(:last-child)::before {
+    content: attr(data-label); display: block; font-size: 11px; color: #52606d; margin-bottom: 2px; }
+  [data-layout="cards"] table[data-phone="products"] tbody td:nth-last-child(2) { padding-top: 6px; }
+  [data-layout="cards"] table[data-phone="products"] tbody td:last-child:not([colspan]) { display: flex; align-items: center; justify-content: flex-end; }
+  [data-layout="cards"] table[data-phone="products"] tbody td:last-child button { height: 40px; padding-inline: 16px; }
+}

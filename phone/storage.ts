@@ -25,3 +25,11 @@ async function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRe
 export const kvGet = <T>(key: string) => run<T | undefined>('readonly', (s) => s.get(key));
 export const kvSet = (key: string, value: unknown) => run<void>('readwrite', (s) => s.put(value, key));
 export const kvDelete = (key: string) => run<void>('readwrite', (s) => s.delete(key));
+
+export async function kvAll(): Promise<[string, unknown][]> {
+  const [keys, values] = await Promise.all([
+    run<IDBValidKey[]>('readonly', (s) => s.getAllKeys()),
+    run<unknown[]>('readonly', (s) => s.getAll()),
+  ]);
+  return keys.map((k, i) => [String(k), values[i]]);
+}

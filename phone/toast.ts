@@ -1,0 +1,14 @@
+let el: HTMLElement | null = null;
+let timer: ReturnType<typeof setTimeout> | undefined;
+/** Messages from the phone layer itself (updates, files); the app has its own toast for the rest. */
+export function toast(text: string): void {
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'phone-toast';
+    document.body.append(el);
+  }
+  el.textContent = text;
+  el.dataset.show = '1';
+  clearTimeout(timer);
+  timer = setTimeout(() => el && delete el.dataset.show, 4500);
+}
