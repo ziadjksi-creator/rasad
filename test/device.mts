@@ -40,7 +40,7 @@ async function until(expr: string, seconds: number, what: string) {
 }
 const launch = async () => {
   sh(`adb shell monkey -p ${PKG} -c android.intent.category.LAUNCHER 1`);
-  await until(`document.body.innerText.includes('اكتمال الفحص التلقائي')`, 120, 'app start');
+  await until(`!!document.querySelector('.ph-nav') && document.body.textContent.includes('إصدار التطبيق')`, 120, 'app start');
 };
 const version = () => ev<string>(`(document.body.textContent.match(/إصدار التطبيق\\s*(1\\.0\\.\\d+)/)||[])[1]`);
 const api = (p: string, post = false) => ev(`fetch('${p}',{method:'${post ? 'POST' : 'GET'}'}).then(r=>r.json())`);
