@@ -7,7 +7,7 @@ const zid = (title: string, price: string, qty: number) => `
 <span class="price-new">${price} ر.س</span><span class="quantity-value">${qty}</span></div></div>`;
 
 /** Prices a test may change while running. */
-export const mock = { daralamirat: 13.57 };
+export const mock = { daralamirat: 13.57, dawaaPages: 0 };
 
 export interface MockReply { status: number; type: string; body: string }
 const html = (body: string): MockReply => ({ status: 200, type: 'text/html; charset=utf-8', body });
@@ -50,6 +50,19 @@ export function mockStore(rawUrl: string, body?: string): MockReply | null {
     const hits = /جليكوليك جلوس/.test(query) && /شامبو/.test(query)
       ? [{ name: 'لوريال الفيف جليكوليك جلوس شامبو 400 مل', sku: '102', price: { SAR: { default: 18.95 } }, in_stock: 1 }] : [];
     return { status: 200, type: 'application/json', body: JSON.stringify({ hits }) };
+  }
+  if (u.hostname === 'www.whites.sa') {
+    const code = u.searchParams.get('search_text');
+    const products = code === '3610340673801'
+      ? [{ name: 'لوريال إلفيف شامبو للشعر الباهت', price: '24.27', retail_price: '30.00', absolute_url: '/loreal-x/', is_ready_to_basket: true, attributes: { GTIN: code, Size: '400ML' } }] : [];
+    return { status: 200, type: 'application/json', body: JSON.stringify({ products }) };
+  }
+  if (u.hostname === 'www.al-dawaa.com') {
+    mock.dawaaPages += u.pathname.startsWith('/ar/p/') ? 1 : 0;
+    if (u.pathname.startsWith('/ar/p/')) return html(`1:{"gtin":"${u.pathname.includes('246453') ? '3610340673801' : '3610340673863'}"}`);
+    const one = (code: string, name: string, amount: number) => ({ href: `/ar/p/${code}/x`, card: { code, name, offer: { code, price: { amount }, was: null, stock: 'in' } } });
+    const all = [one('246454', 'لوريال، إلفيف جليكوليك جلوس شامبو، لمعان فائق - 600 مل', 31.61), one('246453', 'لوريال، إلفيف جليكوليك جلوس شامبو، لمعان فائق - 400 مل', 25.89)];
+    return { status: 200, type: 'application/json', body: JSON.stringify({ products: q === '246453' ? [all[1]] : /جليكوليك جلوس/.test(q) ? all : [] }) };
   }
   return null;
 }

@@ -81,8 +81,8 @@ export function AnalyticsView({
         brandMap.set(p.brand, {
           brand: p.brand,
           count: 0,
-          sums: { daralamirat: 0, niceone: 0, nahdi: 0, careoutlet: 0 },
-          counts: { daralamirat: 0, niceone: 0, nahdi: 0, careoutlet: 0 },
+          sums: { daralamirat: 0, niceone: 0, nahdi: 0, careoutlet: 0, dawaa: 0, whites: 0 },
+          counts: { daralamirat: 0, niceone: 0, nahdi: 0, careoutlet: 0, dawaa: 0, whites: 0 },
         });
       }
       const entry = brandMap.get(p.brand)!;
@@ -104,6 +104,8 @@ export function AnalyticsView({
         avgNice: b.counts.niceone ? b.sums.niceone / b.counts.niceone : null,
         avgNahdi: b.counts.nahdi ? b.sums.nahdi / b.counts.nahdi : null,
         avgCare: b.counts.careoutlet ? b.sums.careoutlet / b.counts.careoutlet : null,
+        avgDawaa: b.counts.dawaa ? b.sums.dawaa / b.counts.dawaa : null,
+        avgWhites: b.counts.whites ? b.sums.whites / b.counts.whites : null,
       }))
       .sort((a, b) => b.count - a.count);
 
@@ -267,7 +269,9 @@ export function AnalyticsView({
                   <th className="py-3 px-4">دار الأميرات</th>
                   <th className="py-3 px-4">نايس ون</th>
                   <th className="py-3 px-4">النهدي</th>
-                  <th className="py-3 px-6">أوت لت العناية</th>
+                  <th className="py-3 px-4">أوت لت العناية</th>
+                  <th className="py-3 px-4">الدواء</th>
+                  <th className="py-3 px-6">وايتس</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
@@ -278,7 +282,9 @@ export function AnalyticsView({
                     <td className="py-3.5 px-4 font-mono tabular-nums">{formatSar(b.avgDar)}</td>
                     <td className="py-3.5 px-4 font-mono tabular-nums">{formatSar(b.avgNice)}</td>
                     <td className="py-3.5 px-4 font-mono tabular-nums">{formatSar(b.avgNahdi)}</td>
-                    <td className="py-3.5 px-6 font-mono tabular-nums">{formatSar(b.avgCare)}</td>
+                    <td className="py-3.5 px-4 font-mono tabular-nums">{formatSar(b.avgCare)}</td>
+                    <td className="py-3.5 px-4 font-mono tabular-nums">{formatSar(b.avgDawaa)}</td>
+                    <td className="py-3.5 px-6 font-mono tabular-nums">{formatSar(b.avgWhites)}</td>
                   </tr>
                 ))}
               </tbody>

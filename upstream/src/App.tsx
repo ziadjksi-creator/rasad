@@ -45,7 +45,7 @@ const INITIAL_JOB: ScrapeJobSnapshot = {
   catalogTotal: 0,
   ratePerMin: 0,
   etaSeconds: null,
-  storeHits: { daralamirat: 0, niceone: 0, nahdi: 0, careoutlet: 0 },
+  storeHits: { daralamirat: 0, niceone: 0, nahdi: 0, careoutlet: 0, dawaa: 0, whites: 0 },
   seq: 0,
 };
 
@@ -161,7 +161,7 @@ export default function App() {
         if (!res.ok) throw new Error(data.error || 'تعذر جلب السعر');
         const record: ProductPriceRecord = data.record;
         setPrices((prev) => ({ ...prev, [productId]: record }));
-        showToast(`تم تحديث السعر (${record.availableCount} من 4 متاجر متوفرة)`);
+        showToast(`تم تحديث السعر (${record.availableCount} من 6 متاجر متوفرة)`);
       } catch (err) {
         showToast(err instanceof Error ? err.message : 'فشل جلب السعر', 'err');
       } finally {
@@ -198,7 +198,7 @@ export default function App() {
         scheduleNextPoll(600, () => {
           void pollLoop();
         });
-        showToast(`بدأ فحص ${data.job.total} منتج تلقائياً على المتاجر الأربعة`);
+        showToast(`بدأ فحص ${data.job.total} منتج تلقائياً على المتاجر الستة`);
       } catch (err) {
         showToast(err instanceof Error ? err.message : 'تعذر بدء الفحص الشامل', 'err');
       }
@@ -267,7 +267,7 @@ export default function App() {
         const foundCount = data.record?.availableCount ?? 0;
         showToast(
           foundCount > 0
-            ? `تم العثور على الباركود في ${foundCount} من 4 متاجر`
+            ? `تم العثور على الباركود في ${foundCount} من 6 متاجر`
             : 'تمت إضافة الباركود — لم يُعثر على مطابقة مباشرة حالياً'
         );
       } catch (err) {
@@ -431,7 +431,7 @@ export default function App() {
 
         <div className="px-5 py-4 border-t border-[#E2E8F0] text-xs text-[#52606D] space-y-1.5">
           <div className="font-semibold text-[#0F172A]">السوق السعودي (SAR)</div>
-          <div>دار الأميرات · نايس ون · النهدي · أوت لت العناية</div>
+          <div>دار الأميرات · نايس ون · النهدي · أوت لت العناية · الدواء · وايتس</div>
           <div className="pt-1 tabular-nums flex items-center justify-between">
             <span>التقدم</span>
             <span className="font-mono text-[#0F172A] font-medium">

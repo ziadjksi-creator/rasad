@@ -58,7 +58,8 @@ if (GATE) {
     body: JSON.stringify({ mode: 'replace', clearOldPrices: true, autoStart: true, items: [{ id: '3610340673801', name: 'شامبو لوريال باريس جليكو جلوس 400 مل' }] }) }));
   await until((d) => !d.job.running && d.prices['3610340673801'], 60);
   const s = await page.evaluate(() => fetch('/api/catalog').then((r) => r.json()).then((d: any) => d.prices['3610340673801'].stores));
-  assert.deepEqual([s.daralamirat.price, s.niceone.price, s.nahdi.price, s.careoutlet.price], [13.57, 15, 18.95, 13.8]);
+  assert.deepEqual([s.daralamirat.price, s.niceone.price, s.nahdi.price, s.careoutlet.price, s.dawaa.price, s.whites.price], [13.57, 15, 18.95, 13.8, 25.89, 24.27]);
+  assert.equal(s.dawaa.matchMethod, 'barcode');
   await page.waitForTimeout(2500);
   await page.reload();
   await until((d) => d.catalog.length === 1 && d.prices['3610340673801'], 40);
@@ -95,7 +96,7 @@ assert.equal(await back(), true);
 await page.getByLabel('اكتب الباركود').tap();
 await page.keyboard.type('3610340673801'); await shot('8d-type');
 await page.locator('.ph-type button').tap();
-await page.locator('.ph-stores b:not([data-old])').nth(3).waitFor({ timeout: 20000 });
+await page.locator('.ph-stores b:not([data-old])').nth(5).waitFor({ timeout: 20000 });
 await page.waitForTimeout(1200); await back();
 await page.evaluate(() => fetch('/api/catalog/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'replace', clearOldPrices: true, autoStart: false, items: [] }) }).then(() => 1));
 console.log('typing OK');
@@ -115,7 +116,7 @@ console.log('auto scan finished all 120');
 await page.evaluate(() => scrollTo(0, 0));
 await page.getByLabel('باركود صنف واحد').fill('٣٦١٠٣٤٠٦٧٣٨٠١');
 await page.getByRole('button', { name: 'بحث', exact: true }).click();
-await page.getByText('تم العثور على الباركود في 4 من 4 متاجر').waitFor();
+await page.getByText('تم العثور على الباركود في 6 من 6 متاجر').waitFor();
 await page.waitForTimeout(600); await shot('3-detail');
 // follow bar -> sheet: watch it with a target price
 await page.getByRole('button', { name: 'المتابعة وسجل السعر' }).click();
@@ -147,7 +148,7 @@ await page.locator('.ph-screen').waitFor({ state: 'detached' });
 // camera: one code, then the multi mode
 await page.getByLabel('مسح باركود', { exact: true }).click();
 await page.locator('.ph-sheet').getByRole('heading', { name: /جليكو جلوس 400/ }).waitFor({ timeout: 20000 });
-await page.locator('.ph-stores b:not([data-old])').nth(3).waitFor();
+await page.locator('.ph-stores b:not([data-old])').nth(5).waitFor();
 await page.waitForTimeout(1200); await shot('15-scan-result');
 assert.equal(await page.getByLabel('إغلاق النافذة').count(), 0, 'the page details window stays out of the way');
 await back();
@@ -208,7 +209,7 @@ for (const [name, file] of [['تحليلات السوق', '4-analytics'], ['اس
   await page.waitForTimeout(700); await shot(file); await noSideScroll(name);
 }
 await page.getByRole('button', { name: 'اختبار الاتصال المباشر' }).click();
-await page.getByText('متصل (HTTP 200)').nth(3).waitFor({ timeout: 15000 });
+await page.getByText('متصل (HTTP 200)').nth(5).waitFor({ timeout: 15000 });
 
 assert.equal(await back(), true);
 const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /تحميل Excel/ }).click()]);

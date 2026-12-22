@@ -10,6 +10,8 @@ export const STORES: Record<string, { name: string; color: string }> = {
   niceone: { name: 'نايس ون', color: '#1D4ED8' },
   nahdi: { name: 'النهدي', color: '#16A34A' },
   careoutlet: { name: 'أوت لت العناية', color: '#B45309' },
+  dawaa: { name: 'الدواء', color: '#14305C' },
+  whites: { name: 'وايتس', color: '#DB2777' },
 };
 export const storeName = (k: string): string => STORES[k]?.name || k;
 export const sar = (n: number): string => n.toFixed(2);

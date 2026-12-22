@@ -1,4 +1,4 @@
-export type StoreKey = 'daralamirat' | 'niceone' | 'nahdi' | 'careoutlet';
+export type StoreKey = 'daralamirat' | 'niceone' | 'nahdi' | 'careoutlet' | 'dawaa' | 'whites';
 
 export type MatchMethod = 'barcode' | 'name_exact' | 'name_fuzzy' | 'not_found' | 'error';
 
@@ -139,6 +139,14 @@ export const STORE_META: Record<StoreKey, StoreMeta> = {
     accentHex: '#B45309',
     searchTemplate: 'https://care-outlet.com/products?q={q}',
   },
+  dawaa: {
+    key: 'dawaa', nameAr: 'الدواء', nameEn: 'Al-Dawaa', domain: 'al-dawaa.com', platform: 'Next.js + SAP Commerce',
+    engineLabel: 'بحث بالاسم وتأكيد بالباركود', githubRepos: [], accentHex: '#14305C', searchTemplate: 'https://www.al-dawaa.com/ar/search?q={q}',
+  },
+  whites: {
+    key: 'whites', nameAr: 'وايتس', nameEn: 'Whites', domain: 'whites.sa', platform: 'Next.js + Akinon',
+    engineLabel: 'بحث بالباركود', githubRepos: [], accentHex: '#DB2777', searchTemplate: 'https://www.whites.sa/ar-sa/list/?search_text={q}',
+  },
 };
 
-export const STORE_KEYS: StoreKey[] = ['daralamirat', 'niceone', 'nahdi', 'careoutlet'];
+export const STORE_KEYS: StoreKey[] = ['daralamirat', 'niceone', 'nahdi', 'careoutlet', 'dawaa', 'whites'];

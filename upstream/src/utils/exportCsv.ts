@@ -173,6 +173,12 @@ export function exportPricesToExcel(
     'دقة المطابقة',           // 32 AG
     'ملاحظات وتنبيهات',       // 33 AH
     'آخر تحديث',              // 34 AI
+    'الدواء (ر.س)',           // 35 AJ
+    'حالة الدواء',            // 36 AK
+    'رابط الدواء',            // 37 AL
+    'وايتس (ر.س)',            // 38 AM
+    'حالة وايتس',             // 39 AN
+    'رابط وايتس',             // 40 AO
   ];
 
   const rows: (string | number)[][] = products.map((p) => {
@@ -182,6 +188,8 @@ export function exportPricesToExcel(
     const nice = rec?.stores.niceone;
     const nahdi = rec?.stores.nahdi;
     const co = rec?.stores.careoutlet;
+    const dawaa = rec?.stores.dawaa;
+    const whites = rec?.stores.whites;
 
     const sizeMl = extractNumericSizeMl(p);
     const packQty = extractPackQty(p.name);
@@ -229,6 +237,12 @@ export function exportPricesToExcel(
       matchInfo.label,
       buildProductNotes(p, rec),
       rec?.updatedAt ? new Date(rec.updatedAt).toLocaleString('ar-SA') : '',
+      dawaa?.found && dawaa.price !== null ? dawaa.price : '',
+      getStoreStatusLabel(dawaa, hasRec),
+      isSafeHttpUrl(dawaa?.url) ? 'فتح الدواء' : '',
+      whites?.found && whites.price !== null ? whites.price : '',
+      getStoreStatusLabel(whites, hasRec),
+      isSafeHttpUrl(whites?.url) ? 'فتح وايتس' : '',
     ];
   });
 
@@ -273,6 +287,8 @@ export function exportPricesToExcel(
     { wch: 22 }, // AG match quality
     { wch: 36 }, // AH notes
     { wch: 20 }, // AI updatedAt
+    { wch: 13 }, { wch: 15 }, { wch: 14 }, // AJ-AL dawaa
+    { wch: 13 }, { wch: 15 }, { wch: 14 }, // AM-AO whites
   ];
 
   // Attach text barcode format, live Excel formulas, number formats, and clickable hyperlinks
@@ -294,9 +310,11 @@ export function exportPricesToExcel(
     setHyperlinkCell(ws, r, 14, rec?.stores.niceone?.url, 'فتح نايس ون');
     setHyperlinkCell(ws, r, 19, rec?.stores.nahdi?.url, 'فتح النهدي');
     setHyperlinkCell(ws, r, 23, rec?.stores.careoutlet?.url, 'فتح أوت لت');
+    setHyperlinkCell(ws, r, 37, rec?.stores.dawaa?.url, 'فتح الدواء');
+    setHyperlinkCell(ws, r, 40, rec?.stores.whites?.url, 'فتح وايتس');
 
     // Currency number format on prices
-    for (const colIdx of [7, 10, 11, 15, 16, 20, 25, 26, 27, 29, 30]) {
+    for (const colIdx of [7, 10, 11, 15, 16, 20, 25, 26, 27, 29, 30, 35, 38]) {
       const ref = XLSX.utils.encode_cell({ r, c: colIdx });
       if (ws[ref] && typeof ws[ref].v === 'number') ws[ref].z = '#,##0.00';
     }
@@ -311,14 +329,14 @@ export function exportPricesToExcel(
     ws[countRef] = {
       t: 'n',
       v: rec?.availableCount ?? 0,
-      f: `COUNT(H${xlRow},K${xlRow},P${xlRow},U${xlRow})`,
+      f: `COUNT(H${xlRow},K${xlRow},P${xlRow},U${xlRow},AJ${xlRow},AM${xlRow})`,
     };
 
     const minRef = XLSX.utils.encode_cell({ r, c: 25 });
     ws[minRef] = {
       t: rec?.lowestPrice != null ? 'n' : 's',
       v: rec?.lowestPrice != null ? rec.lowestPrice : '',
-      f: `IF(AF${xlRow}>0,MIN(H${xlRow},K${xlRow},P${xlRow},U${xlRow}),"")`,
+      f: `IF(AF${xlRow}>0,MIN(H${xlRow},K${xlRow},P${xlRow},U${xlRow},AJ${xlRow},AM${xlRow}),"")`,
       z: '#,##0.00',
     };
 
@@ -326,7 +344,7 @@ export function exportPricesToExcel(
     ws[maxRef] = {
       t: rec?.highestPrice != null ? 'n' : 's',
       v: rec?.highestPrice != null ? rec.highestPrice : '',
-      f: `IF(AF${xlRow}>0,MAX(H${xlRow},K${xlRow},P${xlRow},U${xlRow}),"")`,
+      f: `IF(AF${xlRow}>0,MAX(H${xlRow},K${xlRow},P${xlRow},U${xlRow},AJ${xlRow},AM${xlRow}),"")`,
       z: '#,##0.00',
     };
 
@@ -376,7 +394,7 @@ export function exportPricesToExcel(
   const totalProducts = products.length;
   const scrapedProducts = products.filter((p) => Boolean(prices[p.id])).length;
   const totalWins = products.filter((p) => Boolean(prices[p.id]?.lowestStore)).length;
-  const fullCoverage = products.filter((p) => (prices[p.id]?.availableCount ?? 0) === 4).length;
+  const fullCoverage = products.filter((p) => (prices[p.id]?.availableCount ?? 0) === 6).length;
 
   const summaryHeaders = [
     'المتجر',
@@ -435,7 +453,7 @@ export function exportPricesToExcel(
     ['مؤشر عام', 'القيمة'],
     ['إجمالي أصناف الشيت', totalProducts],
     ['الأصناف التي تم فحصها', scrapedProducts],
-    ['أصناف متوفرة في جميع المتاجر (4/4)', fullCoverage],
+    ['أصناف متوفرة في جميع المتاجر (6/6)', fullCoverage],
     ['أصناف تحتاج مراجعة أو نواقص', products.filter((p) => {
       const r = prices[p.id];
       if (!r) return false;
@@ -546,6 +564,8 @@ export function exportPricesToExcel(
     'نايس ون',
     'النهدي',
     'أوت لت العناية',
+    'الدواء',
+    'وايتس',
   ];
   const revItems = products
     .map((p) => {
@@ -571,6 +591,8 @@ export function exportPricesToExcel(
     getStoreStatusLabel(rec.stores.niceone, true),
     getStoreStatusLabel(rec.stores.nahdi, true),
     getStoreStatusLabel(rec.stores.careoutlet, true),
+    getStoreStatusLabel(rec.stores.dawaa, true),
+    getStoreStatusLabel(rec.stores.whites, true),
   ]);
   const wsReview = XLSX.utils.aoa_to_sheet([revHeaders, ...revRows]);
   wsReview['!views'] = [{ rightToLeft: true }];
@@ -633,6 +655,12 @@ export function exportPricesToCsv(
     'الكمية المتبقية - أوت لت العناية',
     'حالة أوت لت العناية',
     'رابط أوت لت العناية',
+    'الدواء (ر.س)',
+    'حالة الدواء',
+    'رابط الدواء',
+    'وايتس (ر.س)',
+    'حالة وايتس',
+    'رابط وايتس',
     'أرخص متجر',
     'أقل سعر (ر.س)',
     'أعلى سعر (ر.س)',
@@ -652,6 +680,8 @@ export function exportPricesToCsv(
     const nice = rec?.stores.niceone;
     const nahdi = rec?.stores.nahdi;
     const co = rec?.stores.careoutlet;
+    const dawaa = rec?.stores.dawaa;
+    const whites = rec?.stores.whites;
     const sizeMl = extractNumericSizeMl(p);
     const packQty = extractPackQty(p.name);
     const spreadPct =
@@ -682,6 +712,12 @@ export function exportPricesToCsv(
       co?.found && co.stockQty !== null ? co.stockQty : '',
       getStoreStatusLabel(co, hasRec),
       co?.url || '',
+      dawaa?.found ? dawaa.price : '',
+      getStoreStatusLabel(dawaa, hasRec),
+      dawaa?.url || '',
+      whites?.found ? whites.price : '',
+      getStoreStatusLabel(whites, hasRec),
+      whites?.url || '',
       rec?.lowestStore ? STORE_META[rec.lowestStore].nameAr : '',
       rec?.lowestPrice ?? '',
       rec?.highestPrice ?? '',

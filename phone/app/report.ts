@@ -50,10 +50,10 @@ export async function buildReport(d: Comparison, events: PriceEvent[], today = n
   book.calcProperties.fullCalcOnLoad = true;
   const day = today.toISOString().slice(0, 10);
   const stores = Object.keys(STORES) as StoreKey[];
-  const basis = `الأساس / Basis: أقل سعر مؤكد ومتوفر من 4 متاجر، والفرق حتى 2% نفس السعر${d.vat ? '، والتكلفة مضاف لها 15%' : ''}  |  تاريخ البيانات / Data date: ${day}  |  ملف أسعاري: ${d.file ?? '-'}`;
+  const basis = `الأساس / Basis: أقل سعر مؤكد ومتوفر من 6 متاجر، والفرق حتى 2% نفس السعر${d.vat ? '، والتكلفة مضاف لها 15%' : ''}  |  تاريخ البيانات / Data date: ${day}  |  ملف أسعاري: ${d.file ?? '-'}`;
 
   const sum = page(book, 'الملخص', 'أسعاري والسوق', 'My prices vs market', [40, 15, 15, 15, 18, 22]);
-  const cmp = page(book, 'المقارنة', 'مقارنة كل الأصناف', 'Full comparison', [17, 44, 11, 11, 12, 12, 12, 13, 12, 15, 11, 11, 15, 19, 34, 30], 'FF00A1E2');
+  const cmp = page(book, 'المقارنة', 'مقارنة كل الأصناف', 'Full comparison', [17, 44, 11, 11, 12, 12, 12, 13, 12, 12, 12, 15, 11, 11, 15, 19, 34, 30], 'FF00A1E2');
   const chg = page(book, 'تغيرات الأسعار', 'تغيرات أسعار المتاجر', 'Price changes', [14, 17, 46, 17, 13, 13, 12]);
 
   // --- comparison: the prices are inputs, everything after them is a formula
@@ -68,12 +68,12 @@ export async function buildReport(d: Comparison, events: PriceEvent[], today = n
     const values: [unknown, string?][] = [
       [r.id], [r.name], [r.sale, MONEY], [r.cost, MONEY],
       ...stores.map((s): [unknown, string] => [r.prices[s] ?? null, MONEY]),
-      [f(`IF(COUNT(F${n}:I${n})=0,"",MIN(F${n}:I${n}))`, r.low ?? ''), MONEY],
-      [f(`IF(J${n}="","",INDEX($F$${H}:$I$${H},MATCH(J${n},F${n}:I${n},0)))`, r.lowStore ? storeName(r.lowStore) : '')],
-      [f(`IF(OR(D${n}="",J${n}=""),"",ROUND(D${n}-J${n},2))`, r.diff ?? ''), MONEY],
-      [f(`IF(L${n}="","",L${n}/J${n})`, r.pct ?? ''), PCT],
-      [f(`IF(OR(E${n}="",J${n}=""),"",(J${n}-E${n})/J${n})`, r.cost !== null && r.low !== null ? (r.low - r.cost) / r.low : ''), PCT],
-      [f(`IF(D${n}="","${STATUS['no-own']}",IF(J${n}="","${STATUS['no-market']}",IF(M${n}>0.02,"${STATUS.above}",IF(M${n}<-0.02,"${STATUS.below}","${STATUS.near}"))))`, STATUS[r.status])],
+      [f(`IF(COUNT(F${n}:K${n})=0,"",MIN(F${n}:K${n}))`, r.low ?? ''), MONEY],
+      [f(`IF(L${n}="","",INDEX($F$${H}:$K$${H},MATCH(L${n},F${n}:K${n},0)))`, r.lowStore ? storeName(r.lowStore) : '')],
+      [f(`IF(OR(D${n}="",L${n}=""),"",ROUND(D${n}-L${n},2))`, r.diff ?? ''), MONEY],
+      [f(`IF(N${n}="","",N${n}/L${n})`, r.pct ?? ''), PCT],
+      [f(`IF(OR(E${n}="",L${n}=""),"",(L${n}-E${n})/L${n})`, r.cost !== null && r.low !== null ? (r.low - r.cost) / r.low : ''), PCT],
+      [f(`IF(D${n}="","${STATUS['no-own']}",IF(L${n}="","${STATUS['no-market']}",IF(O${n}>0.02,"${STATUS.above}",IF(O${n}<-0.02,"${STATUS.below}","${STATUS.near}"))))`, STATUS[r.status])],
       [r.supplier], [r.notes.join('، ')],
     ];
     values.forEach(([v, format], c) => {
@@ -85,10 +85,10 @@ export async function buildReport(d: Comparison, events: PriceEvent[], today = n
     cmp.getRow(n).height = 28;
   });
   cmp.views = [{ rightToLeft: true, showGridLines: false, state: 'frozen', xSplit: 3, ySplit: H }];
-  cmp.autoFilter = { from: { row: H, column: 2 }, to: { row: end, column: 17 } };
+  cmp.autoFilter = { from: { row: H, column: 2 }, to: { row: end, column: 19 } };
   cmp.pageSetup.printTitlesRow = `${H}:${H}`;
   for (const k of ['above', 'near', 'below'] as const) {
-    cmp.addConditionalFormatting({ ref: `O${H + 1}:O${end}`, rules: [{ type: 'expression', priority: 1, formulae: [`$O${H + 1}="${STATUS[k]}"`], style: { fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: COLORS[k] } } } }] });
+    cmp.addConditionalFormatting({ ref: `Q${H + 1}:Q${end}`, rules: [{ type: 'expression', priority: 1, formulae: [`$Q${H + 1}="${STATUS[k]}"`], style: { fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: COLORS[k] } } } }] });
   }
 
   // --- decision page
@@ -105,7 +105,7 @@ export async function buildReport(d: Comparison, events: PriceEvent[], today = n
   headline(4, 'القرار / Decision');
   const suspects = d.rows.filter((r) => r.suspect).length;
   const chip = sum.getCell('G4');
-  chip.value = { formula: `IF(COUNTIF(${col('Q')},"*فرق كبير*")=0,"✔ البيانات سليمة","✖ "&COUNTIF(${col('Q')},"*فرق كبير*")&" مطابقة للمراجعة")`, result: suspects ? `✖ ${suspects} مطابقة للمراجعة` : '✔ البيانات سليمة' };
+  chip.value = { formula: `IF(COUNTIF(${col('S')},"*فرق كبير*")=0,"✔ البيانات سليمة","✖ "&COUNTIF(${col('S')},"*فرق كبير*")&" مطابقة للمراجعة")`, result: suspects ? `✖ ${suspects} مطابقة للمراجعة` : '✔ البيانات سليمة' };
   chip.font = font(10, true, suspects ? 'FFB91C1C' : 'FF15803D');
   chip.alignment = { horizontal: 'center', vertical: 'middle', readingOrder: 'rtl' };
   sum.pageSetup.fitToHeight = 1;
@@ -115,11 +115,11 @@ export async function buildReport(d: Comparison, events: PriceEvent[], today = n
   sum.getCell('B5').alignment = { horizontal: 'right', readingOrder: 'rtl' };
   const compared = count('above') + count('near') + count('below');
   const kpis: [string, string, number, string][] = [
-    ['▲ أغلى من السوق', `COUNTIF(${col('O')},"${STATUS.above}")`, count('above'), INT],
-    ['● نفس السعر', `COUNTIF(${col('O')},"${STATUS.near}")`, count('near'), INT],
-    ['▼ أرخص من السوق', `COUNTIF(${col('O')},"${STATUS.below}")`, count('below'), INT],
-    ['السوق تحت تكلفتي', `COUNTIF(${col('N')},"<0")`, under, INT],
-    ['أصناف لها مقارنة', `COUNT(${col('M')})`, compared, INT],
+    ['▲ أغلى من السوق', `COUNTIF(${col('Q')},"${STATUS.above}")`, count('above'), INT],
+    ['● نفس السعر', `COUNTIF(${col('Q')},"${STATUS.near}")`, count('near'), INT],
+    ['▼ أرخص من السوق', `COUNTIF(${col('Q')},"${STATUS.below}")`, count('below'), INT],
+    ['السوق تحت تكلفتي', `COUNTIF(${col('P')},"<0")`, under, INT],
+    ['أصناف لها مقارنة', `COUNT(${col('O')})`, compared, INT],
     ['نسبة الأغلى', 'IFERROR(B8/F8,0)', compared ? count('above') / compared : 0, PCT],
   ];
   sum.getRow(7).height = 20;
@@ -140,7 +140,7 @@ export async function buildReport(d: Comparison, events: PriceEvent[], today = n
   // The comparison is sorted by the same rule, so the first rows there are these
   top.forEach((r, i) => {
     const src = (c: string, result: unknown) => ({ formula: `'المقارنة'!${c}${H + 1 + i}`, result: result as string | number });
-    const cells: [unknown, string?][] = [[src('C', r.name)], [src('D', r.sale), MONEY], [src('J', r.low), MONEY], [src('M', r.pct), PCT], [src('K', r.lowStore ? storeName(r.lowStore) : '')], [src('P', r.supplier)]];
+    const cells: [unknown, string?][] = [[src('C', r.name)], [src('D', r.sale), MONEY], [src('L', r.low), MONEY], [src('O', r.pct), PCT], [src('M', r.lowStore ? storeName(r.lowStore) : '')], [src('R', r.supplier)]];
     cells.forEach(([v, format], c) => {
       const cell = sum.getCell(12 + i, c + 2);
       cell.value = v as ExcelJS.CellValue;
@@ -172,7 +172,7 @@ export async function buildReport(d: Comparison, events: PriceEvent[], today = n
     ws.getRow(row).height = 28;
   };
   foot(sum, a + 3, 7);
-  foot(cmp, end + 2, 17);
+  foot(cmp, end + 2, 19);
 
   // --- changes
   table(chg, 4, ['التاريخ / Date', 'الباركود / Barcode', 'المنتج / Product', 'المتجر / Store', 'قبل / Before', 'بعد / After', 'التغير % / Change %']);

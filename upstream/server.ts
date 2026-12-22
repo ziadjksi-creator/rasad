@@ -203,6 +203,8 @@ function computeStoreHits(): Record<StoreKey, number> {
     niceone: 0,
     nahdi: 0,
     careoutlet: 0,
+    dawaa: 0,
+    whites: 0,
   };
   for (const rec of Object.values(priceCache)) {
     for (const k of STORE_KEYS) {

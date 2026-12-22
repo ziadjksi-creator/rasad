@@ -9,6 +9,7 @@ import {
   type StorePriceResult,
   type StoreTestResult,
 } from '../src/types';
+import { scrapeDawaa, scrapeWhites } from './pharmacies';
 import { analyzeProduct, buildSearchQueries, measureFeatureOverlap, scoreCandidate } from './matcher';
 
 const BROWSER_HEADERS: Record<string, string> = {
@@ -1116,6 +1117,10 @@ export async function scrapeStore(store: StoreKey, product: ProductItem): Promis
       return scrapeNahdi(product);
     case 'careoutlet':
       return scrapeCareOutlet(product);
+    case 'dawaa':
+      return scrapeDawaa(product);
+    case 'whites':
+      return scrapeWhites(product);
   }
 }
 
@@ -1164,6 +1169,8 @@ export async function scrapeProductAllStores(
     niceone: existing?.stores.niceone ?? makeEmptyResult('niceone', 'not_found'),
     nahdi: existing?.stores.nahdi ?? makeEmptyResult('nahdi', 'not_found'),
     careoutlet: existing?.stores.careoutlet ?? makeEmptyResult('careoutlet', 'not_found'),
+    dawaa: existing?.stores.dawaa ?? makeEmptyResult('dawaa', 'not_found'),
+    whites: existing?.stores.whites ?? makeEmptyResult('whites', 'not_found'),
   };
 
   await Promise.all(

@@ -23,7 +23,7 @@ const withVat = () => (vat ??= ownGet<boolean>('vat').then(Boolean));
 
 /** Within 2% counts as the same price. */
 const NEAR = 0.02;
-const STORE_AR: Record<StoreKey, string> = { daralamirat: 'دار الأميرات', niceone: 'نايس ون', nahdi: 'النهدي', careoutlet: 'أوت لت العناية' };
+const STORE_AR: Record<StoreKey, string> = { daralamirat: 'دار الأميرات', niceone: 'نايس ون', nahdi: 'النهدي', careoutlet: 'أوت لت العناية', dawaa: 'الدواء', whites: 'وايتس' };
 
 export function compare(p: ProductItem, r: ProductPriceRecord | null | undefined, own: OwnData | null, addVat: boolean): CompareRow {
   const mine = own?.rows[barKey(p.id)];
