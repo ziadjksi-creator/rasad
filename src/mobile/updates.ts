@@ -1,0 +1,116 @@
+import { App as NativeApp } from '@capacitor/app';
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
+import { CapacitorUpdater } from '@capgo/capacitor-updater';
+
+/**
+ * Over-the-air updates: every push publishes a web bundle; the app downloads it silently and
+ * switches to it. A bundle that fails to start is rolled back by the native layer.
+ */
+export const BUILD: number = Number(import.meta.env.VITE_BUILD || 0);
+export const APP_VERSION = `1.0.${BUILD}`;
+const MANIFEST_URL: string | undefined = import.meta.env.VITE_OTA_MANIFEST;
+const PENDING_KEY = 'rasad.pendingBundle';
+const TRIES_KEY = 'rasad.updateTries';
+const SEEN_KEY = 'rasad.seenBuild';
+const RECHECK_MS = 30 * 60 * 1000;
+
+interface Manifest {
+  build: number;
+  url: string;
+  checksum: string;
+  /** Lowest APK versionCode able to run this bundle (raised only when native code changes) */
+  minApk: number;
+}
+
+const ls = {
+  get: (k: string): string | null => {
+    try {
+      return localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  },
+  set: (k: string, v: string | null): void => {
+    try {
+      if (v === null) localStorage.removeItem(k);
+      else localStorage.setItem(k, v);
+    } catch {
+      // ignore
+    }
+  },
+};
+
+const toast = (text: string): void => {
+  window.dispatchEvent(new CustomEvent('rasad:toast', { detail: { kind: 'ok', text } }));
+};
+
+export function startUpdates(ready: Promise<void>, isScanning: () => Promise<boolean>): void {
+  if (!Capacitor.isNativePlatform()) return;
+
+  // Only a bundle whose engine really started counts as healthy
+  void ready.then(async () => {
+    await CapacitorUpdater.notifyAppReady();
+    const seen = Number(ls.get(SEEN_KEY) || 0);
+    if (seen && seen < BUILD) setTimeout(() => toast(`تم تحديث التطبيق تلقائياً إلى الإصدار ${APP_VERSION}`), 1200);
+    ls.set(SEEN_KEY, String(BUILD));
+  });
+  if (!MANIFEST_URL) return;
+
+  let busy = false;
+  let lastCheck = 0;
+  const launchedAt = Date.now();
+
+  const applyPending = async (): Promise<void> => {
+    const raw = ls.get(PENDING_KEY);
+    if (!raw) return;
+    const { id, build } = JSON.parse(raw) as { id: string; build: number };
+    ls.set(PENDING_KEY, null);
+    if (build > BUILD) await CapacitorUpdater.set({ id }); // reloads the app
+  };
+
+  const check = async (): Promise<void> => {
+    if (busy || Date.now() - lastCheck < 60_000) return;
+    busy = true;
+    lastCheck = Date.now();
+    try {
+      const res = await CapacitorHttp.get({
+        url: `${MANIFEST_URL}?t=${Date.now()}`,
+        connectTimeout: 8000,
+        readTimeout: 8000,
+      });
+      const m = (typeof res.data === 'string' ? JSON.parse(res.data) : res.data) as Manifest;
+      if (res.status !== 200 || !(m.build > BUILD)) return;
+      if (Number((await NativeApp.getInfo()).build) < m.minApk) {
+        toast('يوجد إصدار جديد يحتاج تثبيت ملف APK جديد');
+        return;
+      }
+      const [triedBuild, tries] = (ls.get(TRIES_KEY) || '0:0').split(':').map(Number);
+      const attempt = triedBuild === m.build ? tries + 1 : 1;
+      if (attempt > 3) return; // this bundle keeps failing on this phone; wait for the next one
+      const bundle = await CapacitorUpdater.download({
+        url: m.url,
+        version: `1.0.${m.build}-${attempt}`,
+        checksum: m.checksum,
+      });
+      ls.set(TRIES_KEY, `${m.build}:${attempt}`);
+      ls.set(PENDING_KEY, JSON.stringify({ id: bundle.id, build: m.build }));
+      // Right after launch: switch now. Later on: never reload under the user's fingers.
+      const fresh = Date.now() - launchedAt < 25_000;
+      if (fresh && !(await isScanning())) await applyPending();
+      else toast(`نزل الإصدار 1.0.${m.build} وسيُطبَّق عند الفتح القادم`);
+    } catch (e) {
+      console.warn('update check failed', e);
+    } finally {
+      busy = false;
+    }
+  };
+
+  void applyPending().catch(() => undefined).then(check);
+  setInterval(() => {
+    if (Date.now() - lastCheck > RECHECK_MS) void check();
+  }, 20_000);
+  void NativeApp.addListener('resume', () => void check());
+  void NativeApp.addListener('pause', () => {
+    if (ls.get(PENDING_KEY)) void isScanning().then((s) => (s ? undefined : applyPending()));
+  });
+}

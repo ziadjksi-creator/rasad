@@ -1,0 +1,15 @@
+{
+  "appId": "com.ziad.rasad",
+  "appName": "رصد الأسعار",
+  "webDir": "dist-mobile",
+  "backgroundColor": "#F5F7F8",
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "appReadyTimeout": 30000,
+      "updateUrl": "",
+      "statsUrl": "",
+      "channelUrl": ""
+    }
+  }
+}

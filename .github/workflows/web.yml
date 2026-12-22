@@ -1,0 +1,40 @@
+name: phone-update
+# Every push to main becomes an over-the-air update: phones download it by themselves, no APK needed.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: phone-update
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc --noEmit && npm test
+      - name: Drive the phone UI
+        run: |
+          npm i --no-save --no-audit --no-fund playwright && npx playwright install --with-deps chromium
+          npm run test:phone
+      - name: Build and publish the bundle
+        env:
+          VITE_BUILD: ${{ github.run_number }}
+          VITE_OTA_MANIFEST: https://raw.githubusercontent.com/${{ github.repository }}/ota/latest.json
+        run: |
+          npm run build:mobile
+          mkdir /tmp/ota && (cd dist-mobile && zip -qr /tmp/ota/app-$VITE_BUILD.zip .)
+          node -e '
+            const fs=require("fs"),c=require("crypto"),n=+process.env.VITE_BUILD;
+            fs.writeFileSync("/tmp/ota/latest.json",JSON.stringify({build:n,
+              url:`https://raw.githubusercontent.com/${process.env.GITHUB_REPOSITORY}/ota/app-${n}.zip`,
+              checksum:c.createHash("sha256").update(fs.readFileSync(`/tmp/ota/app-${n}.zip`)).digest("hex"),
+              ...JSON.parse(fs.readFileSync("ota.json"))}))'
+          cat /tmp/ota/latest.json
+          cd /tmp/ota && git init -q -b ota && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "v1.0.$VITE_BUILD"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ota

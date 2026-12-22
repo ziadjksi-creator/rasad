@@ -1,0 +1,15 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+dist-mobile/
+server.js
+data/custom-catalog.json
+*.tmp
+# Your product list and prices stay on your machine
+src/data/catalog.json
+data/
