@@ -75,7 +75,30 @@ if (GATE) {
 await page.getByText('اكتمال الفحص التلقائي').waitFor({ state: 'attached' });
 assert.deepEqual(await kpi(), [0, 0]);
 await page.getByText('ابدأ بإضافة أصنافك').waitFor(); await page.waitForTimeout(400);
-await shot('8-empty');
+await shot('8-empty'); await noSideScroll('start');
+assert.equal(await page.evaluate(() => innerWidth), 390, 'the start screen fits the phone');
+// typing by hand on the empty screen, with real taps and the keyboard taking half the screen
+await page.getByRole('button', { name: 'الصق باركودات' }).tap();
+await page.locator('.ph-start').waitFor({ state: 'detached' });
+await page.setViewportSize({ width: 390, height: 450 });
+for (const box of ['main textarea', 'main input[aria-label="باركود صنف واحد"]']) {
+  await page.locator(box).tap({ timeout: 5000 });
+  await page.keyboard.type('3610340673801');
+  assert.equal(await page.locator(box).inputValue(), '3610340673801', box);
+  assert.equal(await page.locator('.ph-nav').isVisible(), false, 'the bar leaves room for the keyboard');
+  await shot(box.includes('textarea') ? '8b-paste' : '8c-one');
+  await page.locator(box).fill('');
+}
+await page.setViewportSize({ width: 390, height: 800 });
+await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+assert.equal(await back(), true);
+await page.getByLabel('اكتب الباركود').tap();
+await page.keyboard.type('3610340673801'); await shot('8d-type');
+await page.locator('.ph-type button').tap();
+await page.locator('.ph-stores b:not([data-old])').nth(3).waitFor({ timeout: 20000 });
+await page.waitForTimeout(1200); await back();
+await page.evaluate(() => fetch('/api/catalog/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'replace', clearOldPrices: true, autoStart: false, items: [] }) }).then(() => 1));
+console.log('typing OK');
 // a 120-item list: the real product first, the rest invented
 const rows = [['My ID', 'My product name'], ['3610340673801', 'شامبو لوريال باريس جليكو جلوس 400 مل'],
   ...Array.from({ length: 119 }, (_, i) => [String(9000000000100 + i), `بلسم تجريبي رقم ${i} 200 مل`])];

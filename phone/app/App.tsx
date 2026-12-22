@@ -5,14 +5,32 @@ import { activeTab, api, buzz, closeDrawer, lookup, drawerOpen, drawerProductId,
 import { BarChart3, BellRing, Boxes, ChevronUp, ClipboardPaste, FileSpreadsheet, Home, LineChart, Menu, ScanBarcode, Star } from './icons';
 import { ProductSheet } from './ProductSheet';
 import { Scanner, warmDecoder } from './Scanner';
+import { toast } from '../toast';
 import { WatchScreen } from './WatchScreen';
 
 const SEEN = 'rasad.seenEvent';
 const seen = (): string => { try { return localStorage.getItem(SEEN) || ''; } catch { return ''; } };
 interface Summary { watch: string[]; latestEvent: string | null }
 
+/** Typing one barcode by hand, from the start screen. */
+function TypeCode({ onCode }: { onCode: (code: string) => void }) {
+  const [code, setCode] = useState('');
+  const clean = code.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).trim();
+  return (
+    <form className="ph-type" onSubmit={(e) => {
+      e.preventDefault();
+      if (!/^[\w-]{4,64}$/.test(clean)) return toast('اكتب باركوداً صحيحاً');
+      (document.activeElement as HTMLElement | null)?.blur();
+      onCode(clean);
+    }}>
+      <input value={code} inputMode="numeric" enterKeyHint="search" autoComplete="off" placeholder="اكتب الباركود" aria-label="اكتب الباركود" onChange={(e) => setCode(e.target.value)} />
+      <button type="submit">بحث</button>
+    </form>
+  );
+}
+
 function PhoneApp() {
-  const [ui, setUi] = useState({ tab: 0, tabs: 0, drawer: null as string | null, empty: false, scrolled: false });
+  const [ui, setUi] = useState({ tab: 0, tabs: 0, drawer: null as string | null, empty: false, manual: false, scrolled: false });
   const [scan, setScan] = useState(false);
   const [watchOpen, setWatchOpen] = useState(false);
   const [sheet, setSheet] = useState<string | null>(null);
@@ -27,7 +45,7 @@ function PhoneApp() {
       queued = false;
       const next = {
         tab: activeTab(), tabs: navButtons().length, drawer: drawerOpen() ? drawerProductId() : null,
-        empty: document.documentElement.hasAttribute('data-empty'), scrolled: scrollY > 900,
+        empty: document.documentElement.hasAttribute('data-empty'), manual: document.documentElement.hasAttribute('data-manual'), scrolled: scrollY > 900,
       };
       setUi((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next));
     };
@@ -38,7 +56,7 @@ function PhoneApp() {
     };
     const mo = new MutationObserver(queue);
     mo.observe(document.getElementById('root')!, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-empty'] });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-empty', 'data-manual'] });
     addEventListener('scroll', queue, { passive: true });
     queue();
     return () => { mo.disconnect(); removeEventListener('scroll', queue); };
@@ -111,9 +129,10 @@ function PhoneApp() {
   return (
     <>
       {watchOpen && <WatchScreen onClose={() => setWatchOpen(false)} onOpen={setSheet} />}
-      {ui.empty && ui.tab === 0 && !watchOpen && !ui.drawer && (
+      {ui.empty && !ui.manual && ui.tab === 0 && !watchOpen && !ui.drawer && (
         <div className="ph-start">
           <h2>ابدأ بإضافة أصنافك</h2>
+          <TypeCode onCode={onCode} />
           <button type="button" onClick={openScan}><ScanBarcode size={24} /><b>امسح باركود</b><span>بالكاميرا، صنف أو عدة أصناف</span></button>
           <button type="button" onClick={() => void pickExcel()}><FileSpreadsheet size={24} /><b>ارفع ملف إكسيل</b><span>الفحص يبدأ تلقائياً</span></button>
           <button type="button" onClick={() => void pasteCodes()}><ClipboardPaste size={24} /><b>الصق باركودات</b><span>باركود في كل سطر</span></button>

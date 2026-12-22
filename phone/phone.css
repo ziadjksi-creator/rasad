@@ -83,7 +83,7 @@ main a[class*="group-hover"] { opacity: 1 !important; padding: 6px; margin: -4px
 
   /* the start screen replaces an empty table */
   [data-empty] main > div { visibility: hidden; height: 460px; overflow: hidden; }
-  [data-empty] main:has(textarea) > div { visibility: visible; height: auto; padding-top: 350px; }
+  [data-empty][data-manual] main > div { visibility: visible; height: auto; overflow: visible; }
 
   /* room for the follow bar under the product details */
   [aria-label="إغلاق النافذة"] ~ aside { padding-bottom: 76px; }

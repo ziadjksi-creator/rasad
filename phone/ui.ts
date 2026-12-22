@@ -54,6 +54,7 @@ function tagScreen(): void {
   const search = document.querySelector('main input[type=search]');
   const empty = Boolean(search && !document.querySelector('main tbody td:nth-child(3)') && /\/\s*0(?!\d)/.test(document.querySelector('main')?.textContent?.slice(0, 600) || ''));
   root.toggleAttribute('data-empty', empty);
+  root.toggleAttribute('data-manual', Boolean(document.querySelector('main textarea')));
 }
 
 /** Version and layout switch, at the bottom of the side menu. */
@@ -88,6 +89,14 @@ export function goBack(): boolean {
     close.click();
     return true;
   }
+  // Pasting box opened from the start screen: back returns there
+  if (document.documentElement.matches('[data-empty][data-manual]')) {
+    const toggle = [...document.querySelectorAll<HTMLElement>('main button')].find((b) => /باركودات يدوي/.test(b.textContent || ''));
+    if (toggle) {
+      toggle.click();
+      return true;
+    }
+  }
   const home = document.querySelector<HTMLElement>('aside nav button');
   const others = [...document.querySelectorAll('aside nav button')].slice(1);
   if (home && others.some((b) => b.className !== home.className && others.filter((o) => o.className === b.className).length === 1 && others.length > 1)) {
@@ -98,6 +107,11 @@ export function goBack(): boolean {
 }
 
 export function adaptUi(version: string): void {
+  // The bottom bar would sit on the keyboard and cover the field being typed in
+  const typing = (): void => void document.documentElement.toggleAttribute('data-typing',
+    Boolean(document.activeElement?.matches('textarea, input:not([type=checkbox], [type=radio], [type=file])')));
+  addEventListener('focusin', typing);
+  addEventListener('focusout', () => setTimeout(typing, 120)); // a tap on a button must land before the bar returns
   applyLayout();
   let queued = false;
   const pass = (): void => {
