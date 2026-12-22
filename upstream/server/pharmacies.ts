@@ -72,6 +72,12 @@ export async function scrapeWhites(product: ProductItem): Promise<StorePriceResu
 const UNITED = { app: 'Y1GOQ9DTV8', key: 'NGFkYzM5MDgzYjA0YmI2YzdlYjk4YjIwNDFjZjQzZTg2ZDQ4M2Q0ZGM5ZTVjYTgxYTNjZWRlMjllZDg0YTg3Y3RhZ0ZpbHRlcnM9', index: 'unitedpharmacy_livear_products', engine: 'United Multi-Name Search' };
 interface UnitedHit { name?: string; url?: string; in_stock?: number; image_url?: string; price?: { SAR?: { default?: number; bv_default_original?: number } } }
 
+/** The Arabic name often drops words that the page address keeps ("elvive-glyco-gloss-shampoo-400ml"). */
+function spellings(x: UnitedHit): string[] {
+  const slug = decodeURIComponent(x.url!).replace(/\/$/, '').split('/').pop()!.replace(/\.html$/, '').replace(/[-_]+/g, ' ').replace(/\bglyco\b/gi, 'glycolic').replace(/\s\d{1,2}$/, '');
+  return /[a-z]{3}/i.test(slug) ? [x.name!, `${x.name} ${slug}`] : [x.name!];
+}
+
 /** `titles`: what other shops call this very barcode. Every name votes; the best supported product wins. */
 export async function scrapeUnited(product: ProductItem, titles: Promise<string[]> = Promise.resolve([])): Promise<StorePriceResult> {
   try {
@@ -91,7 +97,7 @@ export async function scrapeUnited(product: ProductItem, titles: Promise<string[
     const hits = new Map<string, UnitedHit>();
     for (const x of (data.results || []).flatMap((q) => q.hits || [])) if (x.name && x.url && money(x.price?.SAR?.default)) hits.set(x.url, x);
     const targets = names.map((n) => analyzeProduct(n));
-    const best = [...hits.values()].map((x) => ({ x, s: Math.max(...targets.map((t) => scoreCandidate(t, x.name!).score)) })).sort((a, b) => b.s - a.s)[0];
+    const best = [...hits.values()].map((x) => ({ x, s: Math.max(...targets.flatMap((t) => spellings(x).map((n) => scoreCandidate(t, n).score))) })).sort((a, b) => b.s - a.s)[0];
     if (!best || best.s < 62) return empty('united', UNITED.engine);
     const { x, s } = best;
     return result('united', UNITED.engine, {

@@ -2,7 +2,6 @@
 :root { --navy: #1b1c3e; --navy2: #2b2d5e; --coral: #e0344a; --lav: #eef0fb; --curve: 36px; --soft-shadow: 0 10px 28px rgb(43 45 94 / 0.09); }
 @keyframes lk-rise { from { transform: translateY(16px); opacity: 0; } }
 @keyframes lk-ring { 0% { transform: scale(0.92); opacity: 0.55; } 70%, 100% { transform: scale(1.4); opacity: 0; } }
-@keyframes lk-float { 50% { transform: translateY(-7px); } }
 @keyframes lk-scan { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(44px); } }
 @keyframes lk-grow { from { transform: scaleX(0); } }
 @keyframes lk-drop { from { transform: translateY(-14px) scale(0.6); opacity: 0; } }
@@ -48,7 +47,7 @@
 .ph-nav button[data-on]:not(.ph-fab)::before { content: ""; position: absolute; bottom: 1px; width: 18px; height: 4px; border-radius: 9px; background: var(--coral); animation: lk-grow 0.2s; }
 .ph-nav button[data-dot]::after { border-color: var(--navy); }
 .ph-nav .ph-fab { background: var(--coral) !important; border-radius: 22px; box-shadow: 0 10px 24px rgb(224 52 74 / 0.45); }
-.ph-nav .ph-fab::before { content: ""; position: absolute; inset: 0; border-radius: 22px; border: 3px solid var(--coral); animation: lk-ring 2.6s ease-out infinite; pointer-events: none; }
+.ph-nav .ph-fab::before { content: ""; position: absolute; inset: 0; border-radius: 22px; border: 3px solid var(--coral); opacity: 0; animation: lk-ring 1.6s ease-out 2; pointer-events: none; }
 
 /* phone screens */
 #phone-app { --line: #e3e5f6; --ink: var(--navy); --gd: var(--navy); }
@@ -60,13 +59,13 @@
 .ph-list button, .ph-tiles button, .ph-switch { border-color: transparent !important; box-shadow: var(--soft-shadow); border-radius: 20px; }
 .ph-list li:nth-child(-n + 8), .ph-tiles button { animation: lk-rise 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 .ph-list li:nth-child(2) { animation-delay: 0.04s; } .ph-list li:nth-child(3) { animation-delay: 0.08s; } .ph-list li:nth-child(4) { animation-delay: 0.12s; } .ph-list li:nth-child(n + 5) { animation-delay: 0.16s; }
-.ph-empty svg { width: 76px; height: 76px; padding: 20px; border-radius: 26px; color: #fff; background: linear-gradient(135deg, #6d3df0, #3f7bf2); animation: lk-float 3.4s ease-in-out infinite; }
+.ph-empty svg { width: 76px; height: 76px; padding: 20px; border-radius: 26px; color: #fff; background: linear-gradient(135deg, #6d3df0, #3f7bf2); animation: lk-drop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
 .ph-empty .ph-cta svg { width: 18px; height: 18px; padding: 0; background: none; animation: none; }
 
 /* start: the drawing above, the navy half below */
 .ph-start { inset: 78px 0 auto; gap: 0; min-height: calc(100vh - 78px); background: var(--lav); align-content: start; padding-top: 18px; }
 .lk-art { display: block; width: 210px; height: 168px; margin: 0 auto 8px; }
-.lk-art .phone { animation: lk-float 4s ease-in-out infinite; } .lk-art .beam { animation: lk-scan 2.4s ease-in-out infinite; }
+.lk-art .beam { animation: lk-scan 1.8s ease-in-out 3; }
 .lk-art .tag { transform-box: fill-box; transform-origin: center; animation: lk-drop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
 .lk-art .t2 { animation-delay: 0.15s; } .lk-art .t3 { animation-delay: 0.3s; }
 .lk-panel { position: relative; display: grid; gap: 14px; align-content: start; min-height: calc(100vh - 272px); padding: 26px 20px 100px; background: var(--navy); border-top-right-radius: 46px; color: #fff; }
@@ -114,4 +113,5 @@
 /* scanner */
 .ph-scan-frame { border-color: transparent; border-radius: 30px; background: conic-gradient(#fff 0 0) 0 0 / 46px 4px no-repeat, conic-gradient(#fff 0 0) 0 0 / 4px 46px no-repeat, conic-gradient(#fff 0 0) 100% 0 / 46px 4px no-repeat, conic-gradient(#fff 0 0) 100% 0 / 4px 46px no-repeat, conic-gradient(#fff 0 0) 0 100% / 46px 4px no-repeat, conic-gradient(#fff 0 0) 0 100% / 4px 46px no-repeat, conic-gradient(#fff 0 0) 100% 100% / 46px 4px no-repeat, conic-gradient(#fff 0 0) 100% 100% / 4px 46px no-repeat; border-radius: 0; border: 0; }
 .ph-scan-frame i { background: var(--coral); box-shadow: 0 0 14px 2px rgb(224 52 74 / 0.8); }
+/* No motion here runs forever: endless layers cost memory and battery on small phones */
 @media (prefers-reduced-motion: reduce) { .ph-nav .ph-fab::before { display: none; } #phone-app *, #phone-app *::before { animation-iteration-count: 1 !important; } }

@@ -53,9 +53,9 @@ export function mockStore(rawUrl: string, body?: string): MockReply | null {
   }
   if (u.hostname.toLowerCase() === 'y1goq9dtv8-dsn.algolia.net') {
     const hit = (name: string, sku: string, price: number, old?: number) => ({ name, url: `https://unitedpharmacy.sa/ar/${sku}.html`, in_stock: 1, price: { SAR: { default: price, bv_default_original: old } } });
-    const all = [hit('لوريال إلفيف شامبو أرجينين ضد تساقط الشعر 400 مل', '1', 21.16), hit('لوريال إلفيف شامبو جليكوليك جلوس 400 مل', '2', 21.16, 26.45), hit('لوريال إلفيف شامبو جليكوليك جلوس 600 مل', '3', 34.5)];
+    const all = [hit('لوريال إلفيف شامبو أرجينين ضد تساقط الشعر 400 مل', '1', 21.16), hit('لوريال إلفيف شامبو حمض الجلايكوليك 400 مل', 'catalog/product/view/id/15520/s/elvive-glyco-gloss-shampoo-400ml', 21.16, 26.45), hit('لوريال إلفيف شامبو حمض الجلايكوليك 600 مل', 'elvive-glyco-gloss-shampoo-600ml', 34.5)];
     const asked = JSON.parse(body || '{}').requests as { params: string }[];
-    return { status: 200, type: 'application/json', body: JSON.stringify({ results: asked.map((r) => ({ hits: /جليكو/.test(decodeURIComponent(r.params)) ? all : [] })) }) };
+    return { status: 200, type: 'application/json', body: JSON.stringify({ results: asked.map((r) => ({ hits: /جليكو|glyco/.test(decodeURIComponent(r.params)) ? all : [] })) }) };
   }
   if (u.hostname === 'www.whites.sa') {
     const code = u.searchParams.get('search_text');

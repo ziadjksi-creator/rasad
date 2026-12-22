@@ -70,6 +70,15 @@ try {
   say(`back button closes the detail: ${await ev(`!document.querySelector('[aria-label="إغلاق النافذة"]')`)}`);
   await sleep(4);
 
+  // closed and opened again and again: it must stay up every time
+  let alive = 0;
+  for (let i = 0; i < 8; i++) {
+    sh(`adb shell am force-stop ${PKG}`); await sleep(1);
+    sh(`adb shell monkey -p ${PKG} -c android.intent.category.LAUNCHER 1`); await sleep(9);
+    try { sh(`adb shell pidof ${PKG}`); alive++; } catch { say(`closed by itself on start ${i + 1}`); }
+  }
+  say(`stays open: ${alive} of 8 starts`);
+  say('memory: ' + sh(`adb shell dumpsys meminfo ${PKG} | grep -E 'TOTAL PSS|Graphics:'`).replace(/\s+/g, ' '));
   sh(`adb shell am force-stop ${PKG}`);
   await launch(); await sleep(12);
   const c = await api('/api/catalog');
@@ -152,6 +161,7 @@ try {
   try { shot('failure'); } catch {}
   process.exitCode = 1;
 } finally {
+  fs.writeFileSync('results/crash.txt', sh('adb logcat -b crash -d').split('\n').slice(-200).join('\n'));
   fs.writeFileSync('results/logcat.txt', sh('adb logcat -d').split('\n').filter((l) => /Capacitor|chromium|Capgo|AndroidRuntime/i.test(l) && !/AppsFilter|CapacitorCookies/.test(l)).map((l) => l.slice(0, 400)).slice(-600).join('\n'));
   process.exit(process.exitCode ?? 0);
 }
