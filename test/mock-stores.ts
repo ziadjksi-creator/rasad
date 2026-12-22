@@ -9,6 +9,17 @@ const zid = (title: string, price: string, qty: number) => `
 /** Prices a test may change while running. */
 export const mock = { daralamirat: 13.57 };
 
+export const NAHDI = [
+  { sku: '102', ar: 'إلفيف جلايكوليك غلوس شامبو 400 مل', en: 'Elvive Glycolic Gloss Shampoo 400 ml', price: 18.95 },
+  { sku: '103', ar: 'إلفيف جلايكوليك غلوس شامبو 200 مل', en: 'Elvive Glycolic Gloss Shampoo 200 ml', price: 12.5 },
+  { sku: '104', ar: 'لوريال الفيف جليكو جلوس بلسم 360مل', en: 'Elvive Glycolic Gloss Conditioner 360 ml', price: 19.5 },
+  { sku: '105', ar: 'إلفيف هيالورون بيور شامبو منقٍّ للجذور الدهنية 600 مل', en: 'Elvive Hyaluron Pure Shampoo 600 ml', price: 27 },
+  { sku: '106', ar: 'إلفيف هيالورون مويستشر شامبو 600 مل', en: 'Elvive Hyaluron Moisture Shampoo 600 ml', price: 26 },
+  { sku: '107', ar: 'كلير شامبو مضاد للقشرة كول سبورت منثول 190 مل', en: 'Clear Anti-Dandruff Shampoo Cool Sport Menthol 190 ml', price: 11 },
+  { sku: '108', ar: 'كلير شامبو للرجال ضد القشرة بالمنثول المنعش، 200 مل', en: 'Clear Men Shampoo Menthol 200 ml', price: 13 },
+  { sku: '109', ar: 'فاتيكا شامبو تغذية وحماية بالزيتون والحناء 1000 مل', en: 'Vatika Shampoo Nourish & Protect Olive & Henna 1000 ml', price: 21 },
+];
+
 export interface MockReply { status: number; type: string; body: string }
 const html = (body: string): MockReply => ({ status: 200, type: 'text/html; charset=utf-8', body });
 
@@ -46,6 +57,15 @@ export function mockStore(rawUrl: string, body?: string): MockReply | null {
     return { status: 200, type: 'application/json', body: JSON.stringify({ results: [{ hits }] }) };
   }
   if (u.hostname.toLowerCase() === 'abcde12345-dsn.algolia.net') {
+    if (u.pathname.endsWith('/*/queries')) {
+      const reqs = JSON.parse(body || '{}').requests as { indexName: string; params: string }[];
+      const en = reqs[0].indexName === 'prod_en_products';
+      return { status: 200, type: 'application/json', body: JSON.stringify({ results: reqs.map((r) => {
+        const [lo, hi] = [...decodeURIComponent(r.params).matchAll(/price\.SAR\.default (?:>=|<) ([\d.]+)/g)].map((m) => Number(m[1]));
+        const hits = NAHDI.filter((x) => x.price >= lo && x.price < hi).map((x) => ({ sku: x.sku, name: en ? x.en : x.ar, price: { SAR: { default: x.price } }, max_qty: 5 }));
+        return { nbHits: hits.length, hits };
+      }) }) };
+    }
     const query = String(JSON.parse(body || '{}').query || '');
     const hits = /جليكوليك جلوس/.test(query) && /شامبو/.test(query)
       ? [{ name: 'لوريال الفيف جليكوليك جلوس شامبو 400 مل', sku: '102', price: { SAR: { default: 18.95 } }, in_stock: 1 }] : [];

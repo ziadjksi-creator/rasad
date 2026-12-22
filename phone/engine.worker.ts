@@ -7,6 +7,7 @@ import { handle, ready, runStartup } from './shims/express';
 import { preload, writeFileSync } from './shims/fs';
 import { clearHistory, loadHistory, phoneApi } from './history';
 import * as live from './live';
+import { loadNahdi, nahdiApi } from './overlay/nahdi';
 import type { ApiReply, FromWorker, NetResponse, ToWorker } from './protocol';
 import { kvAll, kvDelete, kvGet, kvSet } from './storage';
 
@@ -62,6 +63,7 @@ async function migrate(): Promise<void> {
 async function start(): Promise<void> {
   await migrate();
   await loadHistory();
+  await loadNahdi();
   for (const [key, value] of await kvAll()) {
     if (key.startsWith('file:') && typeof value === 'string') preload(key.slice(5), value);
   }
@@ -86,6 +88,18 @@ async function api(method: string, path: string, body: any): Promise<ApiReply> {
   if (route === '/api/phone/warm') {
     void import('./overlay/scrapers').then((m) => m.warm(network.onWifi));
     return { status: 200, type: 'application/json', text: '{}' };
+  }
+  if (route.startsWith('/api/phone/nahdi')) {
+    const text = JSON.stringify(await nahdiApi(method, new URL(path, 'https://app.local'), body, async (id) => {
+      const d = JSON.parse((await handle('GET', '/api/catalog', {})).text);
+      const stores = Object.values(d.prices[id]?.stores ?? {}) as any[];
+      return {
+        product: d.catalog.find((p: any) => p.id === id) ?? null,
+        titles: stores.filter((s) => s.store !== 'nahdi' && s.found && s.matchMethod === 'barcode' && s.title).map((s) => s.title),
+        price: d.prices[id]?.stores?.nahdi ?? null,
+      };
+    }));
+    return { status: 200, type: 'application/json', text };
   }
   if (route.startsWith('/api/phone/')) {
     const answer = phoneApi(method, path, body, async () => JSON.parse((await handle('GET', '/api/catalog', {})).text));

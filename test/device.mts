@@ -99,6 +99,8 @@ try {
   const items = [['3610340673849', 'بلسم لوريال باريس جليكو جلوس 360 مل'], ['3610340673863', 'شامبو لوريال باريس جليكو جلوس 600 مل'],
     ['3610340673788', 'شامبو لوريال باريس جليكو جلوس 200مل'], ['8700216684699', 'شامبو للشعر هيربل بزيت الارغان المغربي 400مل'],
     ['3610340670992', 'شامبو لوريال باريس الفيف هيالورون بيور 200 مل'], ['6281006438828', 'شامبو شعر كلير 700 مل لتساقط الشعر رجال']].map(([id, name]) => ({ id, name }));
+  const n = await api('/api/phone/nahdi');
+  say(`nahdi: on=${n.enabled} list=${n.items} age=${n.at ? Math.round((Date.now() - n.at) / 1000) + 's' : '-'}`);
   // how long after a scan each price shows
   for (const code of ['3610340673849', '8700216684699', '6281006438828', '3610340670992']) {
     const t = await ev(`(async()=>{const t0=Date.now();let done=false,ms={},seen={};
@@ -115,6 +117,8 @@ try {
   const d = await api('/api/catalog');
   for (const it of items) say(`${it.name}: ` + Object.values(d.prices[it.id].stores as any).map((x: any) => `${x.store}=${x.found ? `${x.price} ${x.matchMethod}` : x.error || x.matchMethod}`).join(' | '));
   shot('6-list');
+  for (const it of items) { const x = d.prices[it.id].stores.nahdi; say(`nahdi ${it.name} -> ${x.found ? `${x.title} | ${x.price} | ${x.confidence} | ${x.engine}` : 'none'}`); }
+  say('nahdi review: ' + JSON.stringify((await api('/api/phone/nahdi')).review.map((r: any) => [r.kind, r.name])));
   say('DEVICE OK');
 } catch (e) {
   say('FAILED: ' + (e as Error).stack);

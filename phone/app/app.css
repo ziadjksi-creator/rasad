@@ -97,6 +97,29 @@
 .ph-sheet footer button { height: 48px; display: flex; align-items: center; justify-content: center; gap: 7px; border-radius: 12px; border: 1px solid #cbd5e1 !important; font-size: 14px !important; font-weight: 600; }
 .ph-sheet footer button[data-on] { background: var(--gs) !important; color: var(--g) !important; border-color: var(--g) !important; }
 
+/* smart Nahdi search */
+.ph-switch { width: 100%; display: flex; align-items: center; gap: 14px; padding: 16px; text-align: right; background: #fff !important; border: 1px solid var(--line) !important; border-radius: 16px; }
+.ph-switch span { flex: 1; } .ph-switch b { display: block; font-size: 16px; } .ph-switch small { font-size: 13px; color: var(--mut); }
+.ph-switch i { position: relative; width: 50px; height: 30px; border-radius: 99px; background: #94a3b8; transition: background 0.18s; }
+.ph-switch i::after { content: ''; position: absolute; top: 3px; inset-inline-start: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: inset-inline-start 0.18s; }
+.ph-switch[aria-checked="true"] i { background: var(--g); } .ph-switch[aria-checked="true"] i::after { inset-inline-start: 23px; }
+.ph-screen .ph-note { margin: 12px 2px 14px; }
+.ph-wide { width: 100%; height: 48px; margin-bottom: 18px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; border: 1px solid #cbd5e1 !important; background: #fff !important; font-weight: 600 !important; }
+.ph-link { display: block; width: 100%; min-height: 44px; margin-top: 10px; border-radius: 12px; background: #f1f5f9 !important; color: var(--g) !important; font-size: 14px !important; font-weight: 600 !important; }
+.ph-link[data-warn] { background: #fff7ed !important; color: #9a3412 !important; }
+.ph-over { z-index: 75; }
+.ph-sheet h2 small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--mut); text-align: right; }
+.ph-search { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; border: 1px solid #cbd5e1; border-radius: 12px; background: #f8fafc; color: var(--mut); }
+.ph-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font: inherit; font-size: 16px; color: var(--ink); }
+.ph-search:focus-within { border-color: var(--g); }
+.ph-options { display: grid; gap: 10px; margin-top: 12px !important; }
+.ph-options button { width: 100%; min-height: 76px; display: grid; grid-template-columns: 60px 1fr auto; align-items: center; gap: 12px; padding: 8px 14px 8px 8px; text-align: right; background: #fff !important; border: 1px solid var(--line) !important; border-radius: 14px; }
+.ph-options button[data-on] { border-color: var(--g) !important; background: var(--gs) !important; }
+.ph-options img, .ph-options i { width: 60px; height: 60px; object-fit: contain; border-radius: 10px; background: #fff; }
+.ph-options span { font-size: 14px; line-height: 1.55; } .ph-options b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.ph-sheet footer.ph-two { grid-template-columns: 1fr 1fr; }
+.ph-sheet footer button:disabled { opacity: 0.45; }
+
 /* scanner */
 #phone-app .ph-zoom { position: absolute; z-index: 2; left: 50%; top: calc(50% + min(21vw, 110px) + 18px); transform: translateX(-50%); min-width: 58px; height: 40px; border-radius: 99px; background: rgb(11 18 32 / 0.65); color: #fff; font-weight: 700; }
 .ph-scan { position: fixed; inset: 0; z-index: 80; background: #0b1220; color: #fff; }

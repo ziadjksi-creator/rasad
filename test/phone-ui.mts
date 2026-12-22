@@ -137,6 +137,33 @@ assert.equal(await page.locator('.ph-scan li span').textContent(), '361034067380
 await back();
 console.log('phone features OK');
 
+// smart Nahdi search: a doubtful match is asked about, the answer sticks, and the switch brings the old way back
+const nahdi = (id: string) => page.evaluate((x: string) => fetch('/api/catalog').then((r) => r.json()).then((d: any) => d.prices[x].stores.nahdi), id);
+const rescanOne = (id: string) => page.evaluate((x: string) => fetch('/api/scrape/one', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ productId: x, stores: ['nahdi'] }) }).then(() => 1), id);
+await page.evaluate(() => fetch('/api/catalog/import', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ mode: 'merge', autoStart: false, items: [{ id: '6290000000009', name: 'شامبو لوريال جليكو جلوس 210 مل' }] }) }).then(() => 1));
+await until((d) => !d.job.running, 60);
+await rescanOne('6290000000009');
+assert.deepEqual([(await nahdi('6290000000009')).price, (await nahdi('6290000000009')).matchMethod], [12.5, 'name_fuzzy']);
+await page.getByRole('button', { name: 'المزيد' }).click(); await page.waitForTimeout(350);
+await page.getByRole('button', { name: 'البحث في النهدي والمطابقات' }).click();
+await page.getByRole('button', { name: 'تحتاج تأكيد (1)' }).waitFor(); await page.waitForTimeout(500); await shot('16-nahdi'); await noSideScroll('nahdi');
+await page.locator('.ph-list button').first().click();
+await page.locator('.ph-options button').first().waitFor(); await page.waitForTimeout(400); await shot('17-nahdi-pick');
+await page.getByLabel('ابحث في منتجات النهدي').fill('هيالورون');
+await page.locator('.ph-options button').filter({ hasText: 'مويستشر' }).click();
+await page.locator('.ph-options').waitFor({ state: 'detached' });
+assert.deepEqual([(await nahdi('6290000000009')).price, (await nahdi('6290000000009')).confidence], [26, 100]);
+await page.getByRole('button', { name: 'تحتاج تأكيد (0)' }).waitFor();
+await page.getByRole('switch').click(); await page.getByText('متوقف: البحث باسم الصنف فقط').waitFor(); await shot('18-nahdi-off');
+await rescanOne('3610340673801');
+assert.equal((await nahdi('3610340673801')).engine, 'Algolia Index Storefront Engine');
+await page.getByRole('switch').click(); await page.getByText('جاهز:').waitFor();
+await rescanOne('3610340673801');
+assert.equal((await nahdi('3610340673801')).engine, 'Nahdi Smart Match');
+await back(); await page.locator('.ph-screen').waitFor({ state: 'detached' });
+console.log('nahdi OK');
+
 await page.getByRole('button', { name: 'الفلاتر والترتيب' }).click(); await page.waitForTimeout(200);
 await page.locator('main select[aria-label="ترتيب النتائج"]').selectOption({ index: 1 });
 await page.getByText('الفلاتر والترتيب (1)').waitFor(); await shot('14-filters');
