@@ -1,11 +1,7 @@
-import { algoliaInit, type Index } from './catalog/algolia';
-import { NAHDI, UNITED } from './catalog/stores';
-const post = async (u: string, init: any) => { const t = Date.now(); const r = await fetch(u, { ...init, signal: AbortSignal.timeout(40000) }); const x = await r.text(); return { s: r.status, x, ms: Date.now() - t }; };
-const base = (a: Index) => `https://${a.app.toLowerCase()}-dsn.algolia.net/1/indexes`;
-for (const filters of ['hidden_item:Regular', 'hidden_item:OOS']) {
-  const q = await post(`${base(NAHDI)}/${NAHDI.index}/query`, algoliaInit(NAHDI, { query: '', hitsPerPage: 1000, page: 0, filters, attributesToRetrieve: ['sku', 'name'], attributesToHighlight: [] })); const hits = JSON.parse(q.x).hits as any[];
-  const g = await post(`${base(NAHDI)}/*/objects`, algoliaInit(NAHDI, { requests: hits.map((h) => ({ indexName: 'prod_en_products', objectID: h.objectID, attributesToRetrieve: ['name', 'sku'] })) })); const r = JSON.parse(g.x).results as any[];
-  console.log(filters, hits.length, 'objects', g.s, g.ms + 'ms', g.x.length, 'found', r.filter(Boolean).length, 'same sku', r.filter((x, i) => x && x.sku === hits[i].sku).length, JSON.stringify(r.slice(0, 2)), hits[0].name);
-}
-const q = await post(`${base(NAHDI)}/${NAHDI.index}/query`, algoliaInit(NAHDI, { query: '', hitsPerPage: 1, attributesToHighlight: [] })); const o = JSON.parse(q.x).hits[0]; console.log(Object.keys(o).join(' ')); console.log(JSON.stringify(o).slice(0, 3000));
-const u = await post(`${base(UNITED)}/${UNITED.index}/query`, algoliaInit(UNITED, { query: '', hitsPerPage: 1, attributesToHighlight: [] })); const p = JSON.parse(u.x).hits[0]; console.log(Object.keys(p).join(' ')); console.log(JSON.stringify(p).slice(0, 2500));
+const base = 'https://api.lableb.com/v2/projects/salla_1945128061/indices/index/search/default?apikey=jaLzW7576005--A-8-Us-kWgIHki2sYR7YC1S';
+const get = async (u: string, h: any = {}) => { const t = Date.now(); const r = await fetch(u, { headers: h, redirect: 'follow', signal: AbortSignal.timeout(30000) }).catch((e) => ({ status: 0, url: u, text: async () => String(e) }) as any); const x = await r.text(); return { s: r.status, x, ms: Date.now() - t, u: r.url }; };
+const first = JSON.parse((await get(`${base}&q=*&limit=3&filter=lang:ar&sort=updated_at%20desc`)).x).response.results; const ids = first.map((h: any) => h.id); console.log(ids, first[0].skus, Object.keys(first[0]).join(' '));
+for (const f of [`id:${ids[0]}`, `id:(${ids.join(' OR ')})`, `id:"${ids[0]}"`, `skus:${first[0].skus[0]}`]) { const r = await get(`${base}&q=*&limit=10&filter=${encodeURIComponent(f)}`); let o: any; try { const d = JSON.parse(r.x); o = [d.response?.found_documents, d.response?.results?.map((h: any) => [h.id, h.price, h.sale_price])]; } catch {} console.log('filter', f, r.s, r.ms + 'ms', JSON.stringify(o ?? r.x.slice(0, 200))); }
+for (const id of [ids[0], String(ids[0]).replace(/_\w+$/, '')]) { const r = await get(`${base}&q=${id}&limit=3`); let o: any; try { o = JSON.parse(r.x).response.results.map((h: any) => [h.id, h.sale_price]); } catch {} console.log('q=id', id, r.s, JSON.stringify(o)); }
+const UA = { 'User-Agent': 'Rasad/2 (price comparison app; +https://github.com/ziadjksi-creator/rasad)', 'Accept-Language': 'ar' };
+for (const u of ['https://www.sephora.me/robots.txt', 'https://www.sephora.me/sitemap.xml', 'https://lemon.sa/index.php?route=product/product&product_id=10655', 'https://sa.boots.com/ar/buy-nair-sensitive-hair-removal-cream-110ml', 'https://unitedpharmacy.sa/ar/marnys-propolis-1000mg-30-capsules.html']) { const r = await get(u, UA); console.log('\n', u, r.s, r.ms, r.u, r.x.length, r.x.slice(0, 900).replace(/\s+/g, ' ')); }
