@@ -119,6 +119,14 @@ try {
   const d = await api('/api/catalog');
   for (const it of items) say(`${it.name}: ` + Object.values(d.prices[it.id].stores as any).map((x: any) => `${x.store}=${x.found ? `${x.price} ${x.matchMethod}` : x.error || x.matchMethod}`).join(' | '));
   shot('6-list');
+  // smoothness: how often the screen freezes in the seconds after opening, and while a list is being scanned
+  const frames = `(async(s)=>{const f=[];let last=performance.now();const end=last+s*1000;await new Promise(d=>{const g=t=>{f.push(t-last);last=t;t<end?requestAnimationFrame(g):d()};requestAnimationFrame(g)});
+    return {fps:Math.round(f.length/s),frozenMs:Math.round(f.filter(x=>x>100).reduce((a,b)=>a+b,0)),freezes:f.filter(x=>x>100).length,worst:Math.round(Math.max(...f))}})`;
+  for (let i = 0; i < 3; i++) {
+    sh(`adb shell am force-stop ${PKG}`); await sleep(3); await launch();
+    say(`smooth after opening #${i + 1}: ${JSON.stringify(await ev(frames + '(20)'))}`);
+  }
+  say(`smooth at rest: ${JSON.stringify(await ev(frames + '(10)'))}`);
   say('DEVICE OK');
 } catch (e) {
   say('FAILED: ' + (e as Error).stack);
