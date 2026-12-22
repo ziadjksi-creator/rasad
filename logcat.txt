@@ -1,0 +1,600 @@
+12-22 18:59:50.701  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859113, pluginId: StatusBar, methodName: setBackgroundColor
+12-22 18:59:50.701  6575  6575 V Capacitor: callback: 80859113, pluginId: StatusBar, methodName: setBackgroundColor, methodData: {"color":"#0B554C"}
+12-22 18:59:50.701  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859114, pluginId: App, methodName: addListener
+12-22 18:59:50.701  6575  6575 V Capacitor: callback: 80859114, pluginId: App, methodName: addListener, methodData: {"eventName":"backButton"}
+12-22 18:59:50.702  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859115, pluginId: App, methodName: addListener
+12-22 18:59:50.702  6575  6575 V Capacitor: callback: 80859115, pluginId: App, methodName: addListener, methodData: {"eventName":"resume"}
+12-22 18:59:50.702  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859116, pluginId: App, methodName: addListener
+12-22 18:59:50.702  6575  6575 V Capacitor: callback: 80859116, pluginId: App, methodName: addListener, methodData: {"eventName":"pause"}
+12-22 18:59:50.702  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859117, pluginId: CapacitorHttp, methodName: get
+12-22 18:59:50.702  6575  6575 V Capacitor: callback: 80859117, pluginId: CapacitorHttp, methodName: get, methodData: {"url":"https:\/\/raw.githubusercontent.com\/ziadjksi-creator\/rasad\/ota\/latest.json?t=1797965990701","connectTimeout":8000,"readTimeout":8000}
+12-22 18:59:50.704  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859118, pluginId: CapacitorUpdater, methodName: reportWebViewError
+12-22 18:59:50.705  6575  6575 V Capacitor: callback: 80859118, pluginId: CapacitorUpdater, methodName: reportWebViewError, methodData: {"type":"webview_dom_content_loaded","message":"WebView DOM content loaded","duration_ms":"87","page_started_at":"1797965990614","href":"https:\/\/localhost\/","user_agent":"Mozilla\/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build\/UE1A.230829.050; wv) AppleWebK
+12-22 18:59:50.739  6575  6620 D Capacitor: Handling local request: https://localhost/assets/engine.worker-CxLVn7vI.js
+12-22 18:59:50.743  6575  6621 D Capacitor: Handling local request: https://localhost/favicon.ico
+12-22 18:59:50.750  6575  6620 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-arabic-700-normal-DrtBj6UE.woff2
+12-22 18:59:50.750  6575  6621 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-arabic-500-normal-C4MQITzh.woff2
+12-22 18:59:50.753  6575  6621 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-arabic-400-normal-CyU-ddYS.woff2
+12-22 18:59:50.754  6575  6620 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-arabic-600-normal-0pRdybE_.woff2
+12-22 18:59:50.756  6575  6620 D Capacitor: Handling local request: https://localhost/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2
+12-22 18:59:50.760  6575  6620 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-latin-600-normal-KrqB56Mw.woff2
+12-22 18:59:50.763  6575  6620 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-latin-500-normal-Cd6jVIg7.woff2
+12-22 18:59:50.767  6575  6620 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-latin-400-normal-Bo5KPYvw.woff2
+12-22 18:59:50.770  6575  6620 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-latin-700-normal-BzSf6GNr.woff2
+12-22 18:59:50.795  6575  6620 D Capacitor: Handling local request: https://localhost/assets/server-CVDly-FX.js
+12-22 18:59:50.798  6575  6621 D Capacitor: Handling local request: https://localhost/assets/scrapers-Bndv9ycp.js
+12-22 18:59:50.892  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859119, pluginId: CapacitorUpdater, methodName: notifyAppReady
+12-22 18:59:50.893  6575  6575 V Capacitor: callback: 80859119, pluginId: CapacitorUpdater, methodName: notifyAppReady, methodData: {}
+12-22 18:59:50.894  6575  6643 I CapgoUpdater: 🟢 Version successfully loaded: 1.0.24-1
+12-22 18:59:50.894  6575  6643 I CapgoUpdater: 🟢 Current bundle loaded successfully. ['notifyAppReady()' was called] {"id":"bKgJTVxNjs","version":"1.0.24-1","downloaded":"2026-12-22T18:57:56.531+0000","checksum":"b90430ed12d8d51e259ef46a7d780229561b146871af14fa41ff8c5b4b4f03c9","status":"success"}
+12-22 18:59:50.895  6575  6643 I CapgoUpdater: 🟢 semaphoreReady countDown
+12-22 18:59:50.895  6575  6643 I CapgoUpdater: 🟢 semaphoreDown
+12-22 18:59:50.895  6575  6643 I CapgoUpdater: 🟢 semaphoreDown count 0
+12-22 18:59:50.895  6575  6643 I CapgoUpdater: 🟢 semaphoreReady countDown done
+12-22 18:59:50.896  6575  6660 I CapgoUpdater: 🟢 semaphoreReady count 1
+12-22 18:59:50.896  6575  6660 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event appReady
+12-22 18:59:50.896  6575  6660 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event appReady
+12-22 18:59:50.896  6575  6660 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-22 18:59:50.897  6575  6660 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-22 18:59:50.926  6575  6620 D Capacitor: Handling local request: https://localhost/assets/jetbrains-mono-latin-600-normal-C8RAYTDA.woff2
+12-22 18:59:50.927  6575  6621 D Capacitor: Handling local request: https://localhost/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2
+12-22 18:59:51.600  6575  6575 I Capacitor/Console: File: https://localhost/assets/server-CVDly-FX.js - Line 5 - Msg: Rasad Price Scraper server running on http://localhost:3000
+12-22 18:59:51.601  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859120, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:51.603  6575  6575 V Capacitor: callback: 80859120, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/ar-sa\/search?q=shampoo","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\/5.0 (Windows NT 10.0; Win64; 
+12-22 18:59:51.604  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859121, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:51.604  6575  6575 V Capacitor: callback: 80859121, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/daralamirat.com.sa\/ar\/sitemap-2.xml","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\/5.0 (Windows NT 10.0; Win64; x64) Ap
+12-22 18:59:52.197  6575  6575 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Version successfully loaded: 1.0.24-1
+12-22 18:59:52.197  6575  6575 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Current bundle loaded successfully. ['notifyAppReady()' was called] {"id":"bKgJTVxNjs","version":"1.0.24-1","downloaded":"2026-12-22T18:57:56.531+0000","checksum":"b90430ed12d8d51e259ef46a7d780229561b146871af14fa41ff8c5b4b4f03c9","status":"success"}
+12-22 18:59:52.197  6575  6575 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady countDown
+12-22 18:59:52.197  6575  6575 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreDown
+12-22 18:59:52.197  6575  6575 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreDown count 0
+12-22 18:59:52.198  6575  6575 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady countDown done
+12-22 18:59:52.198  6575  6575 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady count 1
+12-22 18:59:53.114  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859122, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:53.120  6575  6575 V Capacitor: callback: 80859122, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/ar-sa\/search?q=shampoo","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\/5.0 (Windows NT 10.0; Win64; 
+12-22 18:59:53.154  6575  6620 D Capacitor: Handling local request: https://localhost/assets/decode.worker-DpuyZQOY.js
+12-22 18:59:53.357  6575  6620 D Capacitor: Handling local request: https://localhost/assets/zxing_reader-xXr49bmf.wasm
+12-22 18:59:53.534  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859123, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:53.536  6575  6575 V Capacitor: callback: 80859123, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/api.lableb.com\/v2\/projects\/salla_1945128061\/indices\/index\/search\/default?q=3610340673801&apikey=jaLzW7576005--A-8-Us-kWgIHki2sYR7YC1S&limit=6","method":"GET","headers":{"accept":"application\/json"},"responseType":"text","connectTimeout":12000,"readTime
+12-22 18:59:53.536  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859124, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:53.537  6575  6575 V Capacitor: callback: 80859124, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/ar-sa\/search?q=shampoo","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\/5.0 (Windows NT 10.0; Win64; 
+12-22 18:59:53.538  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859125, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:53.539  6575  6575 V Capacitor: callback: 80859125, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/care-outlet.com\/products?q=3610340673801","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\/5.0 (Windows NT 10.0; Win64; x64
+12-22 18:59:53.958  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859126, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:53.959  6575  6575 V Capacitor: callback: 80859126, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/main-app-921ce032dd77c54a.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\/5
+12-22 18:59:53.962  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859127, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:53.963  6575  6575 V Capacitor: callback: 80859127, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/layout-c6c41edb904a1f17.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla
+12-22 18:59:53.964  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859128, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:53.964  6575  6575 V Capacitor: callback: 80859128, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/error-8735492c2cd09234.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\
+12-22 18:59:53.969  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859129, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:53.969  6575  6575 V Capacitor: callback: 80859129, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/global-error-247015abaa00b3b3.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"M
+12-22 18:59:53.970  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859130, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:53.971  6575  6575 V Capacitor: callback: 80859130, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/search\/layout-270b05c974a06aa3.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;
+12-22 18:59:53.972  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859131, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:53.972  6575  6575 V Capacitor: callback: 80859131, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/%5B...slug%5D\/page-99060217f8472f1d.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,e
+12-22 18:59:53.976  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859132, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:53.977  6575  6575 V Capacitor: callback: 80859132, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/layout-2b73c7b071a58bdc.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en
+12-22 18:59:54.005  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859133, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:54.006  6575  6575 V Capacitor: callback: 80859133, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/layout-c6c41edb904a1f17.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla
+12-22 18:59:54.010  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859134, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:54.010  6575  6575 V Capacitor: callback: 80859134, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/error-8735492c2cd09234.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\
+12-22 18:59:54.013  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859135, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:54.016  6575  6575 V Capacitor: callback: 80859135, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/global-error-247015abaa00b3b3.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"M
+12-22 18:59:54.016  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859136, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:54.017  6575  6575 V Capacitor: callback: 80859136, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/search\/layout-270b05c974a06aa3.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;
+12-22 18:59:54.017  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859137, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:54.018  6575  6575 V Capacitor: callback: 80859137, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/%5B...slug%5D\/page-99060217f8472f1d.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,e
+12-22 18:59:54.018  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859138, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:54.019  6575  6575 V Capacitor: callback: 80859138, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/layout-2b73c7b071a58bdc.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en
+12-22 18:59:54.022  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859139, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:54.022  6575  6575 V Capacitor: callback: 80859139, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(erx)\/layout-f883070fafe12ada.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0
+12-22 18:59:54.026  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859140, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:54.027  6575  6575 V Capacitor: callback: 80859140, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/layout-ea4b0b34fee9b49d.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agen
+12-22 18:59:54.050  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859141, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:54.050  6575  6575 V Capacitor: callback: 80859141, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(erx)\/layout-f883070fafe12ada.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0
+12-22 18:59:54.051  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859142, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:54.051  6575  6575 V Capacitor: callback: 80859142, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/layout-ea4b0b34fee9b49d.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agen
+12-22 18:59:54.092  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859143, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:54.093  6575  6575 V Capacitor: callback: 80859143, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/error-866101c6d3ba0e3a.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent
+12-22 18:59:54.143  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859144, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:54.145  6575  6575 V Capacitor: callback: 80859144, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/error-866101c6d3ba0e3a.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent
+12-22 18:59:54.147  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859145, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:54.149  6575  6575 V Capacitor: callback: 80859145, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/search\/page-4dd52de7c16ab73c.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=
+12-22 18:59:54.160  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859146, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:54.160  6575  6575 V Capacitor: callback: 80859146, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/search\/page-4dd52de7c16ab73c.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=
+12-22 18:59:54.162  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859147, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:54.163  6575  6575 V Capacitor: callback: 80859147, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(category)\/layout-973ad074ec03bd6f.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,e
+12-22 18:59:54.191  6575  6575 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 80859148, pluginId: CapacitorHttp, methodName: request
+12-22 18:59:54.191  6575  6575 V Capacitor: callback: 80859148, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/layout-c723d61874152d50.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","us
+12-22 18:59:55.063   522  1907 I ActivityManager: Killing 6608:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i2 (adj 0): isolated not needed
+12-22 18:59:58.181  6748  6748 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 18:59:58.184  6748  6748 I AndroidRuntime: Using default boot image
+12-22 18:59:58.184  6748  6748 I AndroidRuntime: Leaving lock profiling enabled
+12-22 18:59:58.228  6748  6748 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libs
+12-22 18:59:58.249  6748  6748 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-22 18:59:58.331  6748  6748 I AndroidRuntime: VM exiting with result code 0.
+12-22 18:59:59.208   522   550 I ActivityManager: Start proc 6795:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i3 for  {com.ziad.rasad/org.chromium.content.app.SandboxedProcessService0:0}
+12-22 18:59:59.243  6795  6795 I cr_WebViewApkApp: Launched version=113.0.5672.136 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-22 18:59:59.378  6761  6761 D Capacitor: Starting BridgeActivity
+12-22 18:59:59.415  6761  6761 D Capacitor: Registering plugin instance: WebView
+12-22 18:59:59.417  6761  6761 D Capacitor: Registering plugin instance: CapacitorHttp
+12-22 18:59:59.420  6761  6761 D Capacitor: Registering plugin instance: App
+12-22 18:59:59.421  6761  6761 D Capacitor: Registering plugin instance: Filesystem
+12-22 18:59:59.423  6761  6761 D Capacitor: Registering plugin instance: Share
+12-22 18:59:59.425  6761  6761 D Capacitor: Registering plugin instance: StatusBar
+12-22 18:59:59.427  6761  6761 D Capacitor: Registering plugin instance: CapacitorUpdater
+12-22 18:59:59.438  6761  6761 I CapgoUpdater: 🟢 WebView set successfully for logging
+12-22 18:59:59.456  6761  6761 I CapgoUpdater: 🟢 appId: com.ziad.rasad
+12-22 18:59:59.466  6761  6761 I CapgoUpdater: 🟢 init for device f43c78df-c651-4acc-8494-0d6c685accd9
+12-22 18:59:59.467  6761  6761 I CapgoUpdater: 🟢 version native 1.0.20
+12-22 18:59:59.485  6761  6761 I CapgoUpdater: 🟢 AppLifecycleObserver registered with ProcessLifecycleOwner
+12-22 18:59:59.486  6761  6761 I CapgoUpdater: 🟢 Using ProcessLifecycleOwner for foreground/background detection (Android 14+)
+12-22 18:59:59.486  6761  6761 I CapgoUpdater: 🟢 semaphoreUp
+12-22 18:59:59.488  6761  6841 I CapgoUpdater: 🟢 Cleanup complete
+12-22 18:59:59.508  6761  6761 W Capacitor: Unable to read file at path public/plugins
+12-22 18:59:59.510  6761  6761 D Capacitor: Loading app at https://localhost
+12-22 18:59:59.517  6761  6761 I CapgoUpdater: 🟢 handleOnStart: onActivityStarted com.ziad.rasad.MainActivity
+12-22 18:59:59.518  6761  6761 D Capacitor: App started
+12-22 18:59:59.519  6761  6761 I CapgoUpdater: 🟢 ProcessLifecycleOwner: App moved to foreground
+12-22 18:59:59.521  6761  6761 I CapgoUpdater: 🟢 Background timestamp unset
+12-22 18:59:59.523  6761  6761 I CapgoUpdater: 🟢 Auto update is disabled
+12-22 18:59:59.524  6761  6761 I CapgoUpdater: 🟢 sendReadyToJs: disabled
+12-22 18:59:59.525  6761  6761 D Capacitor/AppPlugin: Firing change: true
+12-22 18:59:59.526  6761  6761 V Capacitor/AppPlugin: Notifying listeners for event appStateChange
+12-22 18:59:59.526  6761  6761 D Capacitor/AppPlugin: No listeners found for event appStateChange
+12-22 18:59:59.526  6761  6761 D Capacitor: App resumed
+12-22 18:59:59.534  6761  6845 I CapgoUpdater: 🟢 Wait for 30000ms, then check for notifyAppReady
+12-22 18:59:59.575  6761  6801 D Capacitor: Handling local request: https://localhost/
+12-22 19:00:00.027  6761  6800 D Capacitor: Handling local request: https://localhost/
+12-22 19:00:00.090  6761  6800 D Capacitor: Handling local request: https://localhost/assets/index-CsOGqGnG.js
+12-22 19:00:00.112  6761  6801 D Capacitor: Handling local request: https://localhost/assets/index-Bzxohzm1.css
+12-22 19:00:00.174  6761  6761 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 WebView set successfully for logging
+12-22 19:00:00.174  6761  6761 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 appId: com.ziad.rasad
+12-22 19:00:00.175  6761  6761 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 init for device f43c78df-c651-4acc-8494-0d6c685accd9
+12-22 19:00:00.175  6761  6761 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 version native 1.0.20
+12-22 19:00:00.232  6761  6761 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 AppLifecycleObserver registered with ProcessLifecycleOwner
+12-22 19:00:00.236  6761  6761 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Using ProcessLifecycleOwner for foreground/background detection (Android 14+)
+12-22 19:00:00.238  6761  6761 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreUp
+12-22 19:00:00.238  6761  6761 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Cleanup complete
+12-22 19:00:00.238  6761  6761 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 handleOnStart: onActivityStarted com.ziad.rasad.MainActivity
+12-22 19:00:00.238  6761  6761 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 ProcessLifecycleOwner: App moved to foreground
+12-22 19:00:00.240  6761  6761 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Background timestamp unset
+12-22 19:00:00.240  6761  6761 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Auto update is disabled
+12-22 19:00:00.240  6761  6761 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 sendReadyToJs: disabled
+12-22 19:00:00.240  6761  6761 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Wait for 30000ms, then check for notifyAppReady
+12-22 19:00:00.379  6761  6808 D Capacitor: Handling local request: https://localhost/assets/index-CsOGqGnG.js
+12-22 19:00:00.380  6761  6815 D Capacitor: Handling local request: https://localhost/assets/index-Bzxohzm1.css
+12-22 19:00:00.459  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473960, pluginId: StatusBar, methodName: setStyle
+12-22 19:00:00.460  6761  6761 V Capacitor: callback: 127473960, pluginId: StatusBar, methodName: setStyle, methodData: {"style":"DARK"}
+12-22 19:00:00.460  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473961, pluginId: StatusBar, methodName: setBackgroundColor
+12-22 19:00:00.460  6761  6761 V Capacitor: callback: 127473961, pluginId: StatusBar, methodName: setBackgroundColor, methodData: {"color":"#0B554C"}
+12-22 19:00:00.461  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473962, pluginId: App, methodName: addListener
+12-22 19:00:00.461  6761  6761 V Capacitor: callback: 127473962, pluginId: App, methodName: addListener, methodData: {"eventName":"backButton"}
+12-22 19:00:00.461  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473963, pluginId: App, methodName: addListener
+12-22 19:00:00.461  6761  6761 V Capacitor: callback: 127473963, pluginId: App, methodName: addListener, methodData: {"eventName":"resume"}
+12-22 19:00:00.462  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473964, pluginId: App, methodName: addListener
+12-22 19:00:00.462  6761  6761 V Capacitor: callback: 127473964, pluginId: App, methodName: addListener, methodData: {"eventName":"pause"}
+12-22 19:00:00.463  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473965, pluginId: CapacitorHttp, methodName: get
+12-22 19:00:00.463  6761  6761 V Capacitor: callback: 127473965, pluginId: CapacitorHttp, methodName: get, methodData: {"url":"https:\/\/raw.githubusercontent.com\/ziadjksi-creator\/rasad\/ota\/latest.json?t=1797966000459","connectTimeout":8000,"readTimeout":8000}
+12-22 19:00:00.463  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473966, pluginId: CapacitorUpdater, methodName: reportWebViewError
+12-22 19:00:00.464  6761  6761 V Capacitor: callback: 127473966, pluginId: CapacitorUpdater, methodName: reportWebViewError, methodData: {"type":"webview_dom_content_loaded","message":"WebView DOM content loaded","duration_ms":"77","page_started_at":"1797966000382","href":"https:\/\/localhost\/","user_agent":"Mozilla\/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build\/UE1A.230829.050; wv) AppleWeb
+12-22 19:00:00.472  6761  6800 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-arabic-700-normal-DrtBj6UE.woff2
+12-22 19:00:00.474  6761  6800 D Capacitor: Handling local request: https://localhost/assets/engine.worker-CxLVn7vI.js
+12-22 19:00:00.474  6761  6815 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-arabic-500-normal-C4MQITzh.woff2
+12-22 19:00:00.475  6761  6801 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-arabic-600-normal-0pRdybE_.woff2
+12-22 19:00:00.481  6761  6800 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-arabic-400-normal-CyU-ddYS.woff2
+12-22 19:00:00.482  6761  6815 D Capacitor: Handling local request: https://localhost/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2
+12-22 19:00:00.483  6761  6800 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-latin-600-normal-KrqB56Mw.woff2
+12-22 19:00:00.484  6761  6808 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-latin-500-normal-Cd6jVIg7.woff2
+12-22 19:00:00.489  6761  6800 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-latin-400-normal-Bo5KPYvw.woff2
+12-22 19:00:00.491  6761  6800 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-latin-700-normal-BzSf6GNr.woff2
+12-22 19:00:00.515  6761  6800 D Capacitor: Handling local request: https://localhost/favicon.ico
+12-22 19:00:00.540  6761  6800 D Capacitor: Handling local request: https://localhost/assets/server-CVDly-FX.js
+12-22 19:00:00.544  6761  6800 D Capacitor: Handling local request: https://localhost/assets/scrapers-Bndv9ycp.js
+12-22 19:00:00.663  6761  6800 D Capacitor: Handling local request: https://localhost/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2
+12-22 19:00:01.783  6761  6800 D Capacitor: Handling local request: https://localhost/assets/jetbrains-mono-latin-600-normal-C8RAYTDA.woff2
+12-22 19:00:01.796  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473967, pluginId: CapacitorUpdater, methodName: notifyAppReady
+12-22 19:00:01.796  6761  6761 V Capacitor: callback: 127473967, pluginId: CapacitorUpdater, methodName: notifyAppReady, methodData: {}
+12-22 19:00:01.797  6761  6761 I Capacitor/Console: File: https://localhost/assets/server-CVDly-FX.js - Line 5 - Msg: Rasad Price Scraper server running on http://localhost:3000
+12-22 19:00:01.797  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473968, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:01.798  6761  6761 V Capacitor: callback: 127473968, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/ar-sa\/search?q=shampoo","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\/5.0 (Windows NT 10.0; Win64;
+12-22 19:00:01.798  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473969, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:01.800  6761  6829 I CapgoUpdater: 🟢 Version successfully loaded: 1.0.24-1
+12-22 19:00:01.800  6761  6829 I CapgoUpdater: 🟢 Current bundle loaded successfully. ['notifyAppReady()' was called] {"id":"bKgJTVxNjs","version":"1.0.24-1","downloaded":"2026-12-22T18:57:56.531+0000","checksum":"b90430ed12d8d51e259ef46a7d780229561b146871af14fa41ff8c5b4b4f03c9","status":"success"}
+12-22 19:00:01.801  6761  6829 I CapgoUpdater: 🟢 semaphoreReady countDown
+12-22 19:00:01.801  6761  6829 I CapgoUpdater: 🟢 semaphoreDown
+12-22 19:00:01.802  6761  6829 I CapgoUpdater: 🟢 semaphoreDown count 0
+12-22 19:00:01.802  6761  6829 I CapgoUpdater: 🟢 semaphoreReady countDown done
+12-22 19:00:01.803  6761  6761 V Capacitor: callback: 127473969, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/daralamirat.com.sa\/ar\/sitemap-2.xml","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\/5.0 (Windows NT 10.0; Win64; x64) A
+12-22 19:00:01.803  6761  6844 I CapgoUpdater: 🟢 semaphoreReady count 1
+12-22 19:00:01.887  6761  6844 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event appReady
+12-22 19:00:01.887  6761  6844 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event appReady
+12-22 19:00:01.887  6761  6844 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-22 19:00:01.887  6761  6844 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-22 19:00:02.182  6761  6761 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Version successfully loaded: 1.0.24-1
+12-22 19:00:02.183  6761  6761 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Current bundle loaded successfully. ['notifyAppReady()' was called] {"id":"bKgJTVxNjs","version":"1.0.24-1","downloaded":"2026-12-22T18:57:56.531+0000","checksum":"b90430ed12d8d51e259ef46a7d780229561b146871af14fa41ff8c5b4b4f03c9","status":"success"}
+12-22 19:00:02.183  6761  6761 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady countDown
+12-22 19:00:02.183  6761  6761 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreDown
+12-22 19:00:02.183  6761  6761 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreDown count 0
+12-22 19:00:02.183  6761  6761 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady countDown done
+12-22 19:00:02.184  6761  6761 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady count 1
+12-22 19:00:02.360  6761  6800 D Capacitor: Handling local request: https://localhost/assets/decode.worker-DpuyZQOY.js
+12-22 19:00:03.011  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473970, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:03.011  6761  6761 V Capacitor: callback: 127473970, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/ar-sa\/search?q=shampoo","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\/5.0 (Windows NT 10.0; Win64;
+12-22 19:00:03.037  6761  6800 D Capacitor: Handling local request: https://localhost/assets/zxing_reader-xXr49bmf.wasm
+12-22 19:00:03.949  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473971, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:03.949  6761  6761 V Capacitor: callback: 127473971, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/main-app-921ce032dd77c54a.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\/
+12-22 19:00:03.950  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473972, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:03.951  6761  6761 V Capacitor: callback: 127473972, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/layout-c6c41edb904a1f17.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozill
+12-22 19:00:03.953  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473973, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:03.953  6761  6761 V Capacitor: callback: 127473973, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/error-8735492c2cd09234.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla
+12-22 19:00:03.954  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473974, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:03.955  6761  6761 V Capacitor: callback: 127473974, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/global-error-247015abaa00b3b3.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"
+12-22 19:00:03.955  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473975, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:03.955  6761  6761 V Capacitor: callback: 127473975, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/search\/layout-270b05c974a06aa3.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US
+12-22 19:00:03.956  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473976, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:03.956  6761  6761 V Capacitor: callback: 127473976, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/%5B...slug%5D\/page-99060217f8472f1d.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,
+12-22 19:00:03.983  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473977, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:03.983  6761  6761 V Capacitor: callback: 127473977, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/layout-2b73c7b071a58bdc.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,e
+12-22 19:00:03.984  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473978, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:03.984  6761  6761 V Capacitor: callback: 127473978, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(erx)\/layout-f883070fafe12ada.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=
+12-22 19:00:04.021  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473979, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:04.021  6761  6761 V Capacitor: callback: 127473979, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/error-8735492c2cd09234.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla
+12-22 19:00:04.022  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473980, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:04.022  6761  6761 V Capacitor: callback: 127473980, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/global-error-247015abaa00b3b3.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"
+12-22 19:00:04.023  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473981, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:04.023  6761  6761 V Capacitor: callback: 127473981, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/search\/layout-270b05c974a06aa3.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US
+12-22 19:00:04.023  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473982, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:04.024  6761  6761 V Capacitor: callback: 127473982, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/%5B...slug%5D\/page-99060217f8472f1d.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,
+12-22 19:00:04.024  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473983, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:04.025  6761  6761 V Capacitor: callback: 127473983, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/layout-2b73c7b071a58bdc.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,e
+12-22 19:00:04.025  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473984, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:04.026  6761  6761 V Capacitor: callback: 127473984, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(erx)\/layout-f883070fafe12ada.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=
+12-22 19:00:04.033  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473985, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:04.033  6761  6761 V Capacitor: callback: 127473985, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/layout-ea4b0b34fee9b49d.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-age
+12-22 19:00:04.047  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473986, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:04.047  6761  6761 V Capacitor: callback: 127473986, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/error-866101c6d3ba0e3a.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agen
+12-22 19:00:04.056  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473987, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:04.060  6761  6761 V Capacitor: callback: 127473987, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/search\/page-4dd52de7c16ab73c.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q
+12-22 19:00:04.070  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473988, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:04.070  6761  6761 V Capacitor: callback: 127473988, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(category)\/layout-973ad074ec03bd6f.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,
+12-22 19:00:04.081  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473989, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:04.081  6761  6761 V Capacitor: callback: 127473989, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/layout-ea4b0b34fee9b49d.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-age
+12-22 19:00:04.089  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473990, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:04.089  6761  6761 V Capacitor: callback: 127473990, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/error-866101c6d3ba0e3a.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agen
+12-22 19:00:04.120  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473991, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:04.120  6761  6761 V Capacitor: callback: 127473991, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/search\/page-4dd52de7c16ab73c.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q
+12-22 19:00:04.126  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473992, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:04.126  6761  6761 V Capacitor: callback: 127473992, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(category)\/layout-973ad074ec03bd6f.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,
+12-22 19:00:04.140  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473993, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:04.141  6761  6761 V Capacitor: callback: 127473993, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/layout-c723d61874152d50.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","u
+12-22 19:00:04.142  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473994, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:04.142  6761  6761 V Capacitor: callback: 127473994, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/layout-c723d61874152d50.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","u
+12-22 19:00:04.160  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473995, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:04.160  6761  6761 V Capacitor: callback: 127473995, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/not-found-551f01e06b27c276.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-
+12-22 19:00:04.167  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473996, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:04.167  6761  6761 V Capacitor: callback: 127473996, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/ca52db78-a47a062d9c8d3337.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\/
+12-22 19:00:04.179  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473997, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:04.180  6761  6761 V Capacitor: callback: 127473997, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/not-found-551f01e06b27c276.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-
+12-22 19:00:04.190  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473998, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:04.190  6761  6761 V Capacitor: callback: 127473998, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/ca52db78-a47a062d9c8d3337.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\/
+12-22 19:00:04.207  6761  6761 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 127473999, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:04.208  6761  6761 V Capacitor: callback: 127473999, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/9308-4e62cbc14933c794.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\/5.0 
+12-22 19:00:22.365   522  1953 I ActivityManager: Killing 6795:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i3 (adj 0): isolated not needed
+12-22 19:00:25.524  6945  6945 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 19:00:25.527  6945  6945 I AndroidRuntime: Using default boot image
+12-22 19:00:25.527  6945  6945 I AndroidRuntime: Leaving lock profiling enabled
+12-22 19:00:25.566  6945  6945 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libs
+12-22 19:00:25.585  6945  6945 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-22 19:00:25.661  6945  6945 I AndroidRuntime: VM exiting with result code 0.
+12-22 19:00:26.291   522   550 I ActivityManager: Start proc 6991:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i4 for  {com.ziad.rasad/org.chromium.content.app.SandboxedProcessService0:0}
+12-22 19:00:26.320  6991  6991 I cr_WebViewApkApp: Launched version=113.0.5672.136 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-22 19:00:26.354  6958  6958 D Capacitor: Starting BridgeActivity
+12-22 19:00:26.377  6958  6958 D Capacitor: Registering plugin instance: WebView
+12-22 19:00:26.378  6958  6958 D Capacitor: Registering plugin instance: CapacitorHttp
+12-22 19:00:26.379  6958  6958 D Capacitor: Registering plugin instance: App
+12-22 19:00:26.380  6958  6958 D Capacitor: Registering plugin instance: Filesystem
+12-22 19:00:26.381  6958  6958 D Capacitor: Registering plugin instance: Share
+12-22 19:00:26.382  6958  6958 D Capacitor: Registering plugin instance: StatusBar
+12-22 19:00:26.383  6958  6958 D Capacitor: Registering plugin instance: CapacitorUpdater
+12-22 19:00:26.391  6958  6958 I CapgoUpdater: 🟢 WebView set successfully for logging
+12-22 19:00:26.405  6958  6958 I CapgoUpdater: 🟢 appId: com.ziad.rasad
+12-22 19:00:26.410  6958  6958 I CapgoUpdater: 🟢 init for device f43c78df-c651-4acc-8494-0d6c685accd9
+12-22 19:00:26.411  6958  6958 I CapgoUpdater: 🟢 version native 1.0.20
+12-22 19:00:26.426  6958  6958 I CapgoUpdater: 🟢 AppLifecycleObserver registered with ProcessLifecycleOwner
+12-22 19:00:26.427  6958  6958 I CapgoUpdater: 🟢 Using ProcessLifecycleOwner for foreground/background detection (Android 14+)
+12-22 19:00:26.427  6958  6958 I CapgoUpdater: 🟢 semaphoreUp
+12-22 19:00:26.432  6958  7034 I CapgoUpdater: 🟢 Cleanup complete
+12-22 19:00:26.452  6958  6958 W Capacitor: Unable to read file at path public/plugins
+12-22 19:00:26.454  6958  6958 D Capacitor: Loading app at https://localhost
+12-22 19:00:26.458  6958  6958 I CapgoUpdater: 🟢 handleOnStart: onActivityStarted com.ziad.rasad.MainActivity
+12-22 19:00:26.459  6958  6958 D Capacitor: App started
+12-22 19:00:26.468  6958  6958 I CapgoUpdater: 🟢 ProcessLifecycleOwner: App moved to foreground
+12-22 19:00:26.469  6958  6958 I CapgoUpdater: 🟢 Background timestamp unset
+12-22 19:00:26.477  6958  6958 I CapgoUpdater: 🟢 Auto update is disabled
+12-22 19:00:26.478  6958  6958 I CapgoUpdater: 🟢 sendReadyToJs: disabled
+12-22 19:00:26.479  6958  7046 I CapgoUpdater: 🟢 Wait for 30000ms, then check for notifyAppReady
+12-22 19:00:26.481  6958  6958 D Capacitor/AppPlugin: Firing change: true
+12-22 19:00:26.481  6958  6958 V Capacitor/AppPlugin: Notifying listeners for event appStateChange
+12-22 19:00:26.481  6958  6958 D Capacitor/AppPlugin: No listeners found for event appStateChange
+12-22 19:00:26.482  6958  6958 D Capacitor: App resumed
+12-22 19:00:26.509  6958  6995 D Capacitor: Handling local request: https://localhost/
+12-22 19:00:26.611  6958  7002 D Capacitor: Handling local request: https://localhost/assets/index-Bzxohzm1.css
+12-22 19:00:26.626  6958  6996 D Capacitor: Handling local request: https://localhost/assets/index-CsOGqGnG.js
+12-22 19:00:26.795  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 16204159, pluginId: CapacitorUpdater, methodName: reportWebViewError
+12-22 19:00:26.796  6958  6958 V Capacitor: callback: 16204159, pluginId: CapacitorUpdater, methodName: reportWebViewError, methodData: {"type":"webview_unclean_restart","message":"WebView restarted without a clean page unload","previous_session_id":"1797966000382-6q3ydq4u0bi","previous_href":"https:\/\/localhost\/","previous_started_at":"1797966000382","previous_updated_at":"1797966015383","href"
+12-22 19:00:26.847  6958  6958 I Capacitor/Console: File:  - Line 353 - Msg: undefined
+12-22 19:00:26.851  6958  6958 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 WebView set successfully for logging
+12-22 19:00:26.851  6958  6958 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 appId: com.ziad.rasad
+12-22 19:00:26.852  6958  6958 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 init for device f43c78df-c651-4acc-8494-0d6c685accd9
+12-22 19:00:26.852  6958  6958 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 version native 1.0.20
+12-22 19:00:26.852  6958  6958 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 AppLifecycleObserver registered with ProcessLifecycleOwner
+12-22 19:00:26.852  6958  6958 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Using ProcessLifecycleOwner for foreground/background detection (Android 14+)
+12-22 19:00:26.853  6958  6958 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreUp
+12-22 19:00:26.853  6958  6958 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Cleanup complete
+12-22 19:00:26.853  6958  6958 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 handleOnStart: onActivityStarted com.ziad.rasad.MainActivity
+12-22 19:00:26.854  6958  6958 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 ProcessLifecycleOwner: App moved to foreground
+12-22 19:00:26.854  6958  6958 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Background timestamp unset
+12-22 19:00:26.854  6958  6958 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Auto update is disabled
+12-22 19:00:26.856  6958  6958 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 sendReadyToJs: disabled
+12-22 19:00:26.856  6958  6958 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Wait for 30000ms, then check for notifyAppReady
+12-22 19:00:26.875  6958  6995 D Capacitor: Handling local request: https://localhost/
+12-22 19:00:26.921  6958  6995 D Capacitor: Handling local request: https://localhost/assets/index-CsOGqGnG.js
+12-22 19:00:26.924  6958  7002 D Capacitor: Handling local request: https://localhost/assets/index-Bzxohzm1.css
+12-22 19:00:27.024  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717129, pluginId: StatusBar, methodName: setStyle
+12-22 19:00:27.024  6958  6958 V Capacitor: callback: 77717129, pluginId: StatusBar, methodName: setStyle, methodData: {"style":"DARK"}
+12-22 19:00:27.025  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717130, pluginId: StatusBar, methodName: setBackgroundColor
+12-22 19:00:27.026  6958  6958 V Capacitor: callback: 77717130, pluginId: StatusBar, methodName: setBackgroundColor, methodData: {"color":"#0B554C"}
+12-22 19:00:27.030  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717131, pluginId: App, methodName: addListener
+12-22 19:00:27.030  6958  6958 V Capacitor: callback: 77717131, pluginId: App, methodName: addListener, methodData: {"eventName":"backButton"}
+12-22 19:00:27.031  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717132, pluginId: App, methodName: addListener
+12-22 19:00:27.031  6958  6958 V Capacitor: callback: 77717132, pluginId: App, methodName: addListener, methodData: {"eventName":"resume"}
+12-22 19:00:27.032  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717133, pluginId: App, methodName: addListener
+12-22 19:00:27.032  6958  6958 V Capacitor: callback: 77717133, pluginId: App, methodName: addListener, methodData: {"eventName":"pause"}
+12-22 19:00:27.033  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717134, pluginId: CapacitorHttp, methodName: get
+12-22 19:00:27.034  6958  6958 V Capacitor: callback: 77717134, pluginId: CapacitorHttp, methodName: get, methodData: {"url":"https:\/\/raw.githubusercontent.com\/ziadjksi-creator\/rasad\/ota\/latest.json?t=1797966027033","connectTimeout":8000,"readTimeout":8000}
+12-22 19:00:27.035  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717135, pluginId: CapacitorUpdater, methodName: reportWebViewError
+12-22 19:00:27.036  6958  6958 V Capacitor: callback: 77717135, pluginId: CapacitorUpdater, methodName: reportWebViewError, methodData: {"type":"webview_dom_content_loaded","message":"WebView DOM content loaded","duration_ms":"104","page_started_at":"1797966026930","href":"https:\/\/localhost\/","user_agent":"Mozilla\/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build\/UE1A.230829.050; wv) AppleWeb
+12-22 19:00:27.057  6958  6995 D Capacitor: Handling local request: https://localhost/favicon.ico
+12-22 19:00:27.061  6958  6995 D Capacitor: Handling local request: https://localhost/assets/engine.worker-CxLVn7vI.js
+12-22 19:00:27.079  6958  6995 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-arabic-700-normal-DrtBj6UE.woff2
+12-22 19:00:27.080  6958  6996 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-arabic-500-normal-C4MQITzh.woff2
+12-22 19:00:27.080  6958  7002 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-arabic-600-normal-0pRdybE_.woff2
+12-22 19:00:27.081  6958  7004 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-arabic-400-normal-CyU-ddYS.woff2
+12-22 19:00:27.082  6958  7010 D Capacitor: Handling local request: https://localhost/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2
+12-22 19:00:27.082  6958  7012 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-latin-600-normal-KrqB56Mw.woff2
+12-22 19:00:27.087  6958  6995 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-latin-500-normal-Cd6jVIg7.woff2
+12-22 19:00:27.091  6958  6995 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-latin-400-normal-Bo5KPYvw.woff2
+12-22 19:00:27.094  6958  6995 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-latin-700-normal-BzSf6GNr.woff2
+12-22 19:00:27.152  6958  6995 D Capacitor: Handling local request: https://localhost/assets/server-CVDly-FX.js
+12-22 19:00:27.155  6958  6995 D Capacitor: Handling local request: https://localhost/assets/scrapers-Bndv9ycp.js
+12-22 19:00:27.173  6958  6996 D Capacitor: Handling local request: https://localhost/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2
+12-22 19:00:27.365  6958  6995 D Capacitor: Handling local request: https://localhost/assets/jetbrains-mono-latin-600-normal-C8RAYTDA.woff2
+12-22 19:00:27.996  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717136, pluginId: CapacitorUpdater, methodName: notifyAppReady
+12-22 19:00:27.996  6958  6958 V Capacitor: callback: 77717136, pluginId: CapacitorUpdater, methodName: notifyAppReady, methodData: {}
+12-22 19:00:27.996  6958  6958 I Capacitor/Console: File: https://localhost/assets/server-CVDly-FX.js - Line 5 - Msg: Rasad Price Scraper server running on http://localhost:3000
+12-22 19:00:27.998  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717137, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:27.998  6958  6958 V Capacitor: callback: 77717137, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/ar-sa\/search?q=shampoo","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\/5.0 (Windows NT 10.0; Win64; 
+12-22 19:00:27.999  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717138, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:27.999  6958  6958 V Capacitor: callback: 77717138, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/daralamirat.com.sa\/ar\/sitemap-2.xml","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\/5.0 (Windows NT 10.0; Win64; x64) Ap
+12-22 19:00:28.009  6958  7027 I CapgoUpdater: 🟢 Version successfully loaded: 1.0.24-1
+12-22 19:00:28.062  6958  7027 I CapgoUpdater: 🟢 Current bundle loaded successfully. ['notifyAppReady()' was called] {"id":"bKgJTVxNjs","version":"1.0.24-1","downloaded":"2026-12-22T18:57:56.531+0000","checksum":"b90430ed12d8d51e259ef46a7d780229561b146871af14fa41ff8c5b4b4f03c9","status":"success"}
+12-22 19:00:28.063  6958  7027 I CapgoUpdater: 🟢 semaphoreReady countDown
+12-22 19:00:28.066  6958  7027 I CapgoUpdater: 🟢 semaphoreDown
+12-22 19:00:28.067  6958  7027 I CapgoUpdater: 🟢 semaphoreDown count 0
+12-22 19:00:28.067  6958  7045 I CapgoUpdater: 🟢 semaphoreReady count 1
+12-22 19:00:28.068  6958  7027 I CapgoUpdater: 🟢 semaphoreReady countDown done
+12-22 19:00:28.069  6958  7045 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event appReady
+12-22 19:00:28.069  6958  7045 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event appReady
+12-22 19:00:28.069  6958  7045 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-22 19:00:28.069  6958  7045 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-22 19:00:28.509  6958  6958 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Version successfully loaded: 1.0.24-1
+12-22 19:00:28.509  6958  6958 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Current bundle loaded successfully. ['notifyAppReady()' was called] {"id":"bKgJTVxNjs","version":"1.0.24-1","downloaded":"2026-12-22T18:57:56.531+0000","checksum":"b90430ed12d8d51e259ef46a7d780229561b146871af14fa41ff8c5b4b4f03c9","status":"success"}
+12-22 19:00:28.523  6958  6958 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady countDown
+12-22 19:00:28.523  6958  6958 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreDown
+12-22 19:00:28.523  6958  6958 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreDown count 0
+12-22 19:00:28.523  6958  6958 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady count 1
+12-22 19:00:28.523  6958  6958 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady countDown done
+12-22 19:00:29.574  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717139, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:29.575  6958  6958 V Capacitor: callback: 77717139, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/ar-sa\/search?q=shampoo","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\/5.0 (Windows NT 10.0; Win64; 
+12-22 19:00:29.624  6958  6995 D Capacitor: Handling local request: https://localhost/assets/decode.worker-DpuyZQOY.js
+12-22 19:00:29.903  6958  6995 D Capacitor: Handling local request: https://localhost/assets/zxing_reader-xXr49bmf.wasm
+12-22 19:00:30.070  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717140, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:30.070  6958  6958 V Capacitor: callback: 77717140, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/main-app-921ce032dd77c54a.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\/5
+12-22 19:00:30.073  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717141, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:30.073  6958  6958 V Capacitor: callback: 77717141, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/layout-c6c41edb904a1f17.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla
+12-22 19:00:30.074  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717142, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:30.075  6958  6958 V Capacitor: callback: 77717142, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/error-8735492c2cd09234.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\
+12-22 19:00:30.076  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717143, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:30.077  6958  6958 V Capacitor: callback: 77717143, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/global-error-247015abaa00b3b3.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"M
+12-22 19:00:30.081  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717144, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:30.081  6958  6958 V Capacitor: callback: 77717144, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/search\/layout-270b05c974a06aa3.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;
+12-22 19:00:30.082  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717145, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:30.083  6958  6958 V Capacitor: callback: 77717145, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/%5B...slug%5D\/page-99060217f8472f1d.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,e
+12-22 19:00:30.098  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717146, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:30.098  6958  6958 V Capacitor: callback: 77717146, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/layout-2b73c7b071a58bdc.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en
+12-22 19:00:30.139  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717147, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:30.139  6958  6958 V Capacitor: callback: 77717147, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/layout-c6c41edb904a1f17.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla
+12-22 19:00:30.140  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717148, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:30.140  6958  6958 V Capacitor: callback: 77717148, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/error-8735492c2cd09234.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\
+12-22 19:00:30.141  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717149, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:30.141  6958  6958 V Capacitor: callback: 77717149, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/global-error-247015abaa00b3b3.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"M
+12-22 19:00:30.142  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717150, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:30.142  6958  6958 V Capacitor: callback: 77717150, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/search\/layout-270b05c974a06aa3.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;
+12-22 19:00:30.142  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717151, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:30.143  6958  6958 V Capacitor: callback: 77717151, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/%5B...slug%5D\/page-99060217f8472f1d.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,e
+12-22 19:00:30.143  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717152, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:30.143  6958  6958 V Capacitor: callback: 77717152, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/layout-2b73c7b071a58bdc.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en
+12-22 19:00:30.159  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717153, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:30.160  6958  6958 V Capacitor: callback: 77717153, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(erx)\/layout-f883070fafe12ada.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0
+12-22 19:00:30.164  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717154, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:30.165  6958  6958 V Capacitor: callback: 77717154, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(erx)\/layout-f883070fafe12ada.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0
+12-22 19:00:30.189  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717155, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:30.189  6958  6958 V Capacitor: callback: 77717155, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/layout-ea4b0b34fee9b49d.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agen
+12-22 19:00:30.190  6958  6958 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 77717156, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:30.190  6958  6958 V Capacitor: callback: 77717156, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/layout-ea4b0b34fee9b49d.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agen
+12-22 19:00:49.900   522  1953 I ActivityManager: Killing 6991:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i4 (adj 0): isolated not needed
+12-22 19:00:53.037  7123  7123 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 19:00:53.039  7123  7123 I AndroidRuntime: Using default boot image
+12-22 19:00:53.039  7123  7123 I AndroidRuntime: Leaving lock profiling enabled
+12-22 19:00:53.079  7123  7123 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libs
+12-22 19:00:53.099  7123  7123 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-22 19:00:53.135  7123  7123 I AndroidRuntime: VM exiting with result code 0.
+12-22 19:00:53.727   522   550 I ActivityManager: Start proc 7169:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i5 for  {com.ziad.rasad/org.chromium.content.app.SandboxedProcessService0:0}
+12-22 19:00:53.732  7169  7169 I cr_WebViewApkApp: Launched version=113.0.5672.136 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-22 19:00:53.774  7137  7137 D Capacitor: Starting BridgeActivity
+12-22 19:00:53.785  7137  7137 D Capacitor: Registering plugin instance: WebView
+12-22 19:00:53.786  7137  7137 D Capacitor: Registering plugin instance: CapacitorHttp
+12-22 19:00:53.787  7137  7137 D Capacitor: Registering plugin instance: App
+12-22 19:00:53.788  7137  7137 D Capacitor: Registering plugin instance: Filesystem
+12-22 19:00:53.789  7137  7137 D Capacitor: Registering plugin instance: Share
+12-22 19:00:53.790  7137  7137 D Capacitor: Registering plugin instance: StatusBar
+12-22 19:00:53.792  7137  7137 D Capacitor: Registering plugin instance: CapacitorUpdater
+12-22 19:00:53.800  7137  7137 I CapgoUpdater: 🟢 WebView set successfully for logging
+12-22 19:00:53.815  7137  7137 I CapgoUpdater: 🟢 appId: com.ziad.rasad
+12-22 19:00:53.820  7137  7137 I CapgoUpdater: 🟢 init for device f43c78df-c651-4acc-8494-0d6c685accd9
+12-22 19:00:53.820  7137  7137 I CapgoUpdater: 🟢 version native 1.0.20
+12-22 19:00:53.843  7137  7137 I CapgoUpdater: 🟢 AppLifecycleObserver registered with ProcessLifecycleOwner
+12-22 19:00:53.847  7137  7137 I CapgoUpdater: 🟢 Using ProcessLifecycleOwner for foreground/background detection (Android 14+)
+12-22 19:00:53.847  7137  7137 I CapgoUpdater: 🟢 semaphoreUp
+12-22 19:00:53.848  7137  7209 I CapgoUpdater: 🟢 Cleanup complete
+12-22 19:00:53.881  7137  7137 W Capacitor: Unable to read file at path public/plugins
+12-22 19:00:53.883  7137  7137 D Capacitor: Loading app at https://localhost
+12-22 19:00:53.889  7137  7137 I CapgoUpdater: 🟢 handleOnStart: onActivityStarted com.ziad.rasad.MainActivity
+12-22 19:00:53.889  7137  7137 D Capacitor: App started
+12-22 19:00:53.890  7137  7137 I CapgoUpdater: 🟢 ProcessLifecycleOwner: App moved to foreground
+12-22 19:00:53.891  7137  7137 I CapgoUpdater: 🟢 Background timestamp unset
+12-22 19:00:53.893  7137  7137 I CapgoUpdater: 🟢 Auto update is disabled
+12-22 19:00:53.893  7137  7137 I CapgoUpdater: 🟢 sendReadyToJs: disabled
+12-22 19:00:53.895  7137  7137 D Capacitor/AppPlugin: Firing change: true
+12-22 19:00:53.895  7137  7137 V Capacitor/AppPlugin: Notifying listeners for event appStateChange
+12-22 19:00:53.895  7137  7137 D Capacitor/AppPlugin: No listeners found for event appStateChange
+12-22 19:00:53.895  7137  7137 D Capacitor: App resumed
+12-22 19:00:53.896  7137  7220 I CapgoUpdater: 🟢 Wait for 30000ms, then check for notifyAppReady
+12-22 19:00:53.908  7137  7181 D Capacitor: Handling local request: https://localhost/
+12-22 19:00:53.960  7137  7181 D Capacitor: Handling local request: https://localhost/assets/index-CsOGqGnG.js
+12-22 19:00:53.980  7137  7182 D Capacitor: Handling local request: https://localhost/assets/index-Bzxohzm1.css
+12-22 19:00:54.125  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 134032997, pluginId: CapacitorUpdater, methodName: reportWebViewError
+12-22 19:00:54.136  7137  7137 V Capacitor: callback: 134032997, pluginId: CapacitorUpdater, methodName: reportWebViewError, methodData: {"type":"webview_unclean_restart","message":"WebView restarted without a clean page unload","previous_session_id":"1797966026930-n5iu25ify3","previous_href":"https:\/\/localhost\/","previous_started_at":"1797966026930","previous_updated_at":"1797966041931","href"
+12-22 19:00:54.205  7137  7137 I Capacitor/Console: File:  - Line 353 - Msg: undefined
+12-22 19:00:54.205  7137  7137 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 WebView set successfully for logging
+12-22 19:00:54.205  7137  7137 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 appId: com.ziad.rasad
+12-22 19:00:54.205  7137  7137 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 init for device f43c78df-c651-4acc-8494-0d6c685accd9
+12-22 19:00:54.206  7137  7137 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 version native 1.0.20
+12-22 19:00:54.206  7137  7137 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 AppLifecycleObserver registered with ProcessLifecycleOwner
+12-22 19:00:54.206  7137  7137 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Using ProcessLifecycleOwner for foreground/background detection (Android 14+)
+12-22 19:00:54.206  7137  7137 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreUp
+12-22 19:00:54.206  7137  7137 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Cleanup complete
+12-22 19:00:54.207  7137  7137 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 handleOnStart: onActivityStarted com.ziad.rasad.MainActivity
+12-22 19:00:54.207  7137  7137 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 ProcessLifecycleOwner: App moved to foreground
+12-22 19:00:54.207  7137  7137 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Background timestamp unset
+12-22 19:00:54.207  7137  7137 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Auto update is disabled
+12-22 19:00:54.207  7137  7137 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 sendReadyToJs: disabled
+12-22 19:00:54.207  7137  7137 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Wait for 30000ms, then check for notifyAppReady
+12-22 19:00:54.212  7137  7181 D Capacitor: Handling local request: https://localhost/
+12-22 19:00:54.233  7137  7181 D Capacitor: Handling local request: https://localhost/assets/index-CsOGqGnG.js
+12-22 19:00:54.259  7137  7185 D Capacitor: Handling local request: https://localhost/assets/index-Bzxohzm1.css
+12-22 19:00:54.355  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036726, pluginId: StatusBar, methodName: setStyle
+12-22 19:00:54.355  7137  7137 V Capacitor: callback: 53036726, pluginId: StatusBar, methodName: setStyle, methodData: {"style":"DARK"}
+12-22 19:00:54.355  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036727, pluginId: StatusBar, methodName: setBackgroundColor
+12-22 19:00:54.356  7137  7137 V Capacitor: callback: 53036727, pluginId: StatusBar, methodName: setBackgroundColor, methodData: {"color":"#0B554C"}
+12-22 19:00:54.356  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036728, pluginId: App, methodName: addListener
+12-22 19:00:54.356  7137  7137 V Capacitor: callback: 53036728, pluginId: App, methodName: addListener, methodData: {"eventName":"backButton"}
+12-22 19:00:54.357  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036729, pluginId: App, methodName: addListener
+12-22 19:00:54.357  7137  7137 V Capacitor: callback: 53036729, pluginId: App, methodName: addListener, methodData: {"eventName":"resume"}
+12-22 19:00:54.357  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036730, pluginId: App, methodName: addListener
+12-22 19:00:54.357  7137  7137 V Capacitor: callback: 53036730, pluginId: App, methodName: addListener, methodData: {"eventName":"pause"}
+12-22 19:00:54.358  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036731, pluginId: CapacitorHttp, methodName: get
+12-22 19:00:54.358  7137  7137 V Capacitor: callback: 53036731, pluginId: CapacitorHttp, methodName: get, methodData: {"url":"https:\/\/raw.githubusercontent.com\/ziadjksi-creator\/rasad\/ota\/latest.json?t=1797966054354","connectTimeout":8000,"readTimeout":8000}
+12-22 19:00:54.359  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036732, pluginId: CapacitorUpdater, methodName: reportWebViewError
+12-22 19:00:54.359  7137  7137 V Capacitor: callback: 53036732, pluginId: CapacitorUpdater, methodName: reportWebViewError, methodData: {"type":"webview_dom_content_loaded","message":"WebView DOM content loaded","duration_ms":"101","page_started_at":"1797966054254","href":"https:\/\/localhost\/","user_agent":"Mozilla\/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build\/UE1A.230829.050; wv) AppleWeb
+12-22 19:00:54.370  7137  7181 D Capacitor: Handling local request: https://localhost/favicon.ico
+12-22 19:00:54.375  7137  7181 D Capacitor: Handling local request: https://localhost/assets/engine.worker-CxLVn7vI.js
+12-22 19:00:54.382  7137  7182 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-arabic-700-normal-DrtBj6UE.woff2
+12-22 19:00:54.383  7137  7183 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-arabic-500-normal-C4MQITzh.woff2
+12-22 19:00:54.384  7137  7221 D Capacitor: Handling local request: https://localhost/assets/jetbrains-mono-latin-500-normal-BWZEU5yA.woff2
+12-22 19:00:54.384  7137  7183 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-latin-600-normal-KrqB56Mw.woff2
+12-22 19:00:54.385  7137  7187 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-arabic-400-normal-CyU-ddYS.woff2
+12-22 19:00:54.386  7137  7183 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-latin-500-normal-Cd6jVIg7.woff2
+12-22 19:00:54.387  7137  7187 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-latin-400-normal-Bo5KPYvw.woff2
+12-22 19:00:54.388  7137  7185 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-arabic-600-normal-0pRdybE_.woff2
+12-22 19:00:54.392  7137  7181 D Capacitor: Handling local request: https://localhost/assets/ibm-plex-sans-arabic-latin-700-normal-BzSf6GNr.woff2
+12-22 19:00:54.434  7137  7181 D Capacitor: Handling local request: https://localhost/assets/server-CVDly-FX.js
+12-22 19:00:54.437  7137  7181 D Capacitor: Handling local request: https://localhost/assets/scrapers-Bndv9ycp.js
+12-22 19:00:54.511  7137  7181 D Capacitor: Handling local request: https://localhost/assets/jetbrains-mono-latin-400-normal-V6pRDFza.woff2
+12-22 19:00:54.678  7137  7181 D Capacitor: Handling local request: https://localhost/assets/jetbrains-mono-latin-600-normal-C8RAYTDA.woff2
+12-22 19:00:55.079  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036733, pluginId: CapacitorUpdater, methodName: notifyAppReady
+12-22 19:00:55.079  7137  7137 V Capacitor: callback: 53036733, pluginId: CapacitorUpdater, methodName: notifyAppReady, methodData: {}
+12-22 19:00:55.080  7137  7137 I Capacitor/Console: File: https://localhost/assets/server-CVDly-FX.js - Line 5 - Msg: Rasad Price Scraper server running on http://localhost:3000
+12-22 19:00:55.082  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036734, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:55.083  7137  7137 V Capacitor: callback: 53036734, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/ar-sa\/search?q=shampoo","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\/5.0 (Windows NT 10.0; Win64; 
+12-22 19:00:55.084  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036735, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:55.085  7137  7137 V Capacitor: callback: 53036735, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/daralamirat.com.sa\/ar\/sitemap-2.xml","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\/5.0 (Windows NT 10.0; Win64; x64) Ap
+12-22 19:00:55.088  7137  7202 I CapgoUpdater: 🟢 Version successfully loaded: 1.0.24-1
+12-22 19:00:55.089  7137  7202 I CapgoUpdater: 🟢 Current bundle loaded successfully. ['notifyAppReady()' was called] {"id":"bKgJTVxNjs","version":"1.0.24-1","downloaded":"2026-12-22T18:57:56.531+0000","checksum":"b90430ed12d8d51e259ef46a7d780229561b146871af14fa41ff8c5b4b4f03c9","status":"success"}
+12-22 19:00:55.090  7137  7202 I CapgoUpdater: 🟢 semaphoreReady countDown
+12-22 19:00:55.090  7137  7202 I CapgoUpdater: 🟢 semaphoreDown
+12-22 19:00:55.094  7137  7202 I CapgoUpdater: 🟢 semaphoreDown count 0
+12-22 19:00:55.095  7137  7219 I CapgoUpdater: 🟢 semaphoreReady count 1
+12-22 19:00:55.100  7137  7202 I CapgoUpdater: 🟢 semaphoreReady countDown done
+12-22 19:00:55.102  7137  7219 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event appReady
+12-22 19:00:55.102  7137  7219 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event appReady
+12-22 19:00:55.102  7137  7219 V Capacitor/CapacitorUpdaterPlugin: Notifying listeners for event updaterEvent
+12-22 19:00:55.102  7137  7219 D Capacitor/CapacitorUpdaterPlugin: No listeners found for event updaterEvent
+12-22 19:00:56.405  7137  7137 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Version successfully loaded: 1.0.24-1
+12-22 19:00:56.406  7137  7137 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 Current bundle loaded successfully. ['notifyAppReady()' was called] {"id":"bKgJTVxNjs","version":"1.0.24-1","downloaded":"2026-12-22T18:57:56.531+0000","checksum":"b90430ed12d8d51e259ef46a7d780229561b146871af14fa41ff8c5b4b4f03c9","status":"success"}
+12-22 19:00:56.407  7137  7137 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady countDown
+12-22 19:00:56.407  7137  7137 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreDown
+12-22 19:00:56.408  7137  7137 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreDown count 0
+12-22 19:00:56.408  7137  7137 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady count 1
+12-22 19:00:56.408  7137  7137 I Capacitor/Console: File:  - Line 1 - Msg: [CapgoUpdater] 🟢 semaphoreReady countDown done
+12-22 19:00:56.425  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036736, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:56.426  7137  7137 V Capacitor: callback: 53036736, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/ar-sa\/search?q=shampoo","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\/5.0 (Windows NT 10.0; Win64; 
+12-22 19:00:56.474  7137  7181 D Capacitor: Handling local request: https://localhost/assets/decode.worker-DpuyZQOY.js
+12-22 19:00:56.724  7137  7182 D Capacitor: Handling local request: https://localhost/assets/zxing_reader-xXr49bmf.wasm
+12-22 19:00:57.382  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036737, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:57.383  7137  7137 V Capacitor: callback: 53036737, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/main-app-921ce032dd77c54a.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\/5
+12-22 19:00:57.384  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036738, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:57.384  7137  7137 V Capacitor: callback: 53036738, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/layout-c6c41edb904a1f17.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla
+12-22 19:00:57.385  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036739, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:57.385  7137  7137 V Capacitor: callback: 53036739, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/error-8735492c2cd09234.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\
+12-22 19:00:57.386  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036740, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:57.386  7137  7137 V Capacitor: callback: 53036740, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/global-error-247015abaa00b3b3.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"M
+12-22 19:00:57.386  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036741, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:57.387  7137  7137 V Capacitor: callback: 53036741, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/search\/layout-270b05c974a06aa3.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;
+12-22 19:00:57.387  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036742, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:57.388  7137  7137 V Capacitor: callback: 53036742, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/%5B...slug%5D\/page-99060217f8472f1d.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,e
+12-22 19:00:57.407  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036743, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:57.408  7137  7137 V Capacitor: callback: 53036743, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/layout-2b73c7b071a58bdc.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en
+12-22 19:00:57.424  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036744, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:57.424  7137  7137 V Capacitor: callback: 53036744, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(erx)\/layout-f883070fafe12ada.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0
+12-22 19:00:57.462  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036745, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:57.462  7137  7137 V Capacitor: callback: 53036745, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/layout-ea4b0b34fee9b49d.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agen
+12-22 19:00:57.509  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036746, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:57.509  7137  7137 V Capacitor: callback: 53036746, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/error-866101c6d3ba0e3a.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent
+12-22 19:00:57.516  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036747, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:57.517  7137  7137 V Capacitor: callback: 53036747, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(primary)\/search\/page-4dd52de7c16ab73c.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=
+12-22 19:00:57.522  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036748, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:57.522  7137  7137 V Capacitor: callback: 53036748, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/(category)\/layout-973ad074ec03bd6f.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,e
+12-22 19:00:57.525  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036749, pluginId: CapacitorHttp, methodName: request
+12-22 19:00:57.526  7137  7137 V Capacitor: callback: 53036749, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/www.nahdionline.com\/_next\/static\/chunks\/app\/%5Blng%5D\/(app)\/layout-c723d61874152d50.js","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","us
+12-22 19:01:19.595  7137  7137 W Capacitor/Console: File: https://localhost/assets/scrapers-Bndv9ycp.js - Line 16 - Msg: [dar-sitemap] Failed to load sitemap: The operation was aborted due to timeout
+12-22 19:01:19.595  7137  7137 I Capacitor/Console: File: https://localhost/assets/server-CVDly-FX.js - Line 1 - Msg: [auto-scan] Starting automatic scan for 2 unscraped products (concurrency=8)...
+12-22 19:01:19.596  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036750, pluginId: CapacitorHttp, methodName: request
+12-22 19:01:19.597  7137  7137 V Capacitor: callback: 53036750, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/api.lableb.com\/v2\/projects\/salla_1945128061\/indices\/index\/search\/default?q=3610340673801&apikey=jaLzW7576005--A-8-Us-kWgIHki2sYR7YC1S&limit=6","method":"GET","headers":{"accept":"application\/json"},"responseType":"text","connectTimeout":12000,"readTime
+12-22 19:01:19.601  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036751, pluginId: CapacitorHttp, methodName: request
+12-22 19:01:19.602  7137  7137 V Capacitor: callback: 53036751, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/api.lableb.com\/v2\/projects\/salla_1945128061\/indices\/index\/search\/default?q=6281006438828&apikey=jaLzW7576005--A-8-Us-kWgIHki2sYR7YC1S&limit=6","method":"GET","headers":{"accept":"application\/json"},"responseType":"text","connectTimeout":12000,"readTime
+12-22 19:01:19.606  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036752, pluginId: CapacitorHttp, methodName: request
+12-22 19:01:19.606  7137  7137 V Capacitor: callback: 53036752, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/care-outlet.com\/products?q=3610340673801","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\/5.0 (Windows NT 10.0; Win64; x64
+12-22 19:01:19.609  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036753, pluginId: CapacitorHttp, methodName: request
+12-22 19:01:19.609  7137  7137 V Capacitor: callback: 53036753, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/care-outlet.com\/products?q=6281006438828","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\/5.0 (Windows NT 10.0; Win64; x64
+12-22 19:01:19.610  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036754, pluginId: CapacitorHttp, methodName: request
+12-22 19:01:19.611  7137  7137 V Capacitor: callback: 53036754, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/niceonesa.com\/ar\/search?q=%D8%B4%D8%A7%D9%85%D8%A8%D9%88%20%D9%83%D9%84%D9%8A%D8%B1%20700%20%D9%85%D9%84%20%D9%84%D8%AA%D8%B3%D8%A7%D9%82%D8%B7%20%D8%A7%D9%84%D8%B4%D8%B9%D8%B1%20%D8%B1%D8%AC%D8%A7%D9%84","method":"GET","headers":{"accept":"text\/html,applic
+12-22 19:01:19.974  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036755, pluginId: CapacitorHttp, methodName: request
+12-22 19:01:19.974  7137  7137 V Capacitor: callback: 53036755, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/daralamirat.com.sa\/ar\/sitemap-2.xml","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7","user-agent":"Mozilla\/5.0 (Windows NT 10.0; Win64; x64) Ap
+12-22 19:01:20.559  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036756, pluginId: CapacitorHttp, methodName: request
+12-22 19:01:20.560  7137  7137 V Capacitor: callback: 53036756, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/care-outlet.com\/products?q=%D8%B4%D8%A7%D9%85%D8%A8%D9%88%20%D9%83%D9%84%D9%8A%D8%B1%20700%20%D9%85%D9%84%20%D9%84%D8%AA%D8%B3%D8%A7%D9%82%D8%B7%20%D8%A7%D9%84%D8%B4%D8%B9%D8%B1%20%D8%B1%D8%AC%D8%A7%D9%84","method":"GET","headers":{"accept":"text\/html,applic
+12-22 19:01:21.113  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036757, pluginId: CapacitorHttp, methodName: request
+12-22 19:01:21.113  7137  7137 V Capacitor: callback: 53036757, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/niceonesa.com\/ar\/search?q=%D8%B4%D8%A7%D9%85%D8%A8%D9%88%20%D9%83%D9%84%D9%8A%D8%B1%20700%20%D9%85%D9%84%20700","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;
+12-22 19:01:21.411  7137  7137 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 53036758, pluginId: CapacitorHttp, methodName: request
+12-22 19:01:21.411  7137  7137 V Capacitor: callback: 53036758, pluginId: CapacitorHttp, methodName: request, methodData: {"url":"https:\/\/care-outlet.com\/products?q=%D8%B4%D8%A7%D9%85%D8%A8%D9%88%20%D9%83%D9%84%D9%8A%D8%B1%20700%20%D9%85%D9%84%20700","method":"GET","headers":{"accept":"text\/html,application\/xhtml+xml,application\/json;q=0.9,*\/*;q=0.8","accept-language":"ar-SA,ar;q=0.9,en-US;

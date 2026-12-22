@@ -1,0 +1,34 @@
+published update: 1.0.24
+first launch: 1.0.0
+after self-update: 1.0.24
+store daralamirat: ok=true price=13.57 10130ms لوريال باريس - شامبو الفيف جليكوليك جلوس فائق اللم... تم استخراج السعر بنجاح (باركود مطابق)
+store niceone: ok=true price=15 2028ms لوريال باريس شامبو ايفليف جليكوليك جلوس - 400مل تم استخراج السعر بنجاح (مطابقة اسم وحجم)
+store nahdi: ok=true price=14.95 472ms إلفيف جلايكوليك غلوس شامبو 400 مل تم استخراج السعر بنجاح (مطابقة اسم وحجم)
+store careoutlet: ok=true price=13.8 1116ms شامبو شعر ايلفيف جليكوليك جلوس لتلميع الشعر من لوريال - 400مل تم استخراج السعر بنجاح (باركود مطابق)
+back button closes the detail: true
+relaunch: 1.0.24, saved products 1, saved prices 1
+lookup prices: daralamirat 13.57 (لوريال باريس - شامبو الفيف جليكوليك جلوس فائق اللمعان للشعر الباهت- 400 مل) | niceone 15 (لوريال باريس شامبو ايفليف جليكوليك جلوس - 400مل) | nahdi 14.95 (إلفيف جلايكوليك غلوس شامبو 400 مل) | careoutlet 13.8 (شامبو شعر ايلفيف جليكوليك جلوس لتلميع الشعر من لوريال - 400مل)
+share sheet opened: true
+watch: target 14, start 13.57, history points 2
+watch screen: {"op":"1","z":"22","pos":"fixed","vis":"visible","r":[0,0,412.19049072265625,776.2857055664062],"top":"watch","anim":[],"ua":"Chrome/113","html":"المتابعة\nالمتابَعة (1)\nتغيّرات الأسعار (0)\nلوريال باريس - شامبو الفيف جليكوليك جلوس فائق اللمعان للشعر الباهت- 400 مل\n13"}
+watch screen again: {"op":"1","z":"22","pos":"fixed","vis":"visible","r":[0,0,412.19049072265625,776.2857055664062],"top":"watch","anim":[],"ua":"Chrome/113","html":"المتابعة\nالمتابَعة (1)\nتغيّرات الأسعار (0)\nلوريال باريس - شامبو الفيف جليكوليك جلوس فائق اللمعان للشعر الباهت- 400 مل\n13"}
+camera opens: true
+back closes the scanner: true
+wrong match dropped, then taken back: [null,"شامبو شعر ايلفيف جليكوليك جلوس لتلميع الشعر من لوريال - 400مل"]
+timing 3610340673849: {"seen":{"niceone":14,"daralamirat":257,"careoutlet":439},"total":743,"found":4}
+timing 8700216684699: {"seen":{"daralamirat":247,"careoutlet":552},"total":5207,"found":2}
+timing 6281006438828: {"seen":{},"total":2287,"found":0}
+timing 3610340670992: {"seen":{"niceone":3,"daralamirat":246,"careoutlet":732},"total":1035,"found":4}
+بلسم لوريال باريس جليكو جلوس 360 مل: daralamirat=16.74 barcode | niceone=18.85 barcode | nahdi=18.95 name_exact | careoutlet=14.95 barcode
+شامبو لوريال باريس جليكو جلوس 600 مل: daralamirat=21.41 barcode | niceone=24.5 barcode | nahdi=21.95 name_exact | careoutlet=20.7 barcode
+شامبو لوريال باريس جليكو جلوس 200مل: daralamirat=10.72 barcode | niceone=17.5 barcode | nahdi=18.4 name_exact | careoutlet=11.5 barcode
+شامبو للشعر هيربل بزيت الارغان المغربي 400مل: daralamirat=16.78 barcode | niceone=not_found | nahdi=not_found | careoutlet=16.1 barcode
+شامبو لوريال باريس الفيف هيالورون بيور 200 مل: daralamirat=10.72 barcode | niceone=19 barcode | nahdi=9.66 name_exact | careoutlet=11.5 barcode
+شامبو شعر كلير 700 مل لتساقط الشعر رجال: daralamirat=not_found | niceone=not_found | nahdi=not_found | careoutlet=not_found
+nice list kept, bytes: 6088890
+nice price from the old list: 15 barcode
+smooth after opening #1: {"fps":58,"frozenMs":667,"freezes":1,"worst":667}
+smooth after opening #2: {"fps":60,"frozenMs":0,"freezes":0,"worst":33}
+smooth after opening #3: {"fps":60,"frozenMs":0,"freezes":0,"worst":17}
+smooth at rest: {"fps":60,"frozenMs":0,"freezes":0,"worst":67}
+DEVICE OK
