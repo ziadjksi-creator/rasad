@@ -75,7 +75,7 @@ try {
   if (manifest && (await version()) !== `1.0.${manifest.build}`) throw new Error('update was rolled back');
   if (c.catalog.length !== 1 || !c.prices['3610340673801']) throw new Error('data was not kept');
   say('lookup prices: ' + Object.values(c.prices['3610340673801'].stores as any).map((x: any) => `${x.store} ${x.price} (${x.title})`).join(' | '));
-  await ev(`document.querySelector('article').scrollIntoView({block:'center'})`); await sleep(3); shot('4-card');
+  await ev(`document.querySelector('main tbody tr').scrollIntoView({block:'center'})`); await sleep(3); shot('4-card');
   await ev(`[...document.querySelectorAll('button')].find(b=>b.innerText.includes('تحميل Excel')).click()`); await sleep(8); shot('5-share');
   say(`share sheet opened: ${/Chooser|Resolver|intentresolver/i.test(sh('adb shell dumpsys window | grep -i mCurrentFocus'))}`);
   sh('adb shell input keyevent 4'); await sleep(2);
