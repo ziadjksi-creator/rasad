@@ -2,7 +2,7 @@
  * How each shop's whole catalogue is read. One entry per shop: what it sells, at what price, with which
  * barcodes. Every source is one the shop's own web page (or its published agent interface) uses.
  */
-type StoreKey = string;
+import type { StoreKey } from './types-stub';
 import { algoliaInit, browse, objects, readAll, type Index } from './algolia';
 import { each, type Shop } from './http';
 
@@ -150,13 +150,13 @@ const united: Source = {
 
 // --- Whites -----------------------------------------------------------------------------------------
 export const WHITES: Index = { app: 'AHYKO0TELX', key: 'b0bbe4982fcf187041bf7bfb53afbfb1', index: 'whites_extensions_prod' };
-interface WhitesHit { objectID?: string; id?: string; sku?: string; title?: string; title_ar?: string; brand?: string; price?: string; sale_price?: string; stock?: string | number; gtin?: string; image_link?: string }
+interface WhitesHit { objectID?: string; id?: string; sku?: string; title?: string; title_ar?: string; brand?: string; price?: string; sale_price?: string; gtin?: string; image_link?: string }
 const whites: Source = {
   codes: true, parallel: 1, page: 'https://www.whites.sa/ar-sa/list/?search_text=', image: 'https://cd3c14-whites.akinoncloudcdn.com/products/',
   async read({ shop, take, progress }) {
-    const r = await browse<WhitesHit>(shop, WHITES, ['id', 'sku', 'title', 'title_ar', 'brand', 'price', 'sale_price', 'stock', 'gtin', 'image_link'], (hits) => take(hits.map((h) => {
+    const r = await browse<WhitesHit>(shop, WHITES, ['id', 'sku', 'title', 'title_ar', 'brand', 'price', 'sale_price', 'gtin', 'image_link'], (hits) => take(hits.map((h) => {
       const b = codesOf(h.gtin);
-      return item({ i: String(h.objectID || h.sku || h.id), n: clean(h.title_ar || h.title), a: clean(h.title), g: clean(h.brand), p: money(h.sale_price) || money(h.price), o: money(h.price), x: Number(h.stock) > 0 ? undefined : 1, b,
+      return item({ i: String(h.objectID || h.sku || h.id), n: clean(h.title_ar || h.title), a: clean(h.title), g: clean(h.brand), p: money(h.sale_price) || money(h.price), o: money(h.price), b,
         u: b[b.length - 1] ?? encodeURIComponent(clean(h.title_ar || h.title)), m: after('https://cd3c14-whites.akinoncloudcdn.com/products/', h.image_link) });
     }).filter(good)), progress);
     return { whole: true, expected: r.expected };
