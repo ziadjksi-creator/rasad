@@ -54,8 +54,10 @@ export function getStoreStatusLabel(s: StorePriceResult | undefined, hasRecord: 
   if (!hasRecord || !s) return 'لم يُفحص';
   if (s.found && s.price !== null) {
     if (s.inStock === false) return 'نفذت الكمية';
+    if (s.engine === 'manual') return `كُتب يدوياً ${s.scrapedAt.slice(0, 10)}`;
     return 'متوفر';
   }
+  if (s.store === 'dawaa') return 'يُكتب يدوياً';
   if (s.matchMethod === 'error') {
     if (s.error && /429/.test(s.error)) return 'تقييد مؤقت (429)';
     return 'خطأ اتصال';

@@ -25,16 +25,11 @@ export async function scrapeProductAllStores(
     if (!asked.has(store)) asked.set(store, hasBarcode ? (barcodeEngines[store]?.(product.id) ?? Promise.resolve(null)).catch(() => null) : Promise.resolve(null));
     return asked.get(store)!;
   };
-  // Al-Dawaa is found by name, best by what the other shops call this very barcode
-  const title = (r?: StorePriceResult | null): string[] => (r?.found && r.matchMethod === 'barcode' && r.title ? [r.title] : []);
-  const saved = STORE_KEYS.filter((s) => s !== 'dawaa').flatMap((s) => title(existing?.stores?.[s]));
-  const whites = stores.includes('whites') ? scrapeWhites(product) : null;
   const fresh = await Promise.all(
     stores.map(async (store) => {
       if (store === 'whites' || store === 'dawaa') {
-        const job = store === 'whites' ? whites! : scrapeDawaa(product,
-          saved.length ? Promise.resolve(saved) : Promise.all([byBarcode('daralamirat'), byBarcode('niceone')]).then((r) => r.flatMap(title)),
-          (whites ?? Promise.resolve(null)).then(title));
+        const named = Object.values(existing?.stores ?? {}).find((x) => x?.found && x.title && x.store !== 'dawaa')?.title;
+        const job = store === 'whites' ? scrapeWhites(product) : scrapeDawaa(product, named ?? undefined);
         let r = withoutRejected(product.id, await job);
         const before = existing?.stores?.[store];
         if (r.matchMethod === 'error' && before?.found) r = before; // a failed request does not wipe a known price

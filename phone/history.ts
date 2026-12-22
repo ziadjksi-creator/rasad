@@ -5,6 +5,7 @@
 import type { ProductItem, ProductPriceRecord, StoreKey } from '../upstream/src/types';
 import { STORE_KEYS } from '../upstream/src/types';
 import * as live from './live';
+import { setManual } from './manual';
 import { rejectedStores, setReject } from './rejects';
 import { kvGet, kvSet } from './storage';
 
@@ -116,6 +117,15 @@ export function phoneApi(method: string, path: string, body: any, data: () => Pr
         if (body?.on !== false) forgetStore(id, store);
         return { rejected: rejectedStores(id) };
       });
+    case 'POST /api/phone/manual': {
+      const id = String(body?.id || '');
+      const price = body?.price === null ? null : Math.round(Number(body?.price) * 100) / 100;
+      if (!id || (price !== null && !(price > 0 && price < 50000))) return Promise.reject(new Error('اكتب سعراً صحيحاً'));
+      return setManual(id, price).then(() => {
+        if (price === null) forgetStore(id, 'dawaa');
+        return { ok: true };
+      });
+    }
     case 'POST /api/phone/watch':
       return data().then((d) => {
         const id = String(body?.id || '');

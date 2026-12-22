@@ -8,6 +8,7 @@ import { flush, preload, writeFileSync } from './shims/fs';
 import { clearHistory, loadHistory, phoneApi } from './history';
 import * as live from './live';
 import { ownApi, warmOwn } from './own';
+import { loadManual } from './manual';
 import { loadRejects, rejectedStores } from './rejects';
 import type { ApiReply, FromWorker, NetResponse, ToWorker } from './protocol';
 import { kvAll, kvDelete, kvGet, kvSet } from './storage';
@@ -82,6 +83,7 @@ async function start(): Promise<void> {
   await migrate();
   await loadHistory();
   await loadRejects();
+  await loadManual();
   for (const [key, value] of await kvAll()) {
     if (key.startsWith('file:') && typeof value === 'string') preload(key.slice(5), value);
   }

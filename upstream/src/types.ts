@@ -141,7 +141,7 @@ export const STORE_META: Record<StoreKey, StoreMeta> = {
   },
   dawaa: {
     key: 'dawaa', nameAr: 'الدواء', nameEn: 'Al-Dawaa', domain: 'al-dawaa.com', platform: 'Next.js + SAP Commerce',
-    engineLabel: 'بحث بالاسم وتأكيد بالباركود', githubRepos: [], accentHex: '#14305C', searchTemplate: 'https://www.al-dawaa.com/ar/search?q={q}',
+    engineLabel: 'السعر يُكتب يدوياً من موقعهم', githubRepos: [], accentHex: '#14305C', searchTemplate: 'https://www.al-dawaa.com/ar/search?q={q}',
   },
   whites: {
     key: 'whites', nameAr: 'وايتس', nameEn: 'Whites', domain: 'whites.sa', platform: 'Next.js + Akinon',

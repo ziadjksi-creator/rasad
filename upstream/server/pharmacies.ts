@@ -1,9 +1,6 @@
-/**
- * Al-Dawaa and Whites (V2). Whites is searched by barcode. Al-Dawaa is searched by name, and the barcode
- * printed in the product's own page then proves (or refutes) the match; what was learnt is kept on the phone.
- */
+/** Al-Dawaa and Whites (V2). Whites is searched by barcode; Al-Dawaa prices are typed by the user. */
 import type { ProductItem, StoreKey, StorePriceResult } from '../src/types';
-import { ownGet, ownSet } from '../../phone/storage';
+import { MANUAL, manualPrice } from '../../phone/manual';
 import { analyzeProduct, scoreCandidate } from './matcher';
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
@@ -47,7 +44,8 @@ export async function scrapeWhites(product: ProductItem): Promise<StorePriceResu
     const title = (x: WhitesItem): string => [x.name, x.attributes?.Size && !/\d\s*(?:مل|ml)/i.test(x.name || '') ? x.attributes.Size.replace(/\s*ML$/i, ' مل') : ''].filter(Boolean).join(' - ');
     let item: WhitesItem | undefined;
     let confidence = 100;
-    if (code) item = data.products?.find((x) => bare(x.attributes?.GTIN) === bare(product.id));
+    // One product can carry several barcodes, comma separated
+    if (code) item = data.products?.find((x) => String(x.attributes?.GTIN ?? '').split(/[,;\s]+/).some((g) => bare(g) === bare(product.id)));
     else {
       const target = analyzeProduct(product.name);
       const best = (data.products || []).map((x) => ({ x, s: scoreCandidate(target, title(x)).score })).sort((a, b) => b.s - a.s)[0];
@@ -70,116 +68,17 @@ export async function scrapeWhites(product: ProductItem): Promise<StorePriceResu
 }
 
 // --- Al-Dawaa -----------------------------------------------------------------------
-const DAWAA = 'Al-Dawaa Name Search + Barcode Check';
-const SITE = 'https://www.al-dawaa.com';
-interface Card { code: string; name: string; image?: { url?: string } | null; offer?: { price?: { amount?: number } | null; was?: { amount?: number } | null; stock?: string } | null }
-interface Found { href: string; card: Card }
-
-/** Al-Dawaa product number -> barcode in its page ('' when the page has none). Never changes, so it is kept. */
-let codes: Record<string, string> = {};
-let byBarcode = new Map<string, string>();
-let loaded: Promise<void> | null = null;
-let timer: ReturnType<typeof setTimeout> | null = null;
-const load = (): Promise<void> => (loaded ??= ownGet<string>('dawaa').then((t) => {
-  if (t) codes = { ...JSON.parse(t), ...codes };
-  byBarcode = new Map(Object.entries(codes).filter(([, g]) => g).map(([c, g]) => [bare(g), c]));
-}).catch(() => undefined));
-function learn(code: string, gtin: string): void {
-  codes[code] = gtin;
-  if (gtin) byBarcode.set(bare(gtin), code);
-  timer ??= setTimeout(() => {
-    timer = null;
-    void ownSet('dawaa', JSON.stringify(codes)).catch(() => undefined);
-  }, 1500);
-}
-
-/** The shop said no: respect it and leave it alone for a while, instead of asking for every product. */
-const REST = 15 * 60 * 1000;
-let refusals = 0;
-let restUntil = 0;
-const REFUSED = 'موقع الدواء رفض الطلب';
-async function dawaaGet(url: string, headers: Record<string, string>, ms: number): Promise<string> {
-  if (Date.now() < restUntil) throw new Error(REFUSED);
-  try {
-    const text = await get(url, headers, ms);
-    refusals = 0;
-    return text;
-  } catch (e) {
-    if (!/HTTP (401|403|429)/.test(String(e))) throw e;
-    if (++refusals >= 2) {
-      refusals = 0;
-      restUntil = Date.now() + REST;
-    }
-    throw new Error(REFUSED);
-  }
-}
-
-async function suggest(q: string): Promise<Found[]> {
-  const d = JSON.parse(await dawaaGet(`${SITE}/api/search/suggest?lang=ar&q=${encodeURIComponent(q)}`, { Accept: 'application/json' }, 9000)) as { products?: Found[] };
-  return (d.products || []).filter((p) => p?.card?.code && p.card.name && p.href?.startsWith('/ar/p/'));
-}
-async function gtinOf(p: Found): Promise<string | null> {
-  if (p.card.code in codes) return codes[p.card.code];
-  try {
-    // The data half of the page: half its size
-    const page = await dawaaGet(SITE + p.href, { RSC: '1' }, 12000);
-    const gtin = page.match(/gtin[^0-9]{1,12}(\d{8,14})/)?.[1] ?? '';
-    learn(p.card.code, gtin);
-    return gtin;
-  } catch {
-    return null; // not learnt: asked again next time
-  }
-}
-function priced(p: Found, matchMethod: StorePriceResult['matchMethod'], confidence: number): StorePriceResult {
-  const price = money(p.card.offer?.price?.amount);
-  if (!price) return empty('dawaa', DAWAA);
-  const image = p.card.image?.url;
-  return result('dawaa', DAWAA, {
-    price, originalPrice: money(p.card.offer?.was?.amount), title: p.card.name.trim(), url: SITE + p.href,
-    imageUrl: image?.startsWith('https://') ? image : null, matchMethod, confidence,
-    inStock: p.card.offer?.stock === 'in' ? true : p.card.offer?.stock === 'out' ? false : null,
-  });
+/**
+ * Al-Dawaa's site turns programs away (a "prove you are human" page) and its robots.txt closes the search to
+ * them, so the app does not ask it. The user opens the shop's own page and types the price he sees; it is kept
+ * and compared like the others.
+ */
+export async function scrapeDawaa(product: ProductItem, named?: string): Promise<StorePriceResult> {
+  const own = !product.name || /^منتج\s*باركود/.test(product.name) ? '' : product.name;
+  const url = `https://www.al-dawaa.com/ar/search?q=${encodeURIComponent(tidy(own || named || product.id))}`;
+  const typed = manualPrice(product.id);
+  if (!typed) return { ...empty('dawaa', MANUAL), url };
+  return result('dawaa', MANUAL, { price: typed.price, title: own || named || product.id, url, matchMethod: 'name_exact', scrapedAt: typed.at });
 }
 /** Carton notes such as 24*350مل confuse the shop's search. */
 const tidy = (n: string): string => n.replace(/\d+\s*[*×x]\s*(?=\d{2,})/gi, '').replace(/\s+[كخ]\s*\*\s*\d+/g, '').replace(/\.{2,}|…/g, ' ').replace(/[|&]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90);
-
-/** `early`: what fast shops call this barcode. `late`: slower ones, asked only if still not found. */
-export async function scrapeDawaa(product: ProductItem, early: Promise<string[]> = Promise.resolve([]), late: Promise<string[]> = Promise.resolve([])): Promise<StorePriceResult> {
-  try {
-    await load();
-    const code = isCode(product.id) ? bare(product.id) : null;
-    const known = code ? byBarcode.get(code) : undefined;
-    if (known) {
-      const hit = (await suggest(known)).find((p) => p.card.code === known);
-      if (hit) return priced(hit, 'barcode', 100);
-    }
-    const own = !product.name || product.name === product.id || /^منتج\s*باركود/.test(product.name) ? [] : [product.name];
-    const seen = new Map<string, Found>();
-    const asked = new Set<string>();
-    const names: string[] = [];
-    const round = async (more: string[]): Promise<StorePriceResult | null> => {
-      const fresh = [...new Set(more.map(tidy))].filter((n) => n.length > 5 && !asked.has(n)).slice(0, 2);
-      if (!fresh.length) return null;
-      fresh.forEach((n) => { asked.add(n); names.push(n); });
-      for (const list of await Promise.all(fresh.map(suggest))) for (const p of list) seen.set(p.card.code, p);
-      if (!code) return null;
-      const targets = names.map((n) => analyzeProduct(n));
-      const likely = [...seen.values()]
-        .map((p) => ({ p, s: Math.max(...targets.map((t) => scoreCandidate(t, p.card.name).score)) }))
-        .filter((x) => x.s >= 40 && !(codes[x.p.card.code] && bare(codes[x.p.card.code]) !== code))
-        .sort((a, b) => b.s - a.s).slice(0, 3);
-      for (const { p } of likely) if (bare(await gtinOf(p)) === code) return priced(p, 'barcode', 100);
-      return null;
-    };
-    const sure = (await round([...(await early), ...own])) ?? (await round(await late));
-    if (sure) return sure;
-    // Nothing carries this barcode. A page without one can still match by name; one with another barcode is only a hint.
-    const targets = names.map((n) => analyzeProduct(n));
-    const best = [...seen.values()].map((p) => ({ p, s: targets.length ? Math.max(...targets.map((t) => scoreCandidate(t, p.card.name).score)) : 0 })).sort((a, b) => b.s - a.s)[0];
-    if (!best || best.s < (code ? 76 : 62)) return empty('dawaa', DAWAA);
-    const other = code && codes[best.p.card.code];
-    return priced(best.p, !other && best.s >= 76 ? 'name_exact' : 'name_fuzzy', other ? Math.min(best.s, 74) : best.s);
-  } catch (e) {
-    return failed('dawaa', DAWAA, e);
-  }
-}

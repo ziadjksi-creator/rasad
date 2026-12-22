@@ -6,7 +6,7 @@ import { api, buzz, sar, shareText, STORES, storeName, useLayer } from './bridge
 import { PriceHistory } from './Chart';
 import type { CompareRow } from '../own';
 import { pctText } from './OwnScreen';
-import { ExternalLink, Flag, Loader2, RefreshCw, Share2, Star, X } from './icons';
+import { ExternalLink, Flag, Loader2, Pencil, RefreshCw, Share2, Star, X } from './icons';
 
 export interface ProductView { product: ProductItem | null; record: ProductPriceRecord | null; history: HistoryPoint[]; watch: WatchEntry | null; rejected: string[] }
 
@@ -14,10 +14,13 @@ export function summaryText(v: ProductView): string {
   const name = v.product?.name || v.watch?.name || '';
   const lines = Object.keys(STORES).map((k) => {
     const s = v.record?.stores?.[k as keyof typeof v.record.stores];
-    return `${storeName(k)}: ${s?.found && s.price ? `${sar(s.price)} ر.س${v.record?.lowestStore === k ? ' ✅ الأرخص' : ''}` : 'غير متوفر'}`;
+    return `${storeName(k)}: ${s?.found && s.price ? `${sar(s.price)} ر.س${v.record?.lowestStore === k ? ' ✅ الأرخص' : ''}` : k === 'dawaa' ? 'لم يُكتب سعره' : 'غير متوفر'}`;
   });
   return [name, v.product?.id || v.watch?.id, '', ...lines].join('\n');
 }
+
+const toNumber = (t: string): number => Number(t.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace('٫', '.').replace(',', '.'));
+const day = (iso: string): string => new Date(iso).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long' });
 
 interface LiveStatus { busy: boolean; stores?: Record<string, StorePriceResult | null> }
 
@@ -32,6 +35,7 @@ export function ProductSheet({ id, scanned: fromScan = false, onClose }: { id: s
   const answered = useRef(0);
   const [own, setOwn] = useState<CompareRow | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
+  const [hand, setHand] = useState('');
   const [fixing, setFixing] = useState<string | null>(null);
   const load = useCallback(() => {
     void api<{ row: CompareRow | null }>(`/api/phone/own/item?id=${encodeURIComponent(id)}`).then((o) => setOwn(o.row)).catch(() => undefined);
@@ -76,7 +80,7 @@ export function ProductSheet({ id, scanned: fromScan = false, onClose }: { id: s
     }
   };
   const saveTarget = async (): Promise<void> => {
-    const n = Number(target.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace('٫', '.').replace(',', '.'));
+    const n = toNumber(target);
     if (target.trim() && !(n > 0)) return toast('اكتب سعراً صحيحاً');
     await setWatch({ target: target.trim() ? n : null });
     toast(target.trim() ? `تم حفظ السعر المستهدف ${sar(n)} ر.س` : 'تم حذف السعر المستهدف');
@@ -105,6 +109,25 @@ export function ProductSheet({ id, scanned: fromScan = false, onClose }: { id: s
       const v = await load();
       const next = v.record?.stores?.[store as keyof typeof v.record.stores];
       toast(on ? (next?.found ? `تم حذفه، ووجدنا بديلاً في ${storeName(store)}. راجعه` : 'تم حذف السعر ولن يظهر مرة أخرى') : 'رجعت المطابقة');
+      window.dispatchEvent(new Event('phone:changed'));
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setFixing(null);
+    }
+  };
+
+  /** Al-Dawaa: the user reads the price on its own page and types it here. */
+  const saveHand = async (): Promise<void> => {
+    const n = hand.trim() ? toNumber(hand) : null;
+    if (n !== null && !(n > 0)) return toast('اكتب سعراً صحيحاً');
+    setAsking(null);
+    setFixing('dawaa');
+    try {
+      await api('/api/phone/manual', { id, price: n });
+      await api('/api/scrape/one', { productId: id, stores: ['dawaa'] });
+      await load();
+      toast(n === null ? 'تم حذف سعر الدواء' : `تم حفظ سعر الدواء ${sar(n)} ر.س`);
       window.dispatchEvent(new Event('phone:changed'));
     } catch (e) {
       toast((e as Error).message);
@@ -148,14 +171,26 @@ export function ProductSheet({ id, scanned: fromScan = false, onClose }: { id: s
               {Object.keys(STORES).map((k) => {
                 const s = row(k);
                 const ok = s?.found && s.price;
+                const byHand = k === 'dawaa';
+                const openHand = (): void => { setHand(ok && s ? String(s.price) : ''); setAsking(asking === k ? null : k); };
                 return (
                   <div key={k} data-best={best === k || undefined}>
                     <span>{storeName(k)}</span>
-                    {ok ? <b className="ph-pop" key={s!.scrapedAt} data-old={waiting(k) || undefined}>{sar(s!.price!)}</b> : waiting(k) ? <Loader2 size={17} className="ph-spin" /> : <small>{s?.matchMethod === 'error' ? (/رفض/.test(s.error || '') ? 'الموقع رفض الطلب' : 'تعذر الجلب') : 'غير متوفر'}</small>}
+                    {ok ? <b className="ph-pop" key={s!.scrapedAt} data-old={waiting(k) || undefined}>{sar(s!.price!)}</b> : waiting(k) ? <Loader2 size={17} className="ph-spin" /> : byHand ? (view?.product && !live.busy ? <button type="button" className="ph-typeit" onClick={openHand}>اكتب السعر</button> : <i />) : <small>{s?.matchMethod === 'error' ? 'تعذر الجلب' : 'غير متوفر'}</small>}
                     {fixing === k ? <Loader2 size={16} className="ph-spin" />
+                      : byHand ? (ok && !live.busy && view?.product ? <button type="button" aria-label="تعديل سعر الدواء" aria-expanded={asking === k} onClick={openHand}><Pencil size={16} /></button> : <i />)
                       : ok && !live.busy && view?.product ? <button type="button" aria-label={`المطابقة غلط: ${storeName(k)}`} aria-expanded={asking === k} onClick={() => setAsking(asking === k ? null : k)}><Flag size={16} /></button> : <i />}
-                    {ok && s?.url ? <a href={s.url} target="_blank" rel="noreferrer" aria-label={`فتح ${storeName(k)}`}><ExternalLink size={15} /></a> : <i />}
-                    {asking === k && ok && (
+                    {(ok || byHand) && s?.url ? <a href={s.url} target="_blank" rel="noreferrer" aria-label={`فتح ${storeName(k)}`}><ExternalLink size={15} /></a> : <i />}
+                    {asking === k && byHand && (
+                      <p className="ph-hand">
+                        افتح موقعهم من السهم، وشوف السعر، واكتبه هنا.{ok && s ? ` آخر سعر مكتوب يوم ${day(s.scrapedAt)}.` : ''}
+                        <span>
+                          <input inputMode="decimal" aria-label="سعر الدواء" value={hand} placeholder="0.00" onChange={(e) => setHand(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void saveHand()} />
+                          <button type="button" onClick={() => void saveHand()}>حفظ</button>
+                        </span>
+                      </p>
+                    )}
+                    {asking === k && ok && !byHand && (
                       <p className="ph-wrong"><span>{s!.title}</span><button type="button" onClick={() => void setWrong(k, true)}>المنتج غلط، احذفه</button></p>
                     )}
                     {!ok && fixing !== k && !live.busy && view?.rejected?.includes(k) && (

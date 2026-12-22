@@ -1198,7 +1198,8 @@ export async function testAllStoresLive(): Promise<StoreTestResult[]> {
   };
 
   return Promise.all(
-    STORE_KEYS.map(async (store): Promise<StoreTestResult> => {
+    // Al-Dawaa has no automatic lookup to test: its price is typed by the user
+    STORE_KEYS.filter((k) => k !== 'dawaa').map(async (store): Promise<StoreTestResult> => {
       const start = Date.now();
       const res = await scrapeStore(store, probeProduct);
       const latencyMs = Date.now() - start;

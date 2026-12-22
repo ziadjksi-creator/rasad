@@ -124,7 +124,7 @@ try {
   // the two pharmacies on barcodes alone: how many are found, how sure, how long
   const t: Record<string, number[]> = { dawaa: [], whites: [] };
   const sure: Record<string, number> = { dawaa: 0, whites: 0 };
-  for (const code of ["3610340673801", "3610340668944", "8700216685030", "3610340651410", "6281006619432", "6281006605763", "6281006618701", "6281006617698", "6281006619449", "4084500944107", "8006530633192", "6281006617889", "8001090742322", "3474637106461", "3610340636691", "4084500807488", "3610340636646", "4084500635746", "6291069706376", "6291069208252"]) {
+  for (const code of ["6281006408708", "3610340673801", "3610340668944", "8700216685030", "3610340651410", "6281006619432", "6281006605763", "6281006618701", "6281006617698", "6281006619449", "4084500944107", "8006530633192", "6281006617889", "8001090742322", "3474637106461", "3610340636691", "4084500807488", "3610340636646", "4084500635746", "6291069706376", "6291069208252"]) {
     const r = await ev(`(async()=>{const t0=Date.now(),seen={};let done=false;const p=fetch('/api/lookup/one',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({barcode:'${code}'})}).then(r=>r.json()).then(d=>{done=true;return d});
       while(!done){const s=await fetch('/api/phone/live?id=${code}').then(r=>r.json());for(const [k,v] of Object.entries(s.stores||{}))if(v&&!(k in seen))seen[k]=Date.now()-t0;await new Promise(r=>setTimeout(r,60))}
       const d=await p;return {seen,total:Date.now()-t0,s:d.record&&d.record.stores}})()`);

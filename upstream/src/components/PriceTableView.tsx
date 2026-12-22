@@ -219,6 +219,7 @@ const ProductRow = memo(function ProductRow({
                       تقريبي
                     </span>
                   )}
+                  {res.engine === 'manual' && <span>يدوي</span>}
                   {storeKey === 'careoutlet' && res.stockQty !== null && (
                     <span
                       className={`inline-flex items-center gap-0.5 tabular-nums ${
@@ -238,7 +239,7 @@ const ProductRow = memo(function ProductRow({
                 }`}
                 title={res.error || undefined}
               >
-                {res.matchMethod === 'error'
+                {storeKey === 'dawaa' ? 'يدوي' : res.matchMethod === 'error'
                   ? /429/.test(res.error || '')
                     ? 'تقييد 429'
                     : 'تعذر الجلب'

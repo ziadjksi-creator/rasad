@@ -1,1 +1,1 @@
-export { BarChart3, Bell, BellRing, Boxes, Camera, ChevronUp, ClipboardPaste, ExternalLink, FileSpreadsheet, Flag, Flashlight, Home, LineChart, Loader2, Menu, RefreshCw, ScanBarcode, Share2, Star, Target, Trash2, TrendingDown, TrendingUp, Upload, X } from 'lucide-react';
+export { BarChart3, Bell, BellRing, Boxes, Camera, ChevronUp, ClipboardPaste, ExternalLink, FileSpreadsheet, Flag, Flashlight, Home, LineChart, Loader2, Menu, Pencil, RefreshCw, ScanBarcode, Share2, Star, Target, Trash2, TrendingDown, TrendingUp, Upload, X } from 'lucide-react';
