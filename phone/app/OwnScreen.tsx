@@ -36,6 +36,7 @@ export function OwnScreen({ onClose, onOpen }: { onClose: () => void; onOpen: (i
     w.onmessage = async (e: MessageEvent<{ count?: number; error?: string }>) => {
       if (e.data.error) return done(e.data.error);
       await api('/api/phone/own', { reload: true }).catch(() => undefined);
+      window.dispatchEvent(new Event('phone:own-file'));
       await load();
       done(`تم حفظ أسعار ${e.data.count!.toLocaleString('en')} صنف على الموبايل`);
     };

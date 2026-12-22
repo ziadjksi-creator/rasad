@@ -134,6 +134,16 @@ export function ProductSheet({ id, scanned: fromScan = false, onClose }: { id: s
         </header>
         {(view || scanned) && (
           <div className="ph-sheet-body">
+            {own?.sale != null && (
+              <div className="ph-own" data-kind={live.busy ? undefined : own.status}>
+                <div><span>سعري</span><b>{sar(own.sale)}</b><i>ر.س</i></div>
+                {own.cost !== null && <small>تكلفتي {sar(own.cost)}</small>}
+                {!live.busy && <strong>{own.pct === null ? 'لا يوجد سعر سوق مؤكد للمقارنة'
+                  : own.status === 'near' ? 'نفس سعر السوق تقريباً'
+                  : `أنا ${own.status === 'above' ? 'أغلى' : 'أرخص'} من أقل سعر بـ ${sar(Math.abs(own.diff!))} ر.س (${pctText(own.pct)})`}</strong>}
+                {!live.busy && own.underCost && <strong data-warn="">سعر السوق أقل من تكلفتي</strong>}
+              </div>
+            )}
             <div className="ph-stores">
               {Object.keys(STORES).map((k) => {
                 const s = row(k);
@@ -155,17 +165,6 @@ export function ProductSheet({ id, scanned: fromScan = false, onClose }: { id: s
                 );
               })}
             </div>
-
-            {own?.sale != null && !live.busy && (
-              <div className="ph-own" data-kind={own.status}>
-                <span>سعري <b>{sar(own.sale)}</b></span>
-                {own.cost !== null && <span>تكلفتي <b>{sar(own.cost)}</b></span>}
-                <strong>{own.pct === null ? 'لا يوجد سعر سوق مؤكد للمقارنة'
-                  : own.status === 'near' ? 'نفس سعر السوق تقريباً'
-                  : `أنا ${own.status === 'above' ? 'أغلى' : 'أرخص'} من أقل سعر بـ ${sar(Math.abs(own.diff!))} ر.س (${pctText(own.pct)})`}</strong>
-                {own.underCost && <strong data-warn="">سعر السوق أقل من تكلفتي</strong>}
-              </div>
-            )}
 
             <label className="ph-field">
               <span>السعر المستهدف (ر.س)</span>

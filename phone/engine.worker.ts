@@ -4,11 +4,11 @@
  */
 import { network } from './shims/globals';
 import { handle, ready, runStartup } from './shims/express';
-import { preload, writeFileSync } from './shims/fs';
+import { flush, preload, writeFileSync } from './shims/fs';
 import { clearHistory, loadHistory, phoneApi } from './history';
 import * as live from './live';
-import { ownApi } from './own';
-import { loadRejects } from './rejects';
+import { ownApi, warmOwn } from './own';
+import { loadRejects, rejectedStores } from './rejects';
 import type { ApiReply, FromWorker, NetResponse, ToWorker } from './protocol';
 import { kvAll, kvDelete, kvGet, kvSet } from './storage';
 
@@ -87,6 +87,7 @@ const job = async (): Promise<any> => JSON.parse((await handle('GET', '/api/scra
 async function api(method: string, path: string, body: any): Promise<ApiReply> {
   const route = path.split('?')[0];
   if (route === '/api/phone/warm') {
+    warmOwn();
     void import('./overlay/scrapers').then((m) => m.warm(network.onWifi));
     return { status: 200, type: 'application/json', text: '{}' };
   }
@@ -111,6 +112,8 @@ async function api(method: string, path: string, body: any): Promise<ApiReply> {
   const reply = await handle(method, path, body).finally(() => typeof single === 'string' && live.end(single.trim()));
   if (method === 'POST' && reply.status === 200) {
     if (route === '/api/cache/clear') clearHistory();
+    // A removed match must not come back because the app was closed a second later
+    if (route === '/api/scrape/one' && rejectedStores(String(body?.productId)).length) void flush().catch(() => undefined);
     if (route === '/api/catalog/import' && body?.mode === 'replace') {
       writeFileSync(DEFAULT_CATALOG, JSON.stringify(JSON.parse(reply.text).catalog));
     }

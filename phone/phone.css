@@ -6,6 +6,8 @@ main a[class*="group-hover"] { opacity: 1 !important; padding: 6px; margin: -4px
 .phone-footer b { color: #0f6a5f; }
 .phone-footer span { font-family: "JetBrains Mono", monospace; color: #0f172a; }
 
+[data-own]::after { content: attr(data-own); display: block; width: fit-content; margin-top: 6px; padding: 2px 10px; border-radius: 8px; background: #14213d; color: #ffc145; font-size: 12px; line-height: 1.7; font-weight: 700; white-space: nowrap; }
+[data-layout="cards"] table[data-phone="products"] td[data-own]::after { margin-inline-start: 66px; }
 .phone-own-menu, .phone-own-home { display: none; }
 @media (max-width: 1023px) {
   aside:has(> .phone-own-menu) nav { flex: none; padding-bottom: 0; }

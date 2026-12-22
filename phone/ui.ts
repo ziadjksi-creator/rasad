@@ -32,6 +32,38 @@ function tagTables(): void {
   }
 }
 
+/** The user's own price, small, on every product he looks at. Drawn by CSS from data-own, so React never notices. */
+const ownPrices = new Map<string, number | null>();
+let asking = false;
+function tagOwnPrices(): void {
+  const spots: [HTMLElement, string][] = [];
+  for (const row of document.querySelectorAll<HTMLTableRowElement>('main table[data-phone="products"] tbody tr')) {
+    const id = row.cells[1]?.querySelector('.font-mono')?.textContent?.trim();
+    if (id) spots.push([row.cells[1], id]);
+  }
+  const drawer = document.querySelector('[aria-label="إغلاق النافذة"]')?.parentElement?.querySelector('aside');
+  const title = drawer?.querySelector('h2');
+  const open = drawer?.querySelector('.font-mono')?.textContent?.trim();
+  if (title && open) spots.push([title, open]);
+  const unknown = new Set<string>();
+  for (const [el, id] of spots) {
+    const price = ownPrices.get(id);
+    if (price === undefined) unknown.add(id);
+    const text = price ? `سعري ${price.toFixed(2)}` : '';
+    if ((el.dataset.own || '') !== text) {
+      if (text) el.dataset.own = text;
+      else delete el.dataset.own;
+    }
+  }
+  if (!unknown.size || asking) return;
+  asking = true;
+  fetch('/api/phone/own/prices', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: [...unknown] }) })
+    .then((r) => r.json())
+    .then((got: Record<string, number | null>) => { for (const id of unknown) ownPrices.set(id, got[id] ?? null); })
+    .catch(() => { for (const id of unknown) ownPrices.set(id, null); })
+    .finally(() => { asking = false; tagOwnPrices(); });
+}
+
 /** Filters fold away behind one button, and the page knows whether there is any product yet. */
 function tagScreen(): void {
   const root = document.documentElement;
@@ -127,12 +159,14 @@ export function adaptUi(version: string): void {
     Boolean(document.activeElement?.matches('textarea, input:not([type=checkbox], [type=radio], [type=file])')));
   addEventListener('focusin', typing);
   addEventListener('focusout', () => setTimeout(typing, 120)); // a tap on a button must land before the bar returns
+  addEventListener('phone:own-file', () => { ownPrices.clear(); tagOwnPrices(); });
   applyLayout();
   let queued = false;
   const pass = (): void => {
     queued = false;
     tagTables();
     tagScreen();
+    tagOwnPrices();
     addMenuFooter(version);
   };
   new MutationObserver(() => {

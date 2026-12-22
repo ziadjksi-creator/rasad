@@ -52,6 +52,9 @@ export function compare(p: ProductItem, r: ProductPriceRecord | null | undefined
   };
 }
 
+/** Unpack the list while nothing is waiting for it, so the first scan does not. */
+export const warmOwn = (): void => void data().catch(() => undefined);
+
 interface Data { catalog: ProductItem[]; prices: Record<string, ProductPriceRecord> }
 export async function ownApi(method: string, url: URL, body: any, engine: () => Promise<Data>): Promise<unknown> {
   const route = `${method} ${url.pathname}`;
@@ -64,6 +67,9 @@ export async function ownApi(method: string, url: URL, body: any, engine: () => 
   }
   const [own, addVat] = await Promise.all([data(), withVat()]);
   const status: OwnStatus = { file: own?.file ?? null, at: own?.at ?? null, count: own ? Object.keys(own.rows).length : 0, vat: addVat };
+  if (route === 'POST /api/phone/own/prices') {
+    return Object.fromEntries((body?.ids as string[] ?? []).map((id) => [id, own?.rows[barKey(id)]?.[0] ?? null]));
+  }
   if (route === 'GET /api/phone/own/compare') {
     const d = await engine();
     return { ...status, rows: d.catalog.map((p) => compare(p, d.prices[p.id], own, addVat)) };
