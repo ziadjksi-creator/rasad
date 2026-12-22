@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['android/**', 'capacitor.config.json', '.github/workflows/apk.yml']
+    paths: ['android/**', 'test/device.mts', 'capacitor.config.json', '.github/workflows/apk.yml']
 permissions:
   contents: write
 jobs:

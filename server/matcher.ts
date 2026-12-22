@@ -328,9 +328,13 @@ export function scoreCandidate(
 
   // Penalize retail bundles/multi-packs (ignore wholesale carton notation like ك*12 or 24*350مل)
   const targetIsRetailBundle = /عرض|مجانا|\+\s*بلسم|2\s*[*في×x]\s*1|مجموعة|طقم/.test(target.original);
-  const candIsPack = /\+\s*بلسم|مجموعة|عرض|\b2\s*(?:حبة|قطعة|عبوة)|قطعتين|حبتين|bundle|\bduo\b|\btrio\b/i.test(candidateTitle);
+  const candIsPack =
+    /\+\s*بلسم|مجموعة|عرض|مزدوج|توأم|(?:^|\s)2\s*(?:حبة|قطعة|عبوة|حبات|قطع)|قطعتين|حبتين|عبوتين|\d\s*[x×]\s*2(?!\d)|bundle|\bduo\b|\btrio\b|twin/i.test(
+      candidateTitle
+    );
   if (!targetIsRetailBundle && candIsPack) {
-    score -= 24;
+    // A twin pack's price is never the price of one bottle
+    score = Math.min(score - 24, REJECTED);
   }
 
   score = Math.min(score, variantCap(target, cand));

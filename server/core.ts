@@ -242,7 +242,11 @@ function isPlaceholderName(product: ProductItem): boolean {
 
 function enrichProductFromRecord(product: ProductItem, record: ProductPriceRecord): boolean {
   if (!isPlaceholderName(product)) return false;
-  const bestStore = STORE_KEYS.map((k) => record.stores[k]).find((s) => s?.found && s.title);
+  // Some stores cut long titles ("...") and drop the size; the fullest one makes the best search name
+  const quality = (t: string): number => (/(?:\.\.\.|…)\s*$/.test(t) ? 0 : 2) + (analyzeProduct(t).sizeMl ? 1 : 0);
+  const bestStore = STORE_KEYS.map((k) => record.stores[k])
+    .filter((s) => s?.found && s.title)
+    .sort((a, b) => quality(b.title!) - quality(a.title!))[0];
   if (!bestStore?.title) return false;
   const title = bestStore.title.trim().slice(0, 300);
   const info = analyzeProduct(title);

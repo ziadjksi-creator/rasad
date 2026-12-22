@@ -13,7 +13,7 @@ export function mockStore(rawUrl: string, body?: string): MockReply | null {
   const u = new URL(rawUrl);
   const q = u.searchParams.get('q') || '';
   if (u.hostname === 'daralamirat.com.sa') {
-    return q === '3610340673801' ? html(`<i>${q}</i>` + card('لوريال باريس شامبو جليكوليك جلوس 400 مل', '13.57', '20.00')) : html('');
+    return q === '3610340673801' ? html(`<i>${q}</i>` + card('لوريال باريس - شامبو الفيف جليكوليك جلوس فائق اللم...', '13.57', '20.00')) : html('');
   }
   if (u.hostname === 'care-outlet.com') {
     return q === '3610340673801' ? html(zid('شامبو جليكوليك جلوس من لوريال - 400مل', '13.80', 4)) : html('');

@@ -84,6 +84,7 @@ test('strict matching: same brand/type/size but another variant is not a match',
     ['شامبو شعر غارنيه 400 مل العسل للشعر التالف والضعيف', 'غارنييه الترا دو شامبو و بلسم 2 في 1 للاطفال بالمشمش 400مل'],
     ['بلسم شعر دوف 350 مل لتساقط الشعر', 'دوف بلسم إصلاح الاطراف المتقصفة 350 مل'],
   ];
+  reject.push(['شامبو شعر ايلفيف جليكوليك جلوس من لوريال - 400مل', 'لوريال الفيف شامبو جليكوليك جلوس 400 مل عبوة مزدوجة']);
   const accept: [string, string][] = [
     ['شامبو لوريال باريس جليكو جلوس 200مل', 'إلفيف جلايكوليك غلوس شامبو 200 مل'],
     ['بلسم شعر هربل اسنسز 400مل بزيت مورينجا الذهبي ك*24', 'هيربال ايسنز بلسم زيت مورينغا الذهبي العضوي 400 مل'],
@@ -92,4 +93,12 @@ test('strict matching: same brand/type/size but another variant is not a match',
   ];
   for (const [a, b] of reject) assert.ok(score(a, b) < 62, `should reject: ${a} / ${b} (${score(a, b)})`);
   for (const [a, b] of accept) assert.ok(score(a, b) >= 64, `should accept: ${a} / ${b} (${score(a, b)})`);
+});
+
+test('barcode-only lookup is named after the fullest store title', async () => {
+  const { call } = setup([]);
+  const { json } = await call('POST /api/lookup/one', { barcode: P1.id });
+  assert.match(json.product.name, /400/);
+  assert.equal(json.record.stores.nahdi.price, 18.95);
+  await call('POST /api/scrape/stop');
 });
