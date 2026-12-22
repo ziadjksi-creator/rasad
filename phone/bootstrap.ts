@@ -9,6 +9,8 @@ import '@fontsource/jetbrains-mono/latin-400.css';
 import '@fontsource/jetbrains-mono/latin-500.css';
 import '@fontsource/jetbrains-mono/latin-600.css';
 import './phone.css';
+import './app/app.css';
+import { mountPhoneApp } from './app/App';
 import type { ApiReply, FromWorker, NetRequest, NetResponse, ToWorker } from './protocol';
 import { adaptUi, goBack } from './ui';
 import { APP_VERSION, startUpdates } from './updates';
@@ -111,13 +113,14 @@ connection?.addEventListener('change', () => send({ t: 'network', onWifi: onWifi
 send({ t: 'init', onWifi: onWifi() });
 
 if (native) {
-  void StatusBar.setStyle({ style: Style.Light }).catch(() => undefined);
-  void StatusBar.setBackgroundColor({ color: '#FFFFFF' }).catch(() => undefined);
+  void StatusBar.setStyle({ style: Style.Dark }).catch(() => undefined);
+  void StatusBar.setBackgroundColor({ color: '#0B554C' }).catch(() => undefined);
   void NativeApp.addListener('backButton', () => {
     if (!goBack()) void NativeApp.minimizeApp();
   });
 }
 adaptUi(APP_VERSION);
+mountPhoneApp();
 (window as unknown as Record<string, unknown>).__rasadBack = goBack; // for the automated tests
 
 startUpdates(ready, async () => {

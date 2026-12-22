@@ -6,6 +6,9 @@ const zid = (title: string, price: string, qty: number) => `
 <div><img src="https://media.zid.store/x.jpg"><div class="tp-content-wrapper"><a class="tp-content-product" href="/products/p1"><h3 class="product-card-title">${title}</h3></a>
 <span class="price-new">${price} ر.س</span><span class="quantity-value">${qty}</span></div></div>`;
 
+/** Prices a test may change while running. */
+export const mock = { daralamirat: 13.57 };
+
 export interface MockReply { status: number; type: string; body: string }
 const html = (body: string): MockReply => ({ status: 200, type: 'text/html; charset=utf-8', body });
 
@@ -30,7 +33,7 @@ export function mockStore(rawUrl: string, body?: string): MockReply | null {
   }
   if (u.hostname === 'api.lableb.com') {
     const results = q === '3610340673801'
-      ? [{ lang: 'ar', name: 'لوريال باريس - شامبو الفيف جليكوليك جلوس 400 مل', skus: [q], price: 20, sale_price: 13.57, is_sale: true, is_available: true, stock_quantity: 120, url: 'https://daralamirat.com.sa/ar/x/p1' }]
+      ? [{ lang: 'ar', name: 'لوريال باريس - شامبو الفيف جليكوليك جلوس 400 مل', skus: [q], price: 20, sale_price: mock.daralamirat, is_sale: true, is_available: true, stock_quantity: 120, url: 'https://daralamirat.com.sa/ar/x/p1' }]
       : [];
     return { status: 200, type: 'application/json', body: JSON.stringify({ response: { results } }) };
   }

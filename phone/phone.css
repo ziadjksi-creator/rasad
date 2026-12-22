@@ -20,6 +20,8 @@ main a[class*="group-hover"] { opacity: 1 !important; padding: 6px; margin: -4px
   [data-layout="cards"] table[data-phone="list"] td:not([colspan]) { display: grid; grid-template-columns: 110px 1fr; gap: 10px; }
   [data-layout="cards"] table[data-phone="list"] td:not([colspan])::before { content: attr(data-label); font-size: 12px; color: #64748b; }
 
+  [data-layout="cards"] table[data-phone="list"] td:not([colspan]) > * { grid-column: 2; }
+
   /* header row becomes a "select page" bar */
   [data-layout="cards"] table[data-phone="products"] thead { display: block; position: static; box-shadow: none; }
   [data-layout="cards"] table[data-phone="products"] thead tr { display: block; }
@@ -41,4 +43,55 @@ main a[class*="group-hover"] { opacity: 1 !important; padding: 6px; margin: -4px
   [data-layout="cards"] table[data-phone="products"] tbody td:nth-last-child(2) { padding-top: 6px; }
   [data-layout="cards"] table[data-phone="products"] tbody td:last-child:not([colspan]) { display: flex; align-items: center; justify-content: flex-end; }
   [data-layout="cards"] table[data-phone="products"] tbody td:last-child button { height: 40px; padding-inline: 16px; }
+}
+
+/* --- look and feel ------------------------------------------------------------------------- */
+@media (max-width: 1023px) {
+  body { overscroll-behavior-y: none; }
+  main { padding-bottom: 96px !important; }
+  .fixed.bottom-5 { bottom: 104px !important; left: 16px !important; right: 16px; text-align: center; }
+  .fixed.bottom-5 > div { border-radius: 14px; }
+  .phone-toast { bottom: 104px; z-index: 90; border-radius: 14px; }
+
+  /* green app bar, menu lives in the bottom bar */
+  header.sticky { background: #0b554c !important; border-color: transparent !important; backdrop-filter: none !important; }
+  header.sticky span { color: #fff !important; }
+  header.sticky button[aria-label="فتح القائمة"] { display: none; }
+  header.sticky .truncate { font-size: 18px; }
+  header.sticky button:not([aria-label]) { background: rgb(255 255 255 / 0.16) !important; border-radius: 12px; padding: 9px 13px; font-size: 13px; }
+  header.sticky .absolute { background: rgb(255 255 255 / 0.2) !important; height: 3px !important; }
+  header.sticky .absolute > div { background: #86efac !important; }
+
+  main :is(section, div).rounded-xl { border-radius: 18px; }
+  main :is(button, input, select, textarea) { border-radius: 12px; }
+  main input[type="search"], main form input { height: 48px; font-size: 16px; }
+  main input::placeholder { font-size: 14px; }
+  main form button { height: 48px; padding-inline: 18px; }
+  main button { transition: transform 0.12s; }
+  main button:active { transform: scale(0.97); }
+  main .bg-\[\#F1F5F9\] > button { border-radius: 9px; padding-block: 9px; }
+
+  /* tap targets */
+  main button.text-xs { min-height: 42px; }
+  main .phone-filters-toggle { width: 100%; height: 44px; border: 1px solid #cbd5e1; background: #fff; font-size: 14px; font-weight: 600; color: #0f172a; }
+  main .phone-filters-toggle::after { content: ""; display: inline-block; margin-inline-start: 9px; width: 7px; height: 7px; border: solid #52606d; border-width: 0 2px 2px 0; transform: translateY(-3px) rotate(45deg); }
+  [data-filters] main .phone-filters-toggle::after { transform: translateY(1px) rotate(225deg); }
+  main .phone-filters { display: none !important; }
+  [data-filters] main .phone-filters { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+  main .phone-filters select { width: 100%; height: 46px; font-size: 14px; }
+
+  /* the start screen replaces an empty table */
+  [data-empty] main > div { visibility: hidden; height: 460px; overflow: hidden; }
+  [data-empty] main:has(textarea) > div { visibility: visible; height: auto; padding-top: 350px; }
+
+  /* room for the follow bar under the product details */
+  [aria-label="إغلاق النافذة"] ~ aside { padding-bottom: 76px; }
+}
+@media (max-width: 767px) {
+  [data-layout="cards"] table[data-phone="products"] tbody { display: grid; gap: 10px; padding: 12px; background: #f5f7f8; }
+  [data-layout="cards"] table[data-phone="products"] tbody tr:has(> td:nth-child(3)) { background: #fff; border: 1px solid #e2e8f0; border-radius: 18px; }
+  [data-layout="cards"] table[data-phone="products"] tbody tr:active { background: #f8fafc; }
+  [data-layout="cards"] table[data-phone="products"] tbody td:nth-child(n + 3):not(:nth-last-child(-n + 2)) { border-radius: 13px; }
+  [data-layout="cards"] table[data-phone="products"] tbody td:nth-child(2) img, [data-layout="cards"] table[data-phone="products"] tbody td:nth-child(2) .w-10 { width: 54px; height: 54px; border-radius: 13px; }
+  [data-layout="cards"] table[data-phone="products"] tbody td:nth-child(2) .font-medium { font-size: 14.5px; font-weight: 600; }
 }

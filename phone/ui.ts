@@ -2,6 +2,7 @@
  * Fits whatever UI the AI Studio project ships to a phone, from the outside: no component is edited,
  * and anything not recognised simply keeps its original look.
  */
+import { closeTopLayer } from './app/layers';
 import { canShare, shareBlob } from './share';
 
 const LAYOUT_KEY = 'rasad.layout';
@@ -31,6 +32,30 @@ function tagTables(): void {
   }
 }
 
+/** Filters fold away behind one button, and the page knows whether there is any product yet. */
+function tagScreen(): void {
+  const root = document.documentElement;
+  const sort = document.querySelector('main select[aria-label="ترتيب النتائج"]');
+  const row = sort?.parentElement;
+  if (row && !row.classList.contains('phone-filters')) {
+    row.classList.add('phone-filters');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'phone-filters-toggle';
+    btn.onclick = () => root.toggleAttribute('data-filters');
+    row.before(btn);
+  }
+  if (row) {
+    const active = [...row.querySelectorAll('select')].filter((s) => s.selectedIndex > 0).length;
+    const label = active ? `الفلاتر والترتيب (${active})` : 'الفلاتر والترتيب';
+    const btn = row.previousElementSibling as HTMLElement | null;
+    if (btn?.className === 'phone-filters-toggle' && btn.textContent !== label) btn.textContent = label;
+  }
+  const search = document.querySelector('main input[type=search]');
+  const empty = Boolean(search && !document.querySelector('main tbody td:nth-child(3)') && /\/\s*0(?!\d)/.test(document.querySelector('main')?.textContent?.slice(0, 600) || ''));
+  root.toggleAttribute('data-empty', empty);
+}
+
 /** Version and layout switch, at the bottom of the side menu. */
 function addMenuFooter(version: string): void {
   const aside = document.querySelector('aside nav')?.parentElement;
@@ -57,6 +82,7 @@ const onScreen = (el: Element): boolean => {
 
 /** Android back: close what is open, then return to the first tab. False when there is nothing left. */
 export function goBack(): boolean {
+  if (closeTopLayer()) return true;
   const close = [...document.querySelectorAll<HTMLElement>('button[aria-label^="إغلاق"]')].reverse().find(onScreen);
   if (close) {
     close.click();
@@ -77,6 +103,7 @@ export function adaptUi(version: string): void {
   const pass = (): void => {
     queued = false;
     tagTables();
+    tagScreen();
     addMenuFooter(version);
   };
   new MutationObserver(() => {
@@ -89,6 +116,14 @@ export function adaptUi(version: string): void {
   document.addEventListener('click', (e) => {
     if (e.target instanceof HTMLInputElement && e.target.type === 'file') e.target.removeAttribute('accept');
   }, true);
+
+  // A new tab starts at its top, not where the previous one was scrolled to
+  document.addEventListener('click', (e) => {
+    if ((e.target as Element).closest?.('aside nav button')) scrollTo(0, 0);
+  });
+  document.addEventListener('change', (e) => {
+    if (e.target instanceof HTMLSelectElement) requestAnimationFrame(tagScreen);
+  });
 
   if (!canShare()) return;
   const blobs = new Map<string, Blob>();

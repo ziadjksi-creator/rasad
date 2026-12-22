@@ -9,6 +9,7 @@
 | `phone/engine.worker.ts`, `phone/shims/` | تشغيل `server.ts` بتاع AI Studio زي ما هو داخل الموبايل |
 | `phone/overlay/` | البحث بالباركود المضبوط (نايس ون ودار الأميرات) وتشديد المطابقة بالاسم |
 | `phone/ui.ts`, `phone/phone.css` | البطاقات، زر الرجوع، مشاركة الملفات |
+| `phone/app/`, `phone/history.ts` | شاشات الموبايل: الشريط السفلي، ماسح الباركود، المتابعة والسعر المستهدف، سجل الأسعار |
 | `phone/updates.ts` | التحديث التلقائي |
 
 **تشغيل محلي:** `npm install`، `npm run build`، ثم `npm test` و`npm run test:phone`.

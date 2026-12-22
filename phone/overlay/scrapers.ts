@@ -1,6 +1,7 @@
 import * as upstream from 'studio:scrapers';
 import type { ProductItem, ProductPriceRecord, StoreKey, StorePriceResult } from '../../upstream/src/types';
 import { STORE_KEYS } from '../../upstream/src/types';
+import { recordPrices } from '../history';
 import { barcodeEngines } from './barcode';
 export * from 'studio:scrapers';
 
@@ -24,5 +25,7 @@ export async function scrapeProductAllStores(
   }
   const rest = stores.filter((s) => !hits[s]);
   const record = rest.length > 0 ? await upstream.scrapeProductAllStores(product, rest, existing) : existing;
-  return upstream.buildProductRecord(product.id, { ...(record?.stores as object), ...hits } as Record<StoreKey, StorePriceResult>);
+  const done = upstream.buildProductRecord(product.id, { ...(record?.stores as object), ...hits } as Record<StoreKey, StorePriceResult>);
+  recordPrices(product, existing, done);
+  return done;
 }

@@ -10,5 +10,5 @@ export function toast(text: string): void {
   el.textContent = text;
   el.dataset.show = '1';
   clearTimeout(timer);
-  timer = setTimeout(() => el && delete el.dataset.show, 4500);
+  timer = setTimeout(() => el && delete el.dataset.show, 3000);
 }

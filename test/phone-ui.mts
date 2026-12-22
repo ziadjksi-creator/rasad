@@ -9,10 +9,10 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import * as XLSX from 'xlsx';
-import { mockStore } from './mock-stores';
+import { mock, mockStore } from './mock-stores';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || 'playwright');
 
-const types: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.woff': 'font/woff' };
+const types: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.woff': 'font/woff', '.wasm': 'application/wasm' };
 const srv = createServer((q, r) => {
   const f = path.join('dist-mobile', q.url === '/' ? 'index.html' : decodeURIComponent(q.url!.split('?')[0]));
   if (!fs.existsSync(f)) return void r.writeHead(404).end();
@@ -21,8 +21,11 @@ const srv = createServer((q, r) => {
 const GATE = process.argv.includes('gate');
 const shots = process.env.SHOTS || '/tmp/shots';
 fs.mkdirSync(shots, { recursive: true });
-const browser = await chromium.launch({ executablePath: process.env.CHROME });
-const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, acceptDownloads: true });
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME,
+  args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-video-capture=' + path.resolve('test/barcode.mjpeg')],
+});
+const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, acceptDownloads: true, permissions: ['camera'] });
 const page = await ctx.newPage();
 const errors: string[] = [];
 page.on('pageerror', (e: Error) => errors.push(e.message));
@@ -66,8 +69,9 @@ if (GATE) {
   console.log('gate OK');
   await browser.close(); srv.close(); process.exit(0);
 }
-await page.getByText('اكتمال الفحص التلقائي').waitFor();
+await page.getByText('اكتمال الفحص التلقائي').waitFor({ state: 'attached' });
 assert.deepEqual(await kpi(), [0, 0]);
+await page.getByText('ابدأ بإضافة أصنافك').waitFor(); await page.waitForTimeout(400);
 await shot('8-empty');
 // a 120-item list: the real product first, the rest invented
 const rows = [['My ID', 'My product name'], ['3610340673801', 'شامبو لوريال باريس جليكو جلوس 400 مل'],
@@ -87,12 +91,52 @@ await page.getByLabel('باركود صنف واحد').fill('٣٦١٠٣٤٠٦٧٣
 await page.getByRole('button', { name: 'بحث', exact: true }).click();
 await page.getByText('تم العثور على الباركود في 4 من 4 متاجر').waitFor();
 await page.waitForTimeout(600); await shot('3-detail');
+// follow bar -> sheet: watch it with a target price
+await page.getByRole('button', { name: 'المتابعة وسجل السعر' }).click();
+await page.getByRole('button', { name: 'تابِع', exact: true }).click();
+await page.getByRole('button', { name: 'متابَع', exact: true }).waitFor();
+await page.locator('.ph-field input').fill('١٣٫٦');
+await page.locator('.ph-field button').click();
+await page.getByText('وصل للمستهدف: 13.57').waitFor();
+await shot('9-sheet');
+assert.equal(await back(), true);
+await page.locator('.ph-sheet').waitFor({ state: 'detached' });
 // Android back closes the drawer
 assert.equal(await back(), true);
 await page.getByLabel('إغلاق النافذة').waitFor({ state: 'detached' });
 
+// the price drops in one store: event, history, badge
+mock.daralamirat = 9.9;
+await page.evaluate(() => fetch('/api/scrape/one', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ productId: '3610340673801', stores: ['daralamirat'] }) }));
+await page.waitForTimeout(400);
+await page.locator('.ph-nav button[data-dot]').waitFor({ timeout: 8000 });
+await page.locator('.ph-nav').getByText('المتابعة').click();
+await page.getByText('3.67 منذ المتابعة').waitFor(); await page.waitForTimeout(300); await shot('10-watch'); await noSideScroll('watch');
+await page.getByRole('button', { name: /تغيّرات الأسعار \(1\)/ }).click();
+await page.getByText('27%').waitFor(); await shot('11-changes');
+await page.locator('.ph-list button').first().click(); await page.locator('.ph-chart path').first().waitFor(); await page.waitForTimeout(400); await shot('12-history');
+await back(); await back();
+await page.locator('.ph-screen').waitFor({ state: 'detached' });
+
+// camera: one code, then the multi mode
+await page.getByLabel('مسح باركود', { exact: true }).click();
+await page.getByLabel('إغلاق النافذة').waitFor({ timeout: 20000 });
+await page.getByRole('heading', { name: /جليكو جلوس 400/ }).waitFor();
+await back();
+await page.getByLabel('مسح باركود', { exact: true }).click();
+await page.getByRole('button', { name: 'عدة أصناف' }).click();
+await page.waitForTimeout(200);
+if (await page.getByText('افحص 1 باركود').waitFor({ timeout: 15000 }).then(() => true)) await shot('13-scan');
+assert.equal(await page.locator('.ph-scan li span').textContent(), '3610340673801');
+await back();
+console.log('phone features OK');
+
+await page.getByRole('button', { name: 'الفلاتر والترتيب' }).click(); await page.waitForTimeout(200);
+await page.locator('main select[aria-label="ترتيب النتائج"]').selectOption({ index: 1 });
+await page.getByText('الفلاتر والترتيب (1)').waitFor(); await shot('14-filters');
+
 for (const [name, file] of [['تحليلات السوق', '4-analytics'], ['استيراد وتصدير', '5-import'], ['محركات السحب', '6-engines']]) {
-  await page.getByLabel('فتح القائمة').click();
+  await page.getByRole('button', { name: 'المزيد' }).click();
   await page.waitForTimeout(350);
   if (file === '4-analytics') await shot('0-menu');
   await page.locator('aside nav').getByText(name).click();
@@ -105,7 +149,7 @@ assert.equal(await back(), true);
 const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /تحميل Excel/ }).click()]);
 await dl.saveAs(`${shots}/${dl.suggestedFilename()}`);
 assert.equal(await back(), false, 'nothing left to go back from');
-await page.getByLabel('فتح القائمة').click(); await page.waitForTimeout(300);
+await page.getByRole('button', { name: 'المزيد' }).click(); await page.waitForTimeout(300);
 await page.getByRole('button', { name: /عرض المنتجات/ }).click(); await back(); await page.waitForTimeout(400); await shot('7-table');
 
 // upload an Excel (the exported template) and check it replaces the list and scans it
@@ -117,14 +161,14 @@ await page.waitForTimeout(2500);
 await page.reload();
 await page.getByText('اكتمال الفحص التلقائي').waitFor();
 assert.deepEqual(await kpi(), [3, 3], 'data survives restart');
-await page.getByLabel('فتح القائمة').click(); await page.locator('aside nav').getByText('استيراد وتصدير').click();
+await page.getByRole('button', { name: 'المزيد' }).click(); await page.locator('aside nav').getByText('استيراد وتصدير').click();
 await page.getByRole('button', { name: 'استعادة القائمة الأصلية' }).click();
 await page.getByText('تمت استعادة قائمة المنتجات الأساسية (3 منتج)').waitFor();
 assert.equal(await back(), true);
 await page.getByRole('button', { name: 'حذف البيانات الأخيرة' }).click();
 await page.getByRole('button', { name: 'حذف الكل' }).click();
 await page.getByText('جاهز لرفع ملف جديد').waitFor(); 
-await page.waitForTimeout(2500); await page.reload(); await page.getByText('اكتمال الفحص التلقائي').waitFor();
+await page.waitForTimeout(2500); await page.reload(); await page.getByText('اكتمال الفحص التلقائي').waitFor({ state: 'attached' });
 assert.deepEqual(await kpi(), [0, 0], 'cleared data stays cleared');
 assert.deepEqual(errors, []);
 console.log('phone UI OK');

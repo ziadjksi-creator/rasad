@@ -5,6 +5,7 @@
 import { network } from './shims/globals';
 import { handle, ready, runStartup } from './shims/express';
 import { preload, writeFileSync } from './shims/fs';
+import { clearHistory, loadHistory, phoneApi } from './history';
 import type { ApiReply, FromWorker, NetResponse, ToWorker } from './protocol';
 import { kvAll, kvDelete, kvGet, kvSet } from './storage';
 
@@ -59,6 +60,7 @@ async function migrate(): Promise<void> {
 
 async function start(): Promise<void> {
   await migrate();
+  await loadHistory();
   for (const [key, value] of await kvAll()) {
     if (key.startsWith('file:') && typeof value === 'string') preload(key.slice(5), value);
   }
@@ -80,6 +82,10 @@ const job = async (): Promise<any> => JSON.parse((await handle('GET', '/api/scra
 
 async function api(method: string, path: string, body: any): Promise<ApiReply> {
   const route = path.split('?')[0];
+  if (route.startsWith('/api/phone/')) {
+    const answer = phoneApi(method, path, body, async () => JSON.parse((await handle('GET', '/api/catalog', {})).text));
+    if (answer) return { status: 200, type: 'application/json', text: JSON.stringify(await answer) };
+  }
   // A new list (or a wipe) sent during a scan: let the old scan finish stopping first, otherwise the
   // server skips the new list and late results of the old one leak into it.
   if (method === 'POST' && ['/api/catalog/import', '/api/lookup/barcodes', '/api/cache/clear', '/api/catalog/reset'].includes(route) && (await job())?.running) {
@@ -89,6 +95,7 @@ async function api(method: string, path: string, body: any): Promise<ApiReply> {
   }
   const reply = await handle(method, path, body);
   if (method === 'POST' && reply.status === 200) {
+    if (route === '/api/cache/clear') clearHistory();
     if (route === '/api/catalog/import' && body?.mode === 'replace') {
       writeFileSync(DEFAULT_CATALOG, JSON.stringify(JSON.parse(reply.text).catalog));
     }

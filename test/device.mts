@@ -79,6 +79,17 @@ try {
   await ev(`[...document.querySelectorAll('button')].find(b=>b.innerText.includes('تحميل Excel')).click()`); await sleep(8); shot('5-share');
   say(`share sheet opened: ${/Chooser|Resolver|intentresolver/i.test(sh('adb shell dumpsys window | grep -i mCurrentFocus'))}`);
   sh('adb shell input keyevent 4'); await sleep(2);
+  // phone features: watch with a target, then the camera
+  const w = await ev(`fetch('/api/phone/watch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:'3610340673801',target:14})}).then(r=>r.json())`);
+  say(`watch: target ${w.watch.target}, start ${w.watch.startPrice}, history points ${w.history.length}`);
+  await ev(`[...document.querySelectorAll('.ph-nav button')].find(b=>b.innerText.includes('المتابعة')).click()`); await sleep(3); shot('7-watch');
+  sh('adb shell input keyevent 4'); await sleep(1);
+  sh(`adb shell pm grant ${PKG} android.permission.CAMERA`);
+  await ev(`document.querySelector('[aria-label="مسح باركود"]').click()`);
+  await until(`!!document.querySelector('.ph-scan-frame')`, 40, 'camera');
+  await sleep(2); shot('8-camera'); say('camera opens: true');
+  sh('adb shell input keyevent 4'); await sleep(1);
+  say(`back closes the scanner: ${await ev(`!document.querySelector('.ph-scan')`)}`);
   // a short real list, scanned the way a user would
   const items = [['3610340673849', 'بلسم لوريال باريس جليكو جلوس 360 مل'], ['3610340673863', 'شامبو لوريال باريس جليكو جلوس 600 مل'],
     ['3610340673788', 'شامبو لوريال باريس جليكو جلوس 200مل'], ['8700216684699', 'شامبو للشعر هيربل بزيت الارغان المغربي 400مل'],
