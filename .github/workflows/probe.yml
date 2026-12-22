@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: mkdir -p out && (node probe/run.mjs > out/report.txt 2>&1 || echo FAILED >> out/report.txt); tail -c 3000 out/report.txt
+      - run: mkdir -p out && (npx -y tsx@4 probe/run.mts > out/report.txt 2>&1 || echo FAILED >> out/report.txt); tail -c 3000 out/report.txt
       - name: Seal the bulky files
         run: |
           cd out
