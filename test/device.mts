@@ -83,6 +83,11 @@ try {
   const w = await ev(`fetch('/api/phone/watch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:'3610340673801',target:14})}).then(r=>r.json())`);
   say(`watch: target ${w.watch.target}, start ${w.watch.startPrice}, history points ${w.history.length}`);
   await ev(`[...document.querySelectorAll('.ph-nav button')].find(b=>b.innerText.includes('المتابعة')).click()`); await sleep(3); shot('7-watch');
+  const watchState = `(()=>{const e=document.querySelector('.ph-screen');if(!e)return 'missing';const c=getComputedStyle(e),r=e.getBoundingClientRect();const t=document.elementFromPoint(150,200);return JSON.stringify({op:c.opacity,z:c.zIndex,pos:c.position,vis:c.visibility,r:[r.x,r.y,r.width,r.height],top:t&&t.closest('.ph-screen')?'watch':t&&t.className,anim:e.getAnimations().map(a=>a.playState),ua:navigator.userAgent.match(/Chrome\\/[0-9]+/)[0],html:e.innerText.slice(0,120)})})()`;
+  say(`watch screen: ${await ev(watchState)}`);
+  await ev(`document.querySelector('.ph-list button')?.click()`); await sleep(3); shot('7b-sheet');
+  sh('adb shell input keyevent 4'); await sleep(1); shot('7c-watch-again');
+  say(`watch screen again: ${await ev(watchState)}`);
   sh('adb shell input keyevent 4'); await sleep(1);
   sh(`adb shell pm grant ${PKG} android.permission.CAMERA`);
   await ev(`document.querySelector('[aria-label="مسح باركود"]').click()`);
