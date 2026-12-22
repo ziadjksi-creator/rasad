@@ -3,6 +3,7 @@ import type { ProductItem, ProductPriceRecord, StoreKey, StorePriceResult } from
 import { STORE_KEYS } from '../../upstream/src/types';
 import { recordPrices } from '../history';
 import * as live from '../live';
+import { withoutRejected } from '../rejects';
 import { barcodeEngines } from './barcode';
 export * from 'studio:scrapers';
 
@@ -21,7 +22,7 @@ export async function scrapeProductAllStores(
   const fresh = await Promise.all(
     stores.map(async (store) => {
       const hit = hasBarcode ? await barcodeEngines[store]?.(product.id).catch(() => null) : null;
-      const r = hit ?? (await upstream.scrapeProductAllStores(product, [store], existing)).stores[store];
+      const r = withoutRejected(product.id, hit ?? (await upstream.scrapeProductAllStores(product, [store], existing)).stores[store]);
       live.arrived(product.id, r);
       return [store, r] as const;
     })

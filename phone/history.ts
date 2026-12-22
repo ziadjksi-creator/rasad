@@ -5,6 +5,7 @@
 import type { ProductItem, ProductPriceRecord, StoreKey } from '../upstream/src/types';
 import { STORE_KEYS } from '../upstream/src/types';
 import * as live from './live';
+import { rejectedStores, setReject } from './rejects';
 import { kvGet, kvSet } from './storage';
 
 export interface HistoryPoint { t: string; p: Partial<Record<StoreKey, number>> }
@@ -65,6 +66,14 @@ export function recordPrices(product: ProductItem, before: ProductPriceRecord | 
   save();
 }
 
+/** Prices of a wrong product are not this product's history. */
+export function forgetStore(id: string, store: StoreKey): void {
+  for (const pt of history[id] ?? []) delete pt.p[store];
+  if (history[id]) history[id] = history[id].filter((pt) => Object.keys(pt.p).length > 0);
+  events = events.filter((e) => !(e.id === id && e.store === store));
+  save();
+}
+
 /** The user wiped the prices: the history built from them goes too. The watch list is his own, it stays. */
 export function clearHistory(): void {
   history = {};
@@ -82,6 +91,7 @@ export function phoneApi(method: string, path: string, body: any, data: () => Pr
     record: d.prices[id] ?? null,
     history: history[id] ?? [],
     watch: watch.find((w) => w.id === id) ?? null,
+    rejected: rejectedStores(id),
   });
   switch (`${method} ${url.pathname}`) {
     case 'GET /api/phone/summary':
@@ -92,6 +102,20 @@ export function phoneApi(method: string, path: string, body: any, data: () => Pr
       return Promise.resolve(live.status(url.searchParams.get('id') || ''));
     case 'GET /api/phone/product':
       return data().then((d) => view(d, url.searchParams.get('id') || ''));
+    case 'GET /api/phone/events':
+      return Promise.resolve(events);
+    case 'POST /api/phone/reject':
+      return data().then(async (d) => {
+        const id = String(body?.id || '');
+        const store = body?.store as StoreKey;
+        const product = d.catalog.find((p) => p.id === id);
+        const now = d.prices[id]?.stores?.[store];
+        if (!product || !STORE_KEYS.includes(store)) throw new Error('المنتج غير موجود في القائمة');
+        if (body?.on !== false && !now?.found) throw new Error('لا يوجد سعر لهذا المتجر');
+        await setReject(product, store, body?.on === false ? null : now!);
+        if (body?.on !== false) forgetStore(id, store);
+        return { rejected: rejectedStores(id) };
+      });
     case 'POST /api/phone/watch':
       return data().then((d) => {
         const id = String(body?.id || '');

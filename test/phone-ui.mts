@@ -160,6 +160,40 @@ assert.equal(await page.locator('.ph-scan li span').textContent(), '361034067380
 await back();
 console.log('phone features OK');
 
+// own prices against the market, a wrong match, and the report
+const one = (sheet: unknown[][], file: string) => { const b = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(b, XLSX.utils.aoa_to_sheet(sheet), 's'); fs.writeFileSync(`${shots}/${file}`, XLSX.write(b, { type: 'buffer', bookType: 'xlsx' })); return `${shots}/${file}`; };
+await page.getByRole('button', { name: 'المزيد' }).click(); await page.waitForTimeout(350);
+await page.getByRole('button', { name: 'أسعاري والسوق' }).click();
+await page.getByText('ارفع ملف أسعارك').waitFor(); await page.waitForTimeout(400); await shot('16-own-empty');
+await page.locator('.ph-screen input[type=file]').setInputFiles(one([['الرمز الخطي', 'سعر البيع الحالي', 'اخر تكلفة', 'اخر مورد'], ['3610340673801', 14.99, 12.26, 'شركة أ'], ['9000000000100', 20, 10, 'شركة ب']], 'own.xlsx'));
+await page.locator('.ph-tiles').waitFor(); await page.waitForTimeout(500); await shot('17-own'); await noSideScroll('own');
+await page.getByRole('switch').click(); await page.locator('[role=switch][aria-checked=true]').waitFor(); await page.getByRole('switch').click(); await page.locator('[role=switch][aria-checked=false]').waitFor();
+const [rep] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'تقرير إكسيل' }).click()]);
+await rep.saveAs(`${shots}/report.xlsx`);
+assert.deepEqual(XLSX.read(fs.readFileSync(`${shots}/report.xlsx`)).SheetNames, ['الملخص', 'المقارنة', 'تغيرات الأسعار']);
+await page.locator('.ph-list button').first().click();
+await page.locator('.ph-own').getByText('سعري').waitFor(); await page.waitForTimeout(400); await shot('18-own-sheet');
+const stores = () => page.evaluate(() => fetch('/api/catalog').then((r) => r.json()).then((d: any) => d.prices['3610340673801'].stores));
+const scan1 = () => page.evaluate(() => fetch('/api/scrape/one', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ productId: '3610340673801' }) }).then(() => 1));
+await page.getByLabel('المطابقة غلط: أوت لت العناية').click(); await page.waitForTimeout(200); await shot('19-wrong');
+await page.getByRole('button', { name: 'المنتج غلط، احذفه' }).click();
+await page.getByRole('button', { name: 'تراجع' }).waitFor();
+assert.equal((await stores()).careoutlet.found, false);
+await scan1();
+assert.equal((await stores()).careoutlet.found, false, 'stays away after a new scan');
+assert.equal((await stores()).nahdi.found, true);
+await page.reload(); await until((d) => d.catalog.length > 0, 40); await scan1();
+assert.equal((await stores()).careoutlet.found, false, 'and after a restart');
+await page.waitForTimeout(1500);
+await page.getByRole('button', { name: 'المزيد' }).click(); await page.waitForTimeout(350);
+await page.getByRole('button', { name: 'أسعاري والسوق' }).click();
+await page.locator('.ph-list button').first().click();
+await page.getByRole('button', { name: 'تراجع' }).click();
+await page.getByLabel('المطابقة غلط: أوت لت العناية').waitFor();
+assert.equal((await stores()).careoutlet.price, 13.8);
+await back(); await back(); await page.locator('.ph-screen').waitFor({ state: 'detached' });
+console.log('own prices OK');
+
 await page.getByRole('button', { name: 'الفلاتر والترتيب' }).click(); await page.waitForTimeout(200);
 await page.locator('main select[aria-label="ترتيب النتائج"]').selectOption({ index: 1 });
 await page.getByText('الفلاتر والترتيب (1)').waitFor(); await shot('14-filters');

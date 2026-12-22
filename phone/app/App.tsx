@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { activeTab, api, buzz, closeDrawer, lookup, drawerOpen, drawerProductId, navButtons, pasteCodes, pickExcel } from './bridge';
 import { BarChart3, BellRing, Boxes, ChevronUp, ClipboardPaste, FileSpreadsheet, Home, LineChart, Menu, ScanBarcode, Star } from './icons';
+import { OwnScreen } from './OwnScreen';
 import { ProductSheet } from './ProductSheet';
 import { Scanner, warmDecoder } from './Scanner';
 import { toast } from '../toast';
@@ -33,6 +34,7 @@ function PhoneApp() {
   const [ui, setUi] = useState({ tab: 0, tabs: 0, drawer: null as string | null, empty: false, manual: false, scrolled: false });
   const [scan, setScan] = useState(false);
   const [watchOpen, setWatchOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
   const [sheet, setSheet] = useState<string | null>(null);
   const [scanned, setScanned] = useState<string | null>(null);
   const [sum, setSum] = useState<Summary>({ watch: [], latestEvent: null });
@@ -73,6 +75,12 @@ function PhoneApp() {
     return () => { clearInterval(t); removeEventListener('phone:changed', refresh); };
   }, [refresh]);
 
+  useEffect(() => {
+    const open = (): void => { setWatchOpen(false); setOwnOpen(true); };
+    addEventListener('phone:own', open);
+    return () => removeEventListener('phone:own', open);
+  }, []);
+
   // Decoder and store indexes load quietly after start, so the first scan is as fast as the tenth
   useEffect(() => {
     const t = setTimeout(() => {
@@ -107,6 +115,7 @@ function PhoneApp() {
   const go = (i: number): void => {
     buzz(8);
     setWatchOpen(false);
+    setOwnOpen(false);
     if (drawerOpen()) closeDrawer();
     if (activeTab() === i) scrollTo({ top: 0, behavior: 'smooth' });
     else {
@@ -118,18 +127,21 @@ function PhoneApp() {
     buzz(8);
     if (sum.latestEvent) { try { localStorage.setItem(SEEN, sum.latestEvent); } catch { /* private mode */ } }
     setFresh(false);
+    setOwnOpen(false);
     setWatchOpen(true);
   };
   const menu = (): void => {
     buzz(8);
     setWatchOpen(false);
+    setOwnOpen(false);
     document.querySelector<HTMLElement>('header button[aria-label="فتح القائمة"]')?.click();
   };
 
   return (
     <>
       {watchOpen && <WatchScreen onClose={() => setWatchOpen(false)} onOpen={setSheet} />}
-      {ui.empty && !ui.manual && ui.tab === 0 && !watchOpen && !ui.drawer && (
+      {ownOpen && <OwnScreen onClose={() => setOwnOpen(false)} onOpen={setSheet} />}
+      {ui.empty && !ui.manual && ui.tab === 0 && !watchOpen && !ownOpen && !ui.drawer && (
         <div className="ph-start">
           <h2>ابدأ بإضافة أصنافك</h2>
           <TypeCode onCode={onCode} />

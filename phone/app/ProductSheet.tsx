@@ -4,9 +4,11 @@ import type { HistoryPoint, WatchEntry } from '../history';
 import { toast } from '../toast';
 import { api, buzz, sar, shareText, STORES, storeName, useLayer } from './bridge';
 import { PriceHistory } from './Chart';
-import { ExternalLink, Loader2, RefreshCw, Share2, Star, X } from './icons';
+import type { CompareRow } from '../own';
+import { pctText } from './OwnScreen';
+import { ExternalLink, Flag, Loader2, RefreshCw, Share2, Star, X } from './icons';
 
-export interface ProductView { product: ProductItem | null; record: ProductPriceRecord | null; history: HistoryPoint[]; watch: WatchEntry | null }
+export interface ProductView { product: ProductItem | null; record: ProductPriceRecord | null; history: HistoryPoint[]; watch: WatchEntry | null; rejected: string[] }
 
 export function summaryText(v: ProductView): string {
   const name = v.product?.name || v.watch?.name || '';
@@ -28,7 +30,13 @@ export function ProductSheet({ id, scanned: fromScan = false, onClose }: { id: s
   const [busy, setBusy] = useState(false);
   const [live, setLive] = useState<LiveStatus>({ busy: scanned });
   const answered = useRef(0);
-  const load = useCallback(() => api<ProductView>(`/api/phone/product?id=${encodeURIComponent(id)}`).then((v) => (setView(v), v)), [id]);
+  const [own, setOwn] = useState<CompareRow | null>(null);
+  const [asking, setAsking] = useState<string | null>(null);
+  const [fixing, setFixing] = useState<string | null>(null);
+  const load = useCallback(() => {
+    void api<{ row: CompareRow | null }>(`/api/phone/own/item?id=${encodeURIComponent(id)}`).then((o) => setOwn(o.row)).catch(() => undefined);
+    return api<ProductView>(`/api/phone/product?id=${encodeURIComponent(id)}`).then((v) => (setView(v), v));
+  }, [id]);
   useEffect(() => void load().then((v) => setTarget(v.watch?.target ? String(v.watch.target) : '')), [load]);
 
   // Follow the lookup: poll fast while it runs, then show the stored result
@@ -86,6 +94,25 @@ export function ProductSheet({ id, scanned: fromScan = false, onClose }: { id: s
     }
   };
 
+  /** Wrong product: drop it for good, and let that one store look for its next candidate. */
+  const setWrong = async (store: string, on: boolean): Promise<void> => {
+    setAsking(null);
+    setFixing(store);
+    buzz();
+    try {
+      await api('/api/phone/reject', { id, store, on });
+      await api('/api/scrape/one', { productId: id, stores: [store] });
+      const v = await load();
+      const next = v.record?.stores?.[store as keyof typeof v.record.stores];
+      toast(on ? (next?.found ? `تم حذفه، ووجدنا بديلاً في ${storeName(store)}. راجعه` : 'تم حذف السعر ولن يظهر مرة أخرى') : 'رجعت المطابقة');
+      window.dispatchEvent(new Event('phone:changed'));
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setFixing(null);
+    }
+  };
+
   // The last known price stays on screen, dimmed, until its store answers
   const row = (k: string): StorePriceResult | null | undefined =>
     (live.busy ? live.stores?.[k] : null) ?? view?.record?.stores?.[k as keyof typeof view.record.stores];
@@ -115,11 +142,30 @@ export function ProductSheet({ id, scanned: fromScan = false, onClose }: { id: s
                   <div key={k} data-best={best === k || undefined}>
                     <span>{storeName(k)}</span>
                     {ok ? <b className="ph-pop" key={s!.scrapedAt} data-old={waiting(k) || undefined}>{sar(s!.price!)}</b> : waiting(k) ? <Loader2 size={17} className="ph-spin" /> : <small>{s?.matchMethod === 'error' ? 'تعذر الجلب' : 'غير متوفر'}</small>}
+                    {fixing === k ? <Loader2 size={16} className="ph-spin" />
+                      : ok && !live.busy && view?.product ? <button type="button" aria-label={`المطابقة غلط: ${storeName(k)}`} aria-expanded={asking === k} onClick={() => setAsking(asking === k ? null : k)}><Flag size={16} /></button> : <i />}
                     {ok && s?.url ? <a href={s.url} target="_blank" rel="noreferrer" aria-label={`فتح ${storeName(k)}`}><ExternalLink size={15} /></a> : <i />}
+                    {asking === k && ok && (
+                      <p className="ph-wrong"><span>{s!.title}</span><button type="button" onClick={() => void setWrong(k, true)}>المنتج غلط، احذفه</button></p>
+                    )}
+                    {!ok && fixing !== k && !live.busy && view?.rejected?.includes(k) && (
+                      <p className="ph-wrong"><span>حذفت منتجاً غير مطابق هنا</span><button type="button" onClick={() => void setWrong(k, false)}>تراجع</button></p>
+                    )}
                   </div>
                 );
               })}
             </div>
+
+            {own?.sale != null && !live.busy && (
+              <div className="ph-own" data-kind={own.status}>
+                <span>سعري <b>{sar(own.sale)}</b></span>
+                {own.cost !== null && <span>تكلفتي <b>{sar(own.cost)}</b></span>}
+                <strong>{own.pct === null ? 'لا يوجد سعر سوق مؤكد للمقارنة'
+                  : own.status === 'near' ? 'نفس سعر السوق تقريباً'
+                  : `أنا ${own.status === 'above' ? 'أغلى' : 'أرخص'} من أقل سعر بـ ${sar(Math.abs(own.diff!))} ر.س (${pctText(own.pct)})`}</strong>
+                {own.underCost && <strong data-warn="">سعر السوق أقل من تكلفتي</strong>}
+              </div>
+            )}
 
             <label className="ph-field">
               <span>السعر المستهدف (ر.س)</span>

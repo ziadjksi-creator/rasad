@@ -99,6 +99,10 @@ try {
   const items = [['3610340673849', 'بلسم لوريال باريس جليكو جلوس 360 مل'], ['3610340673863', 'شامبو لوريال باريس جليكو جلوس 600 مل'],
     ['3610340673788', 'شامبو لوريال باريس جليكو جلوس 200مل'], ['8700216684699', 'شامبو للشعر هيربل بزيت الارغان المغربي 400مل'],
     ['3610340670992', 'شامبو لوريال باريس الفيف هيالورون بيور 200 مل'], ['6281006438828', 'شامبو شعر كلير 700 مل لتساقط الشعر رجال']].map(([id, name]) => ({ id, name }));
+  const wrong = await ev(`(async()=>{const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
+    const id='3610340673801',st='careoutlet';await post('/api/phone/reject',{id,store:st});const a=(await post('/api/scrape/one',{productId:id,stores:[st]})).record.stores[st].title;
+    await post('/api/phone/reject',{id,store:st,on:false});const b=(await post('/api/scrape/one',{productId:id,stores:[st]})).record.stores[st].title;return [a,b]})()`);
+  say('wrong match dropped, then taken back: ' + JSON.stringify(wrong));
   // how long after a scan each price shows
   for (const code of ['3610340673849', '8700216684699', '6281006438828', '3610340670992']) {
     const t = await ev(`(async()=>{const t0=Date.now();let done=false,ms={},seen={};
