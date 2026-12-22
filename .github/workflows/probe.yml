@@ -1,0 +1,32 @@
+name: probe
+# Checks how the shops' public search services answer, while developing. Results go to the probe-results branch.
+on:
+  push:
+    branches: [probe]
+permissions:
+  contents: write
+concurrency:
+  group: probe
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: mkdir -p out && (node probe/run.mjs > out/report.txt 2>&1 || echo FAILED >> out/report.txt); tail -c 3000 out/report.txt
+      - name: Seal the bulky files
+        run: |
+          cd out
+          if ls *.dump >/dev/null 2>&1; then
+            openssl rand -hex 32 > /tmp/k
+            tar czf - *.dump | openssl enc -aes-256-ctr -pbkdf2 -pass file:/tmp/k -out dumps.enc
+            openssl pkeyutl -encrypt -pubin -inkey ../probe/pub.pem -in /tmp/k -out dumps.key
+            rm -f *.dump
+          fi
+      - run: |
+          cd out && git init -q -b probe-results && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "probe ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" probe-results
