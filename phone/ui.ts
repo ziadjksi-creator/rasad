@@ -64,14 +64,8 @@ function addMenuFooter(version: string): void {
   box.className = 'phone-footer';
   const draw = (): void => {
     box.innerHTML = `<button type="button">عرض المنتجات: <b>${layout() === 'cards' ? 'بطاقات' : 'جدول'}</b></button>
-      <button type="button">البحث في النهدي والمطابقات</button>
       <div>إصدار التطبيق <span dir="ltr">${version}</span></div>`;
-    const [view, nahdi] = box.querySelectorAll('button');
-    nahdi.onclick = () => {
-      [...document.querySelectorAll<HTMLElement>('button[aria-label="إغلاق القائمة"]')].find(onScreen)?.click();
-      window.dispatchEvent(new Event('phone:nahdi'));
-    };
-    view.onclick = () => {
+    box.querySelector('button')!.onclick = () => {
       try { localStorage.setItem(LAYOUT_KEY, layout() === 'cards' ? 'table' : 'cards'); } catch { /* private mode */ }
       applyLayout();
       draw();

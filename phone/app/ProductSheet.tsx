@@ -20,7 +20,7 @@ export function summaryText(v: ProductView): string {
 interface LiveStatus { busy: boolean; stores?: Record<string, StorePriceResult | null> }
 
 /** `scanned`: opened by the camera, a lookup is on its way and prices appear as each store answers. */
-export function ProductSheet({ id, scanned: fromScan = false, onClose, onNahdi }: { id: string; scanned?: boolean; onClose: () => void; onNahdi: (id: string) => void }) {
+export function ProductSheet({ id, scanned: fromScan = false, onClose }: { id: string; scanned?: boolean; onClose: () => void }) {
   useLayer(onClose);
   const [scanned] = useState(fromScan);
   const [view, setView] = useState<ProductView | null>(null);
@@ -30,15 +30,6 @@ export function ProductSheet({ id, scanned: fromScan = false, onClose, onNahdi }
   const answered = useRef(0);
   const load = useCallback(() => api<ProductView>(`/api/phone/product?id=${encodeURIComponent(id)}`).then((v) => (setView(v), v)), [id]);
   useEffect(() => void load().then((v) => setTarget(v.watch?.target ? String(v.watch.target) : '')), [load]);
-
-  const [smart, setSmart] = useState(false);
-  useEffect(() => void api<{ enabled: boolean }>('/api/phone/nahdi').then((s) => setSmart(s.enabled)).catch(() => undefined), []);
-  // A choice made for Nahdi changes the price shown here
-  useEffect(() => {
-    const again = (): void => void load().catch(() => undefined);
-    addEventListener('phone:changed', again);
-    return () => removeEventListener('phone:changed', again);
-  }, [load]);
 
   // Follow the lookup: poll fast while it runs, then show the stored result
   const following = scanned || busy;
@@ -129,16 +120,6 @@ export function ProductSheet({ id, scanned: fromScan = false, onClose, onNahdi }
                 );
               })}
             </div>
-
-            {smart && !live.busy && view?.product && (() => {
-              const n = view.record?.stores?.nahdi;
-              const unsure = n?.found && n.matchMethod === 'name_fuzzy';
-              return (
-                <button type="button" className="ph-link" data-warn={unsure || undefined} onClick={() => onNahdi(id)}>
-                  {unsure ? 'سعر النهدي تقريبي: تأكد من المنتج' : n?.found ? 'منتج النهدي غير صحيح؟ غيّره' : 'ابحث عن المنتج في النهدي'}
-                </button>
-              );
-            })()}
 
             <label className="ph-field">
               <span>السعر المستهدف (ر.س)</span>

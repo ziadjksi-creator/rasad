@@ -3,7 +3,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { activeTab, api, buzz, closeDrawer, lookup, drawerOpen, drawerProductId, navButtons, pasteCodes, pickExcel } from './bridge';
 import { BarChart3, BellRing, Boxes, ChevronUp, ClipboardPaste, FileSpreadsheet, Home, LineChart, Menu, ScanBarcode, Star } from './icons';
-import { NahdiPicker, NahdiScreen } from './Nahdi';
 import { ProductSheet } from './ProductSheet';
 import { Scanner, warmDecoder } from './Scanner';
 import { WatchScreen } from './WatchScreen';
@@ -18,8 +17,6 @@ function PhoneApp() {
   const [watchOpen, setWatchOpen] = useState(false);
   const [sheet, setSheet] = useState<string | null>(null);
   const [scanned, setScanned] = useState<string | null>(null);
-  const [nahdiOpen, setNahdiOpen] = useState(false);
-  const [picker, setPicker] = useState<string | null>(null);
   const [sum, setSum] = useState<Summary>({ watch: [], latestEvent: null });
   const [fresh, setFresh] = useState(false);
 
@@ -58,15 +55,6 @@ function PhoneApp() {
     return () => { clearInterval(t); removeEventListener('phone:changed', refresh); };
   }, [refresh]);
 
-  useEffect(() => {
-    const open = (): void => {
-      setWatchOpen(false);
-      setNahdiOpen(true);
-    };
-    addEventListener('phone:nahdi', open);
-    return () => removeEventListener('phone:nahdi', open);
-  }, []);
-
   // Decoder and store indexes load quietly after start, so the first scan is as fast as the tenth
   useEffect(() => {
     const t = setTimeout(() => {
@@ -101,7 +89,6 @@ function PhoneApp() {
   const go = (i: number): void => {
     buzz(8);
     setWatchOpen(false);
-    setNahdiOpen(false);
     if (drawerOpen()) closeDrawer();
     if (activeTab() === i) scrollTo({ top: 0, behavior: 'smooth' });
     else {
@@ -113,20 +100,17 @@ function PhoneApp() {
     buzz(8);
     if (sum.latestEvent) { try { localStorage.setItem(SEEN, sum.latestEvent); } catch { /* private mode */ } }
     setFresh(false);
-    setNahdiOpen(false);
     setWatchOpen(true);
   };
   const menu = (): void => {
     buzz(8);
     setWatchOpen(false);
-    setNahdiOpen(false);
     document.querySelector<HTMLElement>('header button[aria-label="فتح القائمة"]')?.click();
   };
 
   return (
     <>
       {watchOpen && <WatchScreen onClose={() => setWatchOpen(false)} onOpen={setSheet} />}
-      {nahdiOpen && <NahdiScreen onClose={() => setNahdiOpen(false)} onPick={setPicker} />}
       {ui.empty && ui.tab === 0 && !watchOpen && !ui.drawer && (
         <div className="ph-start">
           <h2>ابدأ بإضافة أصنافك</h2>
@@ -154,8 +138,7 @@ function PhoneApp() {
           <button type="button" data-on={(ui.tab > 1 && !watchOpen) || undefined} onClick={menu}>{ui.tab > 1 ? <Boxes size={22} /> : <Menu size={22} />}المزيد</button>
         </nav>
       )}
-      {sheet && <ProductSheet key={sheet} id={sheet} scanned={sheet === scanned} onClose={() => setSheet(null)} onNahdi={setPicker} />}
-      {picker && <NahdiPicker key={picker} id={picker} onClose={() => setPicker(null)} />}
+      {sheet && <ProductSheet key={sheet} id={sheet} scanned={sheet === scanned} onClose={() => setSheet(null)} />}
       {scan && <Scanner onClose={() => setScan(false)} onCode={onCode} />}
     </>
   );
