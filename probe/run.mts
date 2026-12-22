@@ -1,24 +1,12 @@
-import { Shop, each } from './catalog/http';
-import { algoliaInit, type Index } from './catalog/algolia';
-import { NAHDI, WHITES, UNITED, LEMON, BOOTS, CARE, ucpInit, AGENT } from './catalog/stores';
-const NICE: Index = { app: 'E49BSRDT7I', key: 'cd880ab2b70d0c7d0dc6c334a106ccde', index: 'prod_products_data_web_replica' };
-const O = { Origin: 'https://localhost' };
-const post = async (u: string, init: any) => { const t = Date.now(); const r = await fetch(u, { ...init, headers: { ...init.headers, ...O }, signal: AbortSignal.timeout(40000) }); const x = await r.text(); return { s: r.status, x, ms: Date.now() - t, cors: r.headers.get('access-control-allow-origin') }; };
-const P: Record<string, string[]> = { nahdi: ['price.SAR.default', 'hidden_item'], united: ['price.SAR.default', 'in_stock'], lemon: ['price_SAR', 'special_SAR'], boots: ['final_price', 'original_price', 'in_stock'], whites: ['price', 'sale_price'], niceone: ['price', 'actualPrice', 'tax_class_id'] };
-for (const [k, a] of Object.entries({ nahdi: NAHDI, united: UNITED, lemon: LEMON, boots: BOOTS, whites: WHITES, niceone: NICE })) {
-  const base = `https://${a.app.toLowerCase()}-dsn.algolia.net/1/indexes`;
-  try {
-    const q = await post(`${base}/${a.index}/query`, algoliaInit(a, { query: '', hitsPerPage: 1000, attributesToRetrieve: ['sku', 'product_id', 'id'], attributesToHighlight: [] }));
-    const hits = JSON.parse(q.x).hits as any[]; console.log(`\n${k}: query ${q.s} cors=${q.cors} ${q.ms}ms hits ${hits?.length}`, JSON.stringify(hits?.slice(0, 2)), q.s !== 200 ? q.x.slice(0, 200) : '');
-    const ids = hits.map((h) => h.objectID);
-    const g = await post(`${base}/*/objects`, algoliaInit(a, { requests: ids.map((objectID) => ({ indexName: a.index, objectID, attributesToRetrieve: P[k] })) }));
-    let n = 0; let first: any; try { const r = JSON.parse(g.x).results; n = r.filter(Boolean).length; first = r.slice(0, 2); } catch {}
-    console.log(`   objects ${g.s} cors=${g.cors} ${g.ms}ms ${g.x.length} bytes, ${n} of ${ids.length}`, JSON.stringify(first ?? g.x.slice(0, 200)));
-  } catch (e) { console.log(k, 'failed', String(e)); }
+import { CARE, ucpInit } from './catalog/stores';
+const post = async (u: string, init: any) => { const t = Date.now(); const r = await fetch(u, { ...init, signal: AbortSignal.timeout(60000) }); const x = await r.text(); return { s: r.status, x, ms: Date.now() - t, h: r.headers }; };
+const base = 'https://care-outlet.com/api/v1/ucp';
+const ids: string[] = []; const skus: string[] = []; const pids: string[] = [];
+for (let c = 1; c <= 3; c++) { const s = await post(CARE, ucpInit({ filters: { price: { min: 1500, max: 1999 } }, pagination: { limit: 100, cursor: String(c) } })); console.log('search', c, s.s, s.ms, s.x.length); const d = JSON.parse(s.x); if (c === 1) console.log(JSON.stringify(d.products[0]).slice(0, 1500), JSON.stringify(d.pagination)); for (const p of d.products) { pids.push(p.id); for (const v of p.variants) { ids.push(v.id); skus.push(v.sku); } } }
+console.log(ids.length, 'variants', pids.length, 'products', ids.slice(0, 3), pids.slice(0, 3));
+for (const [name, body] of [['3 product ids', { ids: pids.slice(0, 3) }], ['3 variant ids', { ids: ids.slice(0, 3) }], ['3 skus', { ids: skus.slice(0, 3) }], ['50 ids', { ids: ids.slice(0, 50) }], ['100 ids', { ids: ids.slice(0, 100) }], ['250 ids', { ids: ids.slice(0, 250) }]] as [string, any][]) {
+  const r = await post(`${base}/catalog/lookup`, ucpInit(body)); let n = -1; try { n = JSON.parse(r.x).products.length; } catch {} console.log('lookup', name, r.s, r.ms + 'ms', r.x.length, 'products', n, n < 1 ? r.x.slice(0, 400) : '');
 }
-const wk = await fetch('https://care-outlet.com/.well-known/ucp', { headers: O }).then(async (r) => ({ s: r.status, x: await r.text(), c: r.headers.get('access-control-allow-origin') })); console.log('\ncare well-known', wk.s, wk.c, wk.x.slice(0, 2500));
-const s = await post(CARE, ucpInit({ pagination: { limit: 5 } })); console.log('care search', s.s, s.cors, s.ms, s.x.slice(0, 900));
-let ids: string[] = []; try { const d = JSON.parse(s.x); ids = d.products.flatMap((p: any) => p.variants.map((v: any) => v.id)); const pid = d.products.map((p: any) => p.id);
-  for (const [u, b] of [['https://care-outlet.com/api/v1/ucp/catalog/lookup', { ids: pid }], ['https://care-outlet.com/api/v1/ucp/catalog/lookup', { ids }], ['https://care-outlet.com/api/v1/ucp/catalog/product', { id: pid[0] }], [CARE, { query: d.products[0].variants[0].sku, pagination: { limit: 3 } }]] as [string, any][]) { const r = await post(u, ucpInit(b)); console.log('care', u.split('/').pop(), JSON.stringify(b).slice(0, 120), r.s, r.ms + 'ms', r.x.slice(0, 500)); }
-} catch (e) { console.log(String(e)); }
-const dar = await fetch('https://api.lableb.com/v2/projects/salla_1945128061/indices/index/search/default?apikey=jaLzW7576005--A-8-Us-kWgIHki2sYR7YC1S&q=*&limit=3&filter=lang:ar&sort=updated_at%20desc', { headers: O }).then(async (r) => ({ s: r.status, c: r.headers.get('access-control-allow-origin'), x: await r.text() })); console.log('\ndar', dar.s, dar.c, dar.x.slice(0, 200));
+for (const q of [skus[0], skus[5]]) { const r = await post(CARE, ucpInit({ query: q, pagination: { limit: 3 } })); let o: any; try { o = JSON.parse(r.x).products.map((p: any) => [p.title.slice(0, 40), p.variants.map((v: any) => v.sku)]); } catch {} console.log('query', q, r.s, r.ms + 'ms', JSON.stringify(o ?? r.x.slice(0, 200))); }
+// How it answers several at once
+const t = Date.now(); const all = await Promise.all([0, 1, 2, 3, 4, 5].map((i) => post(`${base}/catalog/lookup`, ucpInit({ ids: ids.slice(i * 50, i * 50 + 50) })))); console.log('6 lookups of 50 together', Date.now() - t, 'ms', all.map((r) => r.s).join(' '), [...all[0].h.entries()].filter(([k]) => /limit|retry|cache/i.test(k)).map((x) => x.join('=')).join('; '));
