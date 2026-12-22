@@ -21,3 +21,9 @@ test('another variant of the same brand, type and size is rejected', () => {
 test('the same product written differently is accepted', () => {
   for (const [a, b] of ACCEPT) assert.ok(strictCap(a, b) >= 74, `${a} / ${b}: ${strictCap(a, b)}`);
 });
+
+test('real United Pharmacy titles: a 2-in-1 or another line never passes for the plain product', () => {
+  for (const [a, b] of [['بانتين - شامبو ضد تساقط الشعر 600 مل', 'بانتين شامبو 2*1 جديد ضد تساقط الشعر 600مل'], ['شامبو ناعم وإنسيابي من صانسيلك - 190 مل', 'صانسيلك شامبو نعومة الحرير 190 مل']])
+    assert.ok(strictCap(a, b) < 62, b);
+  assert.ok(strictCap('شامبو للشعر هيربل بزيت الارغان المغربي 400مل', 'هيربال ايسنز شامبو زيت الارغان المغربي 400 مل') >= 76);
+});

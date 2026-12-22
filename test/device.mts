@@ -1,4 +1,4 @@
-/** Installs the APK on the running emulator and checks the engine, live stores and self-update. */
+/** (run 28) Installs the APK on the running emulator and checks the engine, live stores and self-update. */
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 const sh = (c: string) => execSync(c, { encoding: 'utf8', maxBuffer: 1e8 });

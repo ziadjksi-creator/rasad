@@ -97,7 +97,10 @@ export async function scrapeUnited(product: ProductItem, titles: Promise<string[
     const hits = new Map<string, UnitedHit>();
     for (const x of (data.results || []).flatMap((q) => q.hits || [])) if (x.name && x.url && money(x.price?.SAR?.default)) hits.set(x.url, x);
     const targets = names.map((n) => analyzeProduct(n));
-    const best = [...hits.values()].map((x) => ({ x, s: Math.max(...targets.flatMap((t) => spellings(x).map((n) => scoreCandidate(t, n).score))) })).sort((a, b) => b.s - a.s)[0];
+    // A slightly different size (340 / 350) may be a new bottle or another item: shown, never as certain
+    const size = targets.find((t) => t.sizeMl)?.sizeMl;
+    const cap = (x: UnitedHit): number => { const c = analyzeProduct(x.name!).sizeMl; return size && c !== size ? 74 : 100; };
+    const best = [...hits.values()].map((x) => ({ x, s: Math.min(cap(x), Math.max(...targets.flatMap((t) => spellings(x).map((n) => scoreCandidate(t, n).score)))) })).sort((a, b) => b.s - a.s)[0];
     if (!best || best.s < 62) return empty('united', UNITED.engine);
     const { x, s } = best;
     return result('united', UNITED.engine, {

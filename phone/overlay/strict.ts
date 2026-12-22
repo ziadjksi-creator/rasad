@@ -97,7 +97,7 @@ const SYNONYMS: Array<[RegExp, string]> = [
   [/جرجير|arugula/gi, ' arugula '],
   [/روزمار\p{L}*|اكليل\s*الجبل|rosemary/giu, ' rosemary '],
   [/(?:^|\s)(?:ال|ب|بال)?(?:ورد|ورده)(?=\s|$)|(?:^|\s)rose(?=\s|$)/gi, ' rose '],
-  [/حرير\p{L}*|silk/giu, ' silk '],
+  [/حرير\p{L}*|(?<![a-z])silk/giu, ' silk '],
   [/بوتانكس|بوتانيكس|بوتنكس|botanix|botanique/gi, ' botanix '],
 ];
 
@@ -225,7 +225,7 @@ function stem(token: string): string {
 }
 
 const isKids = (s: string): boolean => /اطفال|kids|children/i.test(s);
-const isTwoInOne = (s: string): boolean => /شامبو.{0,4}(?:و|\+)\s*بلسم|2\s*(?:في|فى|[*x×])\s*1/i.test(s);
+const isTwoInOne = (s: string): boolean => /شامبو.{0,4}(?:و|\+)\s*بلسم|[23]\s*(?:في|فى|[*x×])\s*1|(?<!\d)[23] 1(?!\d)/i.test(s);
 
 /**
  * Same brand + type + size is not the same product. Returns the highest score the evidence allows,
@@ -233,14 +233,15 @@ const isTwoInOne = (s: string): boolean => /شامبو.{0,4}(?:و|\+)\s*بلسم
  */
 function variantCap(target: NormalizedProductInfo, cand: NormalizedProductInfo): number {
   if (isKids(target.normalized) !== isKids(cand.normalized)) return REJECTED;
-  const twoInOneDiffers = isTwoInOne(target.normalized) !== isTwoInOne(cand.normalized);
+  // A 2-in-1 is another product, with another price
+  if (isTwoInOne(target.normalized) !== isTwoInOne(cand.normalized)) return REJECTED;
 
   const targetVariants = target.tokens.filter((t) => VARIANT_TOKENS.has(t));
   const candVariants = cand.tokens.filter((t) => VARIANT_TOKENS.has(t));
   if (targetVariants.length > 0) {
     const shared = targetVariants.filter((t) => candVariants.includes(t)).length;
     const candHasExtra = candVariants.some((t) => !targetVariants.includes(t));
-    if (shared === targetVariants.length) return candHasExtra || twoInOneDiffers ? APPROXIMATE : 99;
+    if (shared === targetVariants.length) return candHasExtra ? APPROXIMATE : 99;
     return !candHasExtra && shared / targetVariants.length >= 0.6 ? APPROXIMATE : REJECTED;
   }
   if (candVariants.length > 0) return REJECTED;
@@ -253,7 +254,7 @@ function variantCap(target: NormalizedProductInfo, cand: NormalizedProductInfo):
   if (targetBenefits.length > 0 && !targetBenefits.some(shares)) return REJECTED;
   const ratio = features.filter(shares).length / features.length;
   if (ratio < 0.5) return REJECTED;
-  return ratio < 0.75 || twoInOneDiffers ? APPROXIMATE : 99;
+  return ratio < 0.75 ? APPROXIMATE : 99;
 }
 
 /** Highest score (0..99) the evidence allows for this candidate title. */
