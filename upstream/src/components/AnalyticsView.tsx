@@ -81,8 +81,8 @@ export function AnalyticsView({
         brandMap.set(p.brand, {
           brand: p.brand,
           count: 0,
-          sums: { daralamirat: 0, niceone: 0, nahdi: 0, careoutlet: 0, dawaa: 0, whites: 0 },
-          counts: { daralamirat: 0, niceone: 0, nahdi: 0, careoutlet: 0, dawaa: 0, whites: 0 },
+          sums: { daralamirat: 0, niceone: 0, nahdi: 0, careoutlet: 0, dawaa: 0, whites: 0, united: 0 },
+          counts: { daralamirat: 0, niceone: 0, nahdi: 0, careoutlet: 0, dawaa: 0, whites: 0, united: 0 },
         });
       }
       const entry = brandMap.get(p.brand)!;
@@ -106,6 +106,7 @@ export function AnalyticsView({
         avgCare: b.counts.careoutlet ? b.sums.careoutlet / b.counts.careoutlet : null,
         avgDawaa: b.counts.dawaa ? b.sums.dawaa / b.counts.dawaa : null,
         avgWhites: b.counts.whites ? b.sums.whites / b.counts.whites : null,
+        avgUnited: b.counts.united ? b.sums.united / b.counts.united : null,
       }))
       .sort((a, b) => b.count - a.count);
 
@@ -271,7 +272,8 @@ export function AnalyticsView({
                   <th className="py-3 px-4">النهدي</th>
                   <th className="py-3 px-4">أوت لت العناية</th>
                   <th className="py-3 px-4">الدواء</th>
-                  <th className="py-3 px-6">وايتس</th>
+                  <th className="py-3 px-4">وايتس</th>
+                  <th className="py-3 px-6">المتحدة</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
@@ -284,7 +286,8 @@ export function AnalyticsView({
                     <td className="py-3.5 px-4 font-mono tabular-nums">{formatSar(b.avgNahdi)}</td>
                     <td className="py-3.5 px-4 font-mono tabular-nums">{formatSar(b.avgCare)}</td>
                     <td className="py-3.5 px-4 font-mono tabular-nums">{formatSar(b.avgDawaa)}</td>
-                    <td className="py-3.5 px-6 font-mono tabular-nums">{formatSar(b.avgWhites)}</td>
+                    <td className="py-3.5 px-4 font-mono tabular-nums">{formatSar(b.avgWhites)}</td>
+                    <td className="py-3.5 px-6 font-mono tabular-nums">{formatSar(b.avgUnited)}</td>
                   </tr>
                 ))}
               </tbody>

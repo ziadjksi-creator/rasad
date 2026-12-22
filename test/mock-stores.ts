@@ -51,6 +51,12 @@ export function mockStore(rawUrl: string, body?: string): MockReply | null {
       ? [{ name: 'لوريال الفيف جليكوليك جلوس شامبو 400 مل', sku: '102', price: { SAR: { default: 18.95 } }, in_stock: 1 }] : [];
     return { status: 200, type: 'application/json', body: JSON.stringify({ hits }) };
   }
+  if (u.hostname.toLowerCase() === 'y1goq9dtv8-dsn.algolia.net') {
+    const hit = (name: string, sku: string, price: number, old?: number) => ({ name, url: `https://unitedpharmacy.sa/ar/${sku}.html`, in_stock: 1, price: { SAR: { default: price, bv_default_original: old } } });
+    const all = [hit('لوريال إلفيف شامبو أرجينين ضد تساقط الشعر 400 مل', '1', 21.16), hit('لوريال إلفيف شامبو جليكوليك جلوس 400 مل', '2', 21.16, 26.45), hit('لوريال إلفيف شامبو جليكوليك جلوس 600 مل', '3', 34.5)];
+    const asked = JSON.parse(body || '{}').requests as { params: string }[];
+    return { status: 200, type: 'application/json', body: JSON.stringify({ results: asked.map((r) => ({ hits: /جليكو/.test(decodeURIComponent(r.params)) ? all : [] })) }) };
+  }
   if (u.hostname === 'www.whites.sa') {
     const code = u.searchParams.get('search_text');
     const products = code === '3610340673801'

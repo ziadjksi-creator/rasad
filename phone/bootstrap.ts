@@ -10,6 +10,7 @@ import '@fontsource/jetbrains-mono/latin-500.css';
 import '@fontsource/jetbrains-mono/latin-600.css';
 import './phone.css';
 import './app/app.css';
+import './look.css';
 import { mountPhoneApp } from './app/App';
 import type { ApiReply, FromWorker, NetRequest, NetResponse, ToWorker } from './protocol';
 import { adaptUi, goBack } from './ui';
@@ -118,7 +119,7 @@ send({ t: 'init', onWifi: onWifi() });
 
 if (native) {
   void StatusBar.setStyle({ style: Style.Dark }).catch(() => undefined);
-  void StatusBar.setBackgroundColor({ color: '#452F7D' }).catch(() => undefined);
+  void StatusBar.setBackgroundColor({ color: '#1B1C3E' }).catch(() => undefined);
   void NativeApp.addListener('backButton', () => {
     if (!goBack()) void NativeApp.minimizeApp();
   });

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ProductItem, ProductPriceRecord, StorePriceResult } from '../../upstream/src/types';
 import type { HistoryPoint, WatchEntry } from '../history';
 import { toast } from '../toast';
-import { api, buzz, sar, shareText, STORES, storeName, useLayer } from './bridge';
+import { api, buzz, sar, shareText, storeLetter, STORES, storeName, useLayer } from './bridge';
 import { PriceHistory } from './Chart';
 import type { CompareRow } from '../own';
 import { pctText } from './OwnScreen';
@@ -21,6 +21,44 @@ export function summaryText(v: ProductView): string {
 
 const toNumber = (t: string): number => Number(t.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace('٫', '.').replace(',', '.'));
 const day = (iso: string): string => new Date(iso).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long' });
+
+/** Numbers run to their new value instead of jumping. */
+function useCount(value: number | null): number | null {
+  const [n, setN] = useState(value);
+  const from = useRef(value ?? 0);
+  useEffect(() => {
+    if (value === null) return setN(null);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return setN(value);
+    const a = from.current;
+    const t0 = performance.now();
+    let id = 0;
+    const step = (t: number): void => {
+      const k = Math.min(1, (t - t0) / 420);
+      from.current = k < 1 ? a + (value - a) * (1 - (1 - k) ** 3) : value;
+      setN(from.current);
+      if (k < 1) id = requestAnimationFrame(step);
+    };
+    id = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(id);
+  }, [value]);
+  return n;
+}
+const Avatar = ({ store }: { store: string }) => <i className="lk-av" aria-hidden="true" style={{ background: STORES[store].color }}>{storeLetter(store)}</i>;
+
+/** Cheapest on the right, dearest on the left, and where the user's own price stands between them. */
+function Gauge({ prices, own }: { prices: [string, number][]; own: number | null }) {
+  const values = prices.map(([, p]) => p);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  if (prices.length < 2 || max - min < 0.01) return null;
+  const at = (p: number): string => `${Math.min(100, Math.max(0, ((p - min) / (max - min)) * 100))}%`;
+  return (
+    <div className="lk-gauge" role="img" aria-label={`الأسعار من ${sar(min)} إلى ${sar(max)}`}>
+      <div>{prices.map(([k, p]) => <i key={k} style={{ right: at(p), background: STORES[k].color }} />)}{own !== null && <em style={{ right: at(own) }}>سعري</em>}</div>
+      <p><span>الأرخص <b>{sar(min)}</b></span><span>الفرق <b>{sar(max - min)}</b></span><span>الأغلى <b>{sar(max)}</b></span></p>
+    </div>
+  );
+}
 
 interface LiveStatus { busy: boolean; stores?: Record<string, StorePriceResult | null> }
 
@@ -143,6 +181,8 @@ export function ProductSheet({ id, scanned: fromScan = false, onClose }: { id: s
   const found = Object.keys(STORES).filter((k) => row(k)?.found && row(k)?.price);
   const low = found.length ? Math.min(...found.map((k) => row(k)!.price!)) : null;
   const best = found.find((k) => row(k)!.price === low);
+  const high = found.length ? Math.max(...found.map((k) => row(k)!.price!)) : null;
+  const shown = useCount(low);
   const placeholder = !view?.product || /^منتج باركود/.test(view.product.name);
   const title = (placeholder && found.length ? row(found[0])!.title : null) || view?.product?.name || view?.watch?.name;
   const watched = Boolean(view?.watch);
@@ -155,6 +195,16 @@ export function ProductSheet({ id, scanned: fromScan = false, onClose }: { id: s
           <h2>{title || <span dir="ltr">{id}</span>}</h2>
           <button type="button" aria-label="إخفاء" onClick={onClose}><X size={20} /></button>
         </header>
+        <div className="ph-hero">
+          {best && shown !== null ? (
+            <>
+              <Avatar store={best} />
+              <b>{sar(shown)}<i>ر.س</i></b>
+              <small>الأرخص: {storeName(best)}{found.length > 1 && high! - low! >= 0.01 ? `، أوفر ${sar(high! - low!)}` : ''}</small>
+              {row(best)?.url && <a href={row(best)!.url!} target="_blank" rel="noreferrer">افتح</a>}
+            </>
+          ) : <p>{live.busy ? 'جارٍ البحث في المتاجر...' : view ? 'لا يوجد سعر حتى الآن' : ''}</p>}
+        </div>
         {(view || scanned) && (
           <div className="ph-sheet-body">
             {own?.sale != null && (
@@ -167,6 +217,7 @@ export function ProductSheet({ id, scanned: fromScan = false, onClose }: { id: s
                 {!live.busy && own.underCost && <strong data-warn="">سعر السوق أقل من تكلفتي</strong>}
               </div>
             )}
+            <Gauge prices={found.map((k) => [k, row(k)!.price!])} own={own?.sale ?? null} />
             <div className="ph-stores">
               {Object.keys(STORES).map((k) => {
                 const s = row(k);
@@ -175,7 +226,8 @@ export function ProductSheet({ id, scanned: fromScan = false, onClose }: { id: s
                 const openHand = (): void => { setHand(ok && s ? String(s.price) : ''); setAsking(asking === k ? null : k); };
                 return (
                   <div key={k} data-best={best === k || undefined}>
-                    <span>{storeName(k)}</span>
+                    <Avatar store={k} />
+                    <span>{storeName(k)}{ok && (s!.engine === 'manual' ? <small>كتبته {day(s!.scrapedAt)}</small> : s!.matchMethod === 'name_fuzzy' ? <small data-warn="">تقريبي، راجعه</small> : s!.inStock === false ? <small data-warn="">نفدت الكمية</small> : s!.discountPct ? <small>خصم {s!.discountPct}%</small> : null)}</span>
                     {ok ? <b className="ph-pop" key={s!.scrapedAt} data-old={waiting(k) || undefined}>{sar(s!.price!)}</b> : waiting(k) ? <Loader2 size={17} className="ph-spin" /> : byHand ? (view?.product && !live.busy ? <button type="button" className="ph-typeit" onClick={openHand}>اكتب السعر</button> : <i />) : <small>{s?.matchMethod === 'error' ? 'تعذر الجلب' : 'غير متوفر'}</small>}
                     {fixing === k ? <Loader2 size={16} className="ph-spin" />
                       : byHand ? (ok && !live.busy && view?.product ? <button type="button" aria-label="تعديل سعر الدواء" aria-expanded={asking === k} onClick={openHand}><Pencil size={16} /></button> : <i />)

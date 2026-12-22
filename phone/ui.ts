@@ -94,6 +94,13 @@ function tagScreen(): void {
   root.toggleAttribute('data-manual', Boolean(document.querySelector('main textarea')));
 }
 
+/** The row of numbers on top of the first screen. */
+function tagKpis(): void {
+  const label = [...document.querySelectorAll('main span, main div')].find((e) => e.childElementCount === 0 && /^(اكتمال الفحص التلقائي|المنتجات المفحوصة)/.test(e.textContent?.trim() || ''));
+  const grid = label?.closest('.grid, [class*="grid-cols"]');
+  if (grid && !grid.classList.contains('lk-kpis')) grid.classList.add('lk-kpis');
+}
+
 /** Version and layout switch, at the bottom of the side menu. */
 function addMenuFooter(version: string): void {
   const aside = document.querySelector('aside nav')?.parentElement;
@@ -169,6 +176,7 @@ export function adaptUi(version: string): void {
     ran = performance.now();
     tagTables();
     tagScreen();
+    tagKpis();
     tagOwnPrices();
     addMenuFooter(version);
   };

@@ -167,7 +167,7 @@ export function ProductDetailDrawer({
                   : '—'}
               </div>
               <div className="text-xs text-[#52606D]">
-                {record ? `متوفر في ${record.availableCount} من 6 متاجر` : 'لم يتم الفحص بعد'}
+                {record ? `متوفر في ${record.availableCount} من 7 متاجر` : 'لم يتم الفحص بعد'}
               </div>
             </div>
           </div>

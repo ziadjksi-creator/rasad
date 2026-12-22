@@ -263,7 +263,7 @@ const ProductRow = memo(function ProductRow({
                   فرق {formatSar(rec.spread)} ر.س {spreadPct > 0 ? `(${spreadPct}%)` : ''}
                 </span>
               ) : (
-                <span className="text-[#64748B]">{rec.availableCount} / 6 متاجر</span>
+                <span className="text-[#64748B]">{rec.availableCount} / 7 متاجر</span>
               )}
               {unit100 !== null && (
                 <span className="text-[#64748B] font-mono">{formatSar(unit100)} / 100مل</span>
@@ -361,6 +361,7 @@ export function PriceTableView({
       careoutlet: 0,
       dawaa: 0,
       whites: 0,
+      united: 0,
     };
     let spreadSum = 0;
     let spreadCount = 0;
@@ -371,7 +372,7 @@ export function PriceTableView({
       const r = prices[p.id];
       if (!r) continue;
       scraped += 1;
-      if (r.availableCount === 6) complete4 += 1;
+      if (r.availableCount === 7) complete4 += 1;
       if (r.lowestStore) winCounts[r.lowestStore] += 1;
       if (r.spread !== null && r.availableCount >= 2) {
         spreadSum += r.spread;
@@ -549,7 +550,7 @@ export function PriceTableView({
             {kpis.scraped > 0 ? `${formatSar(kpis.avgSpread)} ر.س` : '—'}
           </div>
           <div className="text-xs text-[#52606D] mt-1 tabular-nums">
-            {kpis.complete4} منتج متوفر في 6/6 متاجر
+            {kpis.complete4} منتج متوفر في 7/7 متاجر
           </div>
         </div>
 
@@ -735,7 +736,7 @@ export function PriceTableView({
                 [
                   ['all', `الكل (${catalog.length})`],
                   ['scraped', `مفحوصة (${kpis.scraped})`],
-                  ['complete', `مكتمل 6/6 (${kpis.complete4})`],
+                  ['complete', `مكتمل 7/7 (${kpis.complete4})`],
                   ['gaps', `فروق كبيرة (${kpis.gapsCount})`],
                   ['review', `للمراجعة (${kpis.reviewCount})`],
                   ['unscraped', `متبقي (${kpis.remaining})`],
@@ -827,7 +828,7 @@ export function PriceTableView({
 
         {/* High-density RTL Data Grid with sticky header */}
         <div className="overflow-x-auto max-h-[68vh] overflow-y-auto">
-          <table className="w-full text-sm text-right border-collapse min-w-[1300px]">
+          <table className="w-full text-sm text-right border-collapse min-w-[1430px]">
             <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#52606D] sticky top-0 z-10 shadow-[0_1px_0_0_#E2E8F0]">
               <tr>
                 <th className="py-3 px-4 w-10 bg-[#F8FAFC]">
@@ -855,7 +856,7 @@ export function PriceTableView({
             <tbody className="divide-y divide-[#E2E8F0]">
               {pageItems.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="py-14 px-6 text-center text-sm text-[#52606D]">
+                  <td colSpan={11} className="py-14 px-6 text-center text-sm text-[#52606D]">
                     لا توجد منتجات مطابقة للفلاتر الحالية. جرّب مسح البحث أو تغيير الفلتر.
                   </td>
                 </tr>

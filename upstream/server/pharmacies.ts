@@ -67,6 +67,43 @@ export async function scrapeWhites(product: ProductItem): Promise<StorePriceResu
   }
 }
 
+// --- United Pharmacy (Magento + Algolia) --------------------------------------------
+/** The shop's public search-only key, as its web page sends it to every visitor. It holds no barcodes. */
+const UNITED = { app: 'Y1GOQ9DTV8', key: 'NGFkYzM5MDgzYjA0YmI2YzdlYjk4YjIwNDFjZjQzZTg2ZDQ4M2Q0ZGM5ZTVjYTgxYTNjZWRlMjllZDg0YTg3Y3RhZ0ZpbHRlcnM9', index: 'unitedpharmacy_livear_products', engine: 'United Multi-Name Search' };
+interface UnitedHit { name?: string; url?: string; in_stock?: number; image_url?: string; price?: { SAR?: { default?: number; bv_default_original?: number } } }
+
+/** `titles`: what other shops call this very barcode. Every name votes; the best supported product wins. */
+export async function scrapeUnited(product: ProductItem, titles: Promise<string[]> = Promise.resolve([])): Promise<StorePriceResult> {
+  try {
+    const own = !product.name || product.name === product.id || /^منتج\s*باركود/.test(product.name) ? [] : [product.name];
+    const names = [...new Set([...own, ...(await titles)].map(tidy))].filter((n) => n.length > 5).slice(0, 4);
+    if (!names.length) return empty('united', UNITED.engine);
+    const r = await fetch(`https://${UNITED.app}-dsn.algolia.net/1/indexes/*/queries`, {
+      method: 'POST', headers: { 'X-Algolia-Application-Id': UNITED.app, 'X-Algolia-API-Key': UNITED.key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requests: names.map((n) => ({
+        indexName: UNITED.index,
+        params: `query=${encodeURIComponent(n)}&hitsPerPage=10&removeWordsIfNoResults=allOptional&attributesToHighlight=%5B%5D&attributesToRetrieve=${encodeURIComponent('["name","url","in_stock","image_url","price"]')}`,
+      })) }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const data = JSON.parse(await r.text()) as { results?: { hits?: UnitedHit[] }[] };
+    const hits = new Map<string, UnitedHit>();
+    for (const x of (data.results || []).flatMap((q) => q.hits || [])) if (x.name && x.url && money(x.price?.SAR?.default)) hits.set(x.url, x);
+    const targets = names.map((n) => analyzeProduct(n));
+    const best = [...hits.values()].map((x) => ({ x, s: Math.max(...targets.map((t) => scoreCandidate(t, x.name!).score)) })).sort((a, b) => b.s - a.s)[0];
+    if (!best || best.s < 62) return empty('united', UNITED.engine);
+    const { x, s } = best;
+    return result('united', UNITED.engine, {
+      price: money(x.price!.SAR!.default)!, originalPrice: money(x.price!.SAR!.bv_default_original), title: x.name!.replace(/\s+/g, ' ').trim(),
+      url: x.url!.startsWith('https://unitedpharmacy.sa/') ? x.url! : null, imageUrl: x.image_url?.startsWith('https://') ? x.image_url : null,
+      inStock: x.in_stock === undefined ? null : x.in_stock === 1, matchMethod: s >= 76 ? 'name_exact' : 'name_fuzzy', confidence: s,
+    });
+  } catch (e) {
+    return failed('united', UNITED.engine, e);
+  }
+}
+
 // --- Al-Dawaa -----------------------------------------------------------------------
 /**
  * Al-Dawaa's site turns programs away (a "prove you are human" page) and its robots.txt closes the search to

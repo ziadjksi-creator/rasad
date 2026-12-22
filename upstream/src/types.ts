@@ -1,4 +1,4 @@
-export type StoreKey = 'daralamirat' | 'niceone' | 'nahdi' | 'careoutlet' | 'dawaa' | 'whites';
+export type StoreKey = 'daralamirat' | 'niceone' | 'nahdi' | 'careoutlet' | 'dawaa' | 'whites' | 'united';
 
 export type MatchMethod = 'barcode' | 'name_exact' | 'name_fuzzy' | 'not_found' | 'error';
 
@@ -94,7 +94,7 @@ export const STORE_META: Record<StoreKey, StoreMeta> = {
       { name: 'cheeriojs/cheerio', url: 'https://github.com/cheeriojs/cheerio', role: 'تحليل بطاقات المنتجات والأسعار في HTML' },
       { name: 'sindresorhus/p-limit', url: 'https://github.com/sindresorhus/p-limit', role: 'تنظيم التزامن وحماية الطلبات' },
     ],
-    accentHex: '#0F6A5F',
+    accentHex: '#0D9488',
     searchTemplate: 'https://daralamirat.com.sa/ar/search?q={q}',
   },
   niceone: {
@@ -141,12 +141,16 @@ export const STORE_META: Record<StoreKey, StoreMeta> = {
   },
   dawaa: {
     key: 'dawaa', nameAr: 'الدواء', nameEn: 'Al-Dawaa', domain: 'al-dawaa.com', platform: 'Next.js + SAP Commerce',
-    engineLabel: 'السعر يُكتب يدوياً من موقعهم', githubRepos: [], accentHex: '#14305C', searchTemplate: 'https://www.al-dawaa.com/ar/search?q={q}',
+    engineLabel: 'السعر يُكتب يدوياً من موقعهم', githubRepos: [], accentHex: '#0E7490', searchTemplate: 'https://www.al-dawaa.com/ar/search?q={q}',
   },
   whites: {
     key: 'whites', nameAr: 'وايتس', nameEn: 'Whites', domain: 'whites.sa', platform: 'Next.js + Akinon',
     engineLabel: 'بحث بالباركود', githubRepos: [], accentHex: '#DB2777', searchTemplate: 'https://www.whites.sa/ar-sa/list/?search_text={q}',
   },
+  united: {
+    key: 'united', nameAr: 'المتحدة', nameEn: 'United Pharmacy', domain: 'unitedpharmacy.sa', platform: 'Magento + Algolia',
+    engineLabel: 'بحث بأكثر من اسم مؤكد', githubRepos: [], accentHex: '#7C3AED', searchTemplate: 'https://unitedpharmacy.sa/ar/catalogsearch/result/?q={q}',
+  },
 };
 
-export const STORE_KEYS: StoreKey[] = ['daralamirat', 'niceone', 'nahdi', 'careoutlet', 'dawaa', 'whites'];
+export const STORE_KEYS: StoreKey[] = ['daralamirat', 'niceone', 'nahdi', 'careoutlet', 'dawaa', 'whites', 'united'];

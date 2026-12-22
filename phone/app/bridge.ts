@@ -6,14 +6,17 @@ import { toast } from '../toast';
 import { pushLayer } from './layers';
 
 export const STORES: Record<string, { name: string; color: string }> = {
-  daralamirat: { name: 'دار الأميرات', color: '#0F6A5F' },
+  daralamirat: { name: 'دار الأميرات', color: '#0D9488' },
   niceone: { name: 'نايس ون', color: '#1D4ED8' },
   nahdi: { name: 'النهدي', color: '#16A34A' },
   careoutlet: { name: 'أوت لت العناية', color: '#B45309' },
-  dawaa: { name: 'الدواء', color: '#14305C' },
+  dawaa: { name: 'الدواء', color: '#0E7490' },
   whites: { name: 'وايتس', color: '#DB2777' },
+  united: { name: 'المتحدة', color: '#7C3AED' },
 };
 export const storeName = (k: string): string => STORES[k]?.name || k;
+/** A store's tile letter. */
+export const storeLetter = (k: string): string => ({ careoutlet: 'أ', dawaa: 'ص', united: 'م', nahdi: 'ه' } as Record<string, string>)[k] || storeName(k).replace(/^ال/, '')[0];
 export const sar = (n: number): string => n.toFixed(2);
 
 export async function api<T>(path: string, body?: unknown): Promise<T> {

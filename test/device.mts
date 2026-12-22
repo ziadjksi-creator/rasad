@@ -122,16 +122,16 @@ try {
   for (const it of items) say(`${it.name}: ` + Object.values(d.prices[it.id].stores as any).map((x: any) => `${x.store}=${x.found ? `${x.price} ${x.matchMethod}` : x.error || x.matchMethod}`).join(' | '));
   shot('6-list');
   // the two pharmacies on barcodes alone: how many are found, how sure, how long
-  const t: Record<string, number[]> = { dawaa: [], whites: [] };
-  const sure: Record<string, number> = { dawaa: 0, whites: 0 };
+  const t: Record<string, number[]> = { united: [], whites: [] };
+  const sure: Record<string, number> = { united: 0, whites: 0 };
   for (const code of ["6281006408708", "3610340673801", "3610340668944", "8700216685030", "3610340651410", "6281006619432", "6281006605763", "6281006618701", "6281006617698", "6281006619449", "4084500944107", "8006530633192", "6281006617889", "8001090742322", "3474637106461", "3610340636691", "4084500807488", "3610340636646", "4084500635746", "6291069706376", "6291069208252"]) {
     const r = await ev(`(async()=>{const t0=Date.now(),seen={};let done=false;const p=fetch('/api/lookup/one',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({barcode:'${code}'})}).then(r=>r.json()).then(d=>{done=true;return d});
       while(!done){const s=await fetch('/api/phone/live?id=${code}').then(r=>r.json());for(const [k,v] of Object.entries(s.stores||{}))if(v&&!(k in seen))seen[k]=Date.now()-t0;await new Promise(r=>setTimeout(r,60))}
       const d=await p;return {seen,total:Date.now()-t0,s:d.record&&d.record.stores}})()`);
-    const show = (k: string) => { const x = r.s?.[k]; if (x?.found && x.matchMethod === 'barcode') sure[k]++; if (r.seen[k]) t[k].push(r.seen[k]); return x?.found ? `${x.price} ${x.matchMethod} (${x.title})` : x?.matchMethod + (x?.error ? ' ' + x.error : ''); };
-    say(`${code} total=${r.total} | dawaa ${show('dawaa')} | whites ${show('whites')} | care ${r.s?.careoutlet?.title}`);
+    const show = (k: string) => { const x = r.s?.[k]; if (x?.found && /barcode|name_exact/.test(x.matchMethod)) sure[k]++; if (r.seen[k]) t[k].push(r.seen[k]); return x?.found ? `${x.price} ${x.matchMethod} (${x.title})` : x?.matchMethod + (x?.error ? ' ' + x.error : ''); };
+    say(`${code} total=${r.total} | united ${show('united')} | whites ${show('whites')} | care ${r.s?.careoutlet?.title} | dar ${r.s?.daralamirat?.title}`);
   }
-  for (const k of ['dawaa', 'whites']) say(`${k}: barcode matches ${sure[k]}, median ms ${t[k].sort((a, b) => a - b)[t[k].length >> 1]}`);
+  for (const k of ['united', 'whites']) say(`${k}: sure matches ${sure[k]}, median ms ${t[k].sort((a, b) => a - b)[t[k].length >> 1]}`);
   // the kept Nice One list, made two hours old: no download at start, and the price still comes fresh
   say('nice list kept, bytes: ' + await ev(`new Promise((ok,no)=>{const q=indexedDB.open('rasad-own',1);q.onerror=()=>no(q.error);q.onsuccess=()=>{const st=q.result.transaction('kv','readwrite').objectStore('kv');const g=st.get('nice');g.onsuccess=()=>{
     const d=JSON.parse(g.result);d.at-=2*3600e3;for(const h of d.hits)h.price=1;const t=JSON.stringify(d);st.put(t,'nice').onsuccess=()=>ok(t.length)}}})`));

@@ -44,13 +44,14 @@ const phoneShell = (): Plugin => ({
   },
 });
 
-/** V2 wears purple, so it is never mistaken for the original. Done on the finished files: class names and rules change together. */
-const PURPLE: [string, string][] = [['0f6a5f', '5b3fa0'], ['0b554c', '452f7d'], ['e8f3f1', 'efebf9']];
+/** V2 wears navy, indigo and lavender, so it is never mistaken for the original. Done on the finished files: class names and rules change together. */
+const PALETTE: [string, string][] = [['0f6a5f', '4a45c4'], ['0b554c', '1b1c3e'], ['e8f3f1', 'ecebfd'], ['d5ebe7', 'dddbfa'],
+  ['f5f7f8', 'eef0fb'], ['f8fafc', 'f6f7fe'], ['e2e8f0', 'e3e5f6'], ['0f172a', '1b1c3e']];
 const v2Look = (): Plugin => ({
   name: 'v2-look',
   enforce: 'post',
   generateBundle(_, bundle) {
-    const paint = (s: string): string => PURPLE.reduce((a, [from, to]) => a.replaceAll(from, to).replaceAll(from.toUpperCase(), to.toUpperCase()), s).replaceAll('رصد الأسعار', 'رصد V2');
+    const paint = (s: string): string => PALETTE.reduce((a, [from, to]) => a.replaceAll(from, to).replaceAll(from.toUpperCase(), to.toUpperCase()), s).replaceAll('رصد الأسعار', 'رصد V2');
     for (const f of Object.values(bundle)) {
       if (f.type === 'chunk') f.code = paint(f.code);
       else if (/\.(css|html)$/.test(f.fileName)) f.source = paint(String(f.source));

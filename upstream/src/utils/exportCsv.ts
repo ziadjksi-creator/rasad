@@ -181,6 +181,9 @@ export function exportPricesToExcel(
     'وايتس (ر.س)',            // 38 AM
     'حالة وايتس',             // 39 AN
     'رابط وايتس',             // 40 AO
+    'المتحدة (ر.س)',          // 41 AP
+    'حالة المتحدة',           // 42 AQ
+    'رابط المتحدة',           // 43 AR
   ];
 
   const rows: (string | number)[][] = products.map((p) => {
@@ -192,6 +195,7 @@ export function exportPricesToExcel(
     const co = rec?.stores.careoutlet;
     const dawaa = rec?.stores.dawaa;
     const whites = rec?.stores.whites;
+    const united = rec?.stores.united;
 
     const sizeMl = extractNumericSizeMl(p);
     const packQty = extractPackQty(p.name);
@@ -245,6 +249,9 @@ export function exportPricesToExcel(
       whites?.found && whites.price !== null ? whites.price : '',
       getStoreStatusLabel(whites, hasRec),
       isSafeHttpUrl(whites?.url) ? 'فتح وايتس' : '',
+      united?.found && united.price !== null ? united.price : '',
+      getStoreStatusLabel(united, hasRec),
+      isSafeHttpUrl(united?.url) ? 'فتح المتحدة' : '',
     ];
   });
 
@@ -291,6 +298,7 @@ export function exportPricesToExcel(
     { wch: 20 }, // AI updatedAt
     { wch: 13 }, { wch: 15 }, { wch: 14 }, // AJ-AL dawaa
     { wch: 13 }, { wch: 15 }, { wch: 14 }, // AM-AO whites
+    { wch: 13 }, { wch: 15 }, { wch: 14 }, // AP-AR united
   ];
 
   // Attach text barcode format, live Excel formulas, number formats, and clickable hyperlinks
@@ -314,9 +322,10 @@ export function exportPricesToExcel(
     setHyperlinkCell(ws, r, 23, rec?.stores.careoutlet?.url, 'فتح أوت لت');
     setHyperlinkCell(ws, r, 37, rec?.stores.dawaa?.url, 'فتح الدواء');
     setHyperlinkCell(ws, r, 40, rec?.stores.whites?.url, 'فتح وايتس');
+    setHyperlinkCell(ws, r, 43, rec?.stores.united?.url, 'فتح المتحدة');
 
     // Currency number format on prices
-    for (const colIdx of [7, 10, 11, 15, 16, 20, 25, 26, 27, 29, 30, 35, 38]) {
+    for (const colIdx of [7, 10, 11, 15, 16, 20, 25, 26, 27, 29, 30, 35, 38, 41]) {
       const ref = XLSX.utils.encode_cell({ r, c: colIdx });
       if (ws[ref] && typeof ws[ref].v === 'number') ws[ref].z = '#,##0.00';
     }
@@ -331,14 +340,14 @@ export function exportPricesToExcel(
     ws[countRef] = {
       t: 'n',
       v: rec?.availableCount ?? 0,
-      f: `COUNT(H${xlRow},K${xlRow},P${xlRow},U${xlRow},AJ${xlRow},AM${xlRow})`,
+      f: `COUNT(H${xlRow},K${xlRow},P${xlRow},U${xlRow},AJ${xlRow},AM${xlRow},AP${xlRow})`,
     };
 
     const minRef = XLSX.utils.encode_cell({ r, c: 25 });
     ws[minRef] = {
       t: rec?.lowestPrice != null ? 'n' : 's',
       v: rec?.lowestPrice != null ? rec.lowestPrice : '',
-      f: `IF(AF${xlRow}>0,MIN(H${xlRow},K${xlRow},P${xlRow},U${xlRow},AJ${xlRow},AM${xlRow}),"")`,
+      f: `IF(AF${xlRow}>0,MIN(H${xlRow},K${xlRow},P${xlRow},U${xlRow},AJ${xlRow},AM${xlRow},AP${xlRow}),"")`,
       z: '#,##0.00',
     };
 
@@ -346,7 +355,7 @@ export function exportPricesToExcel(
     ws[maxRef] = {
       t: rec?.highestPrice != null ? 'n' : 's',
       v: rec?.highestPrice != null ? rec.highestPrice : '',
-      f: `IF(AF${xlRow}>0,MAX(H${xlRow},K${xlRow},P${xlRow},U${xlRow},AJ${xlRow},AM${xlRow}),"")`,
+      f: `IF(AF${xlRow}>0,MAX(H${xlRow},K${xlRow},P${xlRow},U${xlRow},AJ${xlRow},AM${xlRow},AP${xlRow}),"")`,
       z: '#,##0.00',
     };
 
@@ -396,7 +405,7 @@ export function exportPricesToExcel(
   const totalProducts = products.length;
   const scrapedProducts = products.filter((p) => Boolean(prices[p.id])).length;
   const totalWins = products.filter((p) => Boolean(prices[p.id]?.lowestStore)).length;
-  const fullCoverage = products.filter((p) => (prices[p.id]?.availableCount ?? 0) === 6).length;
+  const fullCoverage = products.filter((p) => (prices[p.id]?.availableCount ?? 0) === 7).length;
 
   const summaryHeaders = [
     'المتجر',
@@ -455,7 +464,7 @@ export function exportPricesToExcel(
     ['مؤشر عام', 'القيمة'],
     ['إجمالي أصناف الشيت', totalProducts],
     ['الأصناف التي تم فحصها', scrapedProducts],
-    ['أصناف متوفرة في جميع المتاجر (6/6)', fullCoverage],
+    ['أصناف متوفرة في جميع المتاجر (7/7)', fullCoverage],
     ['أصناف تحتاج مراجعة أو نواقص', products.filter((p) => {
       const r = prices[p.id];
       if (!r) return false;
@@ -568,6 +577,7 @@ export function exportPricesToExcel(
     'أوت لت العناية',
     'الدواء',
     'وايتس',
+    'المتحدة',
   ];
   const revItems = products
     .map((p) => {
@@ -595,6 +605,7 @@ export function exportPricesToExcel(
     getStoreStatusLabel(rec.stores.careoutlet, true),
     getStoreStatusLabel(rec.stores.dawaa, true),
     getStoreStatusLabel(rec.stores.whites, true),
+    getStoreStatusLabel(rec.stores.united, true),
   ]);
   const wsReview = XLSX.utils.aoa_to_sheet([revHeaders, ...revRows]);
   wsReview['!views'] = [{ rightToLeft: true }];
@@ -663,6 +674,9 @@ export function exportPricesToCsv(
     'وايتس (ر.س)',
     'حالة وايتس',
     'رابط وايتس',
+    'المتحدة (ر.س)',
+    'حالة المتحدة',
+    'رابط المتحدة',
     'أرخص متجر',
     'أقل سعر (ر.س)',
     'أعلى سعر (ر.س)',
@@ -684,6 +698,7 @@ export function exportPricesToCsv(
     const co = rec?.stores.careoutlet;
     const dawaa = rec?.stores.dawaa;
     const whites = rec?.stores.whites;
+    const united = rec?.stores.united;
     const sizeMl = extractNumericSizeMl(p);
     const packQty = extractPackQty(p.name);
     const spreadPct =
@@ -720,6 +735,9 @@ export function exportPricesToCsv(
       whites?.found ? whites.price : '',
       getStoreStatusLabel(whites, hasRec),
       whites?.url || '',
+      united?.found ? united.price : '',
+      getStoreStatusLabel(united, hasRec),
+      united?.url || '',
       rec?.lowestStore ? STORE_META[rec.lowestStore].nameAr : '',
       rec?.lowestPrice ?? '',
       rec?.highestPrice ?? '',

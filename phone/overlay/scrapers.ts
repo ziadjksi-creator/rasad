@@ -5,7 +5,7 @@ import { recordPrices } from '../history';
 import * as live from '../live';
 import { withoutRejected } from '../rejects';
 import { barcodeEngines, warmNice } from './barcode';
-import { scrapeDawaa, scrapeWhites } from '../../upstream/server/pharmacies';
+import { scrapeDawaa, scrapeUnited, scrapeWhites } from '../../upstream/server/pharmacies';
 export * from 'studio:scrapers';
 
 /**
@@ -25,11 +25,18 @@ export async function scrapeProductAllStores(
     if (!asked.has(store)) asked.set(store, hasBarcode ? (barcodeEngines[store]?.(product.id) ?? Promise.resolve(null)).catch(() => null) : Promise.resolve(null));
     return asked.get(store)!;
   };
+  // United has no barcodes: it is searched by what the other shops call this very barcode
+  const title = (r?: StorePriceResult | null): string[] => (r?.found && r.matchMethod === 'barcode' && r.title ? [r.title] : []);
+  const whites = stores.includes('whites') ? scrapeWhites(product) : null;
+  const titles = async (): Promise<string[]> => {
+    const saved = STORE_KEYS.flatMap((s) => title(existing?.stores?.[s]));
+    return saved.length > 1 ? saved : (await Promise.all([whites, byBarcode('daralamirat'), byBarcode('niceone')])).flatMap(title);
+  };
   const fresh = await Promise.all(
     stores.map(async (store) => {
-      if (store === 'whites' || store === 'dawaa') {
+      if (store === 'whites' || store === 'dawaa' || store === 'united') {
         const named = Object.values(existing?.stores ?? {}).find((x) => x?.found && x.title && x.store !== 'dawaa')?.title;
-        const job = store === 'whites' ? scrapeWhites(product) : scrapeDawaa(product, named ?? undefined);
+        const job = store === 'whites' ? whites! : store === 'united' ? scrapeUnited(product, titles()) : scrapeDawaa(product, named ?? undefined);
         let r = withoutRejected(product.id, await job);
         const before = existing?.stores?.[store];
         if (r.matchMethod === 'error' && before?.found) r = before; // a failed request does not wipe a known price

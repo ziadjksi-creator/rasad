@@ -1,5 +1,5 @@
 /** Phone-only screens living next to the AI Studio UI: bottom bar, scanner, watch list, price history. */
-import { useCallback, useEffect, useState } from 'react';
+import { type CSSProperties, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { activeTab, api, buzz, closeDrawer, lookup, drawerOpen, drawerProductId, navButtons, pasteCodes, pickExcel } from './bridge';
 import { BarChart3, BellRing, Boxes, ChevronUp, ClipboardPaste, FileSpreadsheet, Home, LineChart, Menu, ScanBarcode, Star } from './icons';
@@ -29,6 +29,24 @@ function TypeCode({ onCode }: { onCode: (code: string) => void }) {
     </form>
   );
 }
+
+/** A phone reading a bottle's barcode, and three prices popping out. */
+const StartArt = () => (
+  <svg className="lk-art" viewBox="0 0 210 168" aria-hidden="true">
+    <circle cx="105" cy="84" r="78" fill="#dfe2f8" />
+    <ellipse cx="105" cy="158" rx="66" ry="7" fill="#c9cdf0" />
+    <rect x="42" y="62" width="40" height="92" rx="11" fill="#6d3df0" /><rect x="52" y="42" width="20" height="22" rx="5" fill="#1b1c3e" /><rect x="42" y="88" width="40" height="38" fill="#fff" />
+    {[47, 52, 56, 62, 66, 71, 75].map((x, i) => <rect key={x} x={x} y="94" width={i % 3 ? 2 : 3.4} height="26" fill="#1b1c3e" />)}
+    <g className="phone">
+      <rect x="98" y="34" width="62" height="118" rx="13" fill="#1b1c3e" /><rect x="103" y="41" width="52" height="104" rx="8" fill="#fff" />
+      {[112, 118, 122, 129, 134, 140, 145].map((x, i) => <rect key={x} x={x} y="60" width={i % 3 ? 2 : 3.6} height="44" fill="#8f93c4" />)}
+      <rect className="beam" x="107" y="59" width="44" height="3" rx="1.5" fill="#e0344a" /><rect x="112" y="118" width="34" height="13" rx="6.5" fill="#e0344a" />
+    </g>
+    <g className="tag"><rect x="150" y="18" width="46" height="24" rx="9" fill="#e0344a" /><circle cx="160" cy="30" r="3.5" fill="#fff" /><rect x="168" y="27" width="20" height="6" rx="3" fill="#fff" /></g>
+    <g className="tag t2"><rect x="8" y="30" width="42" height="22" rx="9" fill="#f08a1d" /><circle cx="17" cy="41" r="3.2" fill="#fff" /><rect x="24" y="38" width="18" height="6" rx="3" fill="#fff" /></g>
+    <g className="tag t3"><rect x="164" y="96" width="42" height="22" rx="9" fill="#3f7bf2" /><circle cx="173" cy="107" r="3.2" fill="#fff" /><rect x="180" y="104" width="18" height="6" rx="3" fill="#fff" /></g>
+  </svg>
+);
 
 function PhoneApp() {
   const [ui, setUi] = useState({ tab: 0, tabs: 0, drawer: null as string | null, empty: false, manual: false, scrolled: false });
@@ -143,12 +161,17 @@ function PhoneApp() {
       {ownOpen && <OwnScreen onClose={() => setOwnOpen(false)} onOpen={setSheet} />}
       {ui.empty && !ui.manual && ui.tab === 0 && !watchOpen && !ownOpen && !ui.drawer && (
         <div className="ph-start">
-          <h2>ابدأ بإضافة أصنافك</h2>
-          <TypeCode onCode={onCode} />
-          <button type="button" onClick={openScan}><ScanBarcode size={24} /><b>امسح باركود</b><span>بالكاميرا، صنف أو عدة أصناف</span></button>
-          <button type="button" onClick={() => void pickExcel()}><FileSpreadsheet size={24} /><b>ارفع ملف إكسيل</b><span>الفحص يبدأ تلقائياً</span></button>
-          <button type="button" onClick={() => void pasteCodes()}><ClipboardPaste size={24} /><b>الصق باركودات</b><span>باركود في كل سطر</span></button>
-          <button type="button" onClick={() => setOwnOpen(true)}><BarChart3 size={24} /><b>أسعاري والسوق</b><span>ارفع ملف سعر البيع والتكلفة</span></button>
+          <StartArt />
+          <div className="lk-panel">
+            <h2>ابدأ بإضافة أصنافك</h2>
+            <TypeCode onCode={onCode} />
+            <button type="button" className="lk-go" onClick={openScan}><ScanBarcode size={24} /><b>امسح باركود</b></button>
+            <div className="lk-tiles">
+              <button type="button" style={{ '--k': '#6d3df0' } as CSSProperties} onClick={() => void pickExcel()}><FileSpreadsheet size={24} /><b>ارفع ملف إكسيل</b></button>
+              <button type="button" style={{ '--k': '#3f7bf2' } as CSSProperties} onClick={() => void pasteCodes()}><ClipboardPaste size={24} /><b>الصق باركودات</b></button>
+              <button type="button" style={{ '--k': '#f08a1d' } as CSSProperties} onClick={() => setOwnOpen(true)}><BarChart3 size={24} /><b>أسعاري والسوق</b></button>
+            </div>
+          </div>
         </div>
       )}
       {ui.scrolled && !watchOpen && !ui.drawer && (

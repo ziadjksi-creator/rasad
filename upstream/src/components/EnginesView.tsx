@@ -82,7 +82,7 @@ export function EnginesView({
         <div>
           <h2 className="text-lg font-semibold text-[#0F172A]">محركات السحب والاتصال المباشر</h2>
           <p className="text-sm text-[#52606D] mt-1">
-            اختبر استجابة المتاجر الستة لحظياً وتحكم بسرعة الفحص التلقائي ودورة التحديث الدوري للكتالوج بالكامل.
+            اختبر استجابة المتاجر السبعة لحظياً وتحكم بسرعة الفحص التلقائي ودورة التحديث الدوري للكتالوج بالكامل.
           </p>
         </div>
 
@@ -165,7 +165,7 @@ export function EnginesView({
       {/* Store adapters matrix */}
       <section className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
         <div className="px-6 py-4 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base font-semibold text-[#0F172A]">محولات المتاجر السعودية (6 متاجر)</h3>
+          <h3 className="text-base font-semibold text-[#0F172A]">محولات المتاجر السعودية (7 متاجر)</h3>
           {testedAt && (
             <span className="text-xs text-[#52606D]">
               آخر اختبار: {new Date(testedAt).toLocaleTimeString('ar-SA')}
