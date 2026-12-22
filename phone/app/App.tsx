@@ -148,6 +148,7 @@ function PhoneApp() {
           <button type="button" onClick={openScan}><ScanBarcode size={24} /><b>امسح باركود</b><span>بالكاميرا، صنف أو عدة أصناف</span></button>
           <button type="button" onClick={() => void pickExcel()}><FileSpreadsheet size={24} /><b>ارفع ملف إكسيل</b><span>الفحص يبدأ تلقائياً</span></button>
           <button type="button" onClick={() => void pasteCodes()}><ClipboardPaste size={24} /><b>الصق باركودات</b><span>باركود في كل سطر</span></button>
+          <button type="button" onClick={() => setOwnOpen(true)}><BarChart3 size={24} /><b>أسعاري والسوق</b><span>ارفع ملف سعر البيع والتكلفة</span></button>
         </div>
       )}
       {ui.scrolled && !watchOpen && !ui.drawer && (

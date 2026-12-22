@@ -163,7 +163,7 @@ console.log('phone features OK');
 // own prices against the market, a wrong match, and the report
 const one = (sheet: unknown[][], file: string) => { const b = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(b, XLSX.utils.aoa_to_sheet(sheet), 's'); fs.writeFileSync(`${shots}/${file}`, XLSX.write(b, { type: 'buffer', bookType: 'xlsx' })); return `${shots}/${file}`; };
 await page.getByRole('button', { name: 'المزيد' }).click(); await page.waitForTimeout(350);
-await page.getByRole('button', { name: 'أسعاري والسوق' }).click();
+await shot('0-menu'); await page.getByRole('button', { name: 'أسعاري والسوق' }).click();
 await page.getByText('ارفع ملف أسعارك').waitFor(); await page.waitForTimeout(400); await shot('16-own-empty');
 await page.locator('.ph-screen input[type=file]').setInputFiles(one([['الرمز الخطي', 'سعر البيع الحالي', 'اخر تكلفة', 'اخر مورد'], ['3610340673801', 14.99, 12.26, 'شركة أ'], ['9000000000100', 20, 10, 'شركة ب']], 'own.xlsx'));
 await page.locator('.ph-tiles').waitFor(); await page.waitForTimeout(500); await shot('17-own'); await noSideScroll('own');
@@ -184,9 +184,8 @@ assert.equal((await stores()).careoutlet.found, false, 'stays away after a new s
 assert.equal((await stores()).nahdi.found, true);
 await page.reload(); await until((d) => d.catalog.length > 0, 40); await scan1();
 assert.equal((await stores()).careoutlet.found, false, 'and after a restart');
-await page.waitForTimeout(1500);
-await page.getByRole('button', { name: 'المزيد' }).click(); await page.waitForTimeout(350);
-await page.getByRole('button', { name: 'أسعاري والسوق' }).click();
+await page.waitForTimeout(1500); await shot('20-home-own');
+await page.getByRole('button', { name: 'قارن أسعاري بالسوق' }).click();
 await page.locator('.ph-list button').first().click();
 await page.getByRole('button', { name: 'تراجع' }).click();
 await page.getByLabel('المطابقة غلط: أوت لت العناية').waitFor();
@@ -201,7 +200,6 @@ await page.getByText('الفلاتر والترتيب (1)').waitFor(); await sho
 for (const [name, file] of [['تحليلات السوق', '4-analytics'], ['استيراد وتصدير', '5-import'], ['محركات السحب', '6-engines']]) {
   await page.getByRole('button', { name: 'المزيد' }).click();
   await page.waitForTimeout(350);
-  if (file === '4-analytics') await shot('0-menu');
   await page.locator('aside nav').getByText(name).click();
   await page.waitForTimeout(700); await shot(file); await noSideScroll(name);
 }

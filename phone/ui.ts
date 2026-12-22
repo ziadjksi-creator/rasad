@@ -43,7 +43,12 @@ function tagScreen(): void {
     btn.type = 'button';
     btn.className = 'phone-filters-toggle';
     btn.onclick = () => root.toggleAttribute('data-filters');
-    row.before(btn);
+    const own = document.createElement('button');
+    own.type = 'button';
+    own.className = 'phone-own-home';
+    own.textContent = 'قارن أسعاري بالسوق';
+    own.onclick = () => dispatchEvent(new Event('phone:own'));
+    row.before(own, btn);
   }
   if (row) {
     const active = [...row.querySelectorAll('select')].filter((s) => s.selectedIndex > 0).length;
@@ -65,14 +70,8 @@ function addMenuFooter(version: string): void {
   box.className = 'phone-footer';
   const draw = (): void => {
     box.innerHTML = `<button type="button">عرض المنتجات: <b>${layout() === 'cards' ? 'بطاقات' : 'جدول'}</b></button>
-      <button type="button">أسعاري والسوق</button>
       <div>إصدار التطبيق <span dir="ltr">${version}</span></div>`;
-    const [view, own] = box.querySelectorAll('button');
-    own.onclick = () => {
-      [...document.querySelectorAll<HTMLElement>('button[aria-label="إغلاق القائمة"]')].find(onScreen)?.click();
-      dispatchEvent(new Event('phone:own'));
-    };
-    view.onclick = () => {
+    box.querySelector('button')!.onclick = () => {
       try { localStorage.setItem(LAYOUT_KEY, layout() === 'cards' ? 'table' : 'cards'); } catch { /* private mode */ }
       applyLayout();
       draw();
@@ -80,6 +79,16 @@ function addMenuFooter(version: string): void {
   };
   draw();
   aside.append(box);
+  // Among the menu's own entries, not under them
+  const own = document.createElement('button');
+  own.type = 'button';
+  own.className = 'phone-own-menu';
+  own.textContent = 'أسعاري والسوق';
+  own.onclick = () => {
+    [...document.querySelectorAll<HTMLElement>('button[aria-label="إغلاق القائمة"]')].find(onScreen)?.click();
+    dispatchEvent(new Event('phone:own'));
+  };
+  aside.querySelector('nav')!.after(own);
 }
 
 const onScreen = (el: Element): boolean => {

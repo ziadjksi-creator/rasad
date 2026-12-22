@@ -79,6 +79,9 @@ export function OwnScreen({ onClose, onOpen }: { onClose: () => void; onOpen: (i
           <button type="button" className="ph-cta" disabled={busy !== '' || d.rows.length === 0} onClick={() => void report()}>
             {busy === 'report' ? <Loader2 size={18} className="ph-spin" /> : <FileSpreadsheet size={18} />}تقرير إكسيل
           </button>
+          <button type="button" className="ph-switch" role="switch" aria-checked={d.vat} onClick={() => void vat()}>
+            <span><b>أضف 15% ضريبة على التكلفة</b><small>شغّله إذا كانت التكلفة في ملفك قبل الضريبة</small></span><i />
+          </button>
           <div className="ph-chips">{TABS.slice(4).map(([k, label]) => (
             <button key={k} type="button" data-on={tab === k || undefined} onClick={() => { setTab(k); setShown(100); }}>{label} ({d.rows.filter((r) => inTab(r, k)).length})</button>
           ))}</div>
@@ -96,9 +99,6 @@ export function OwnScreen({ onClose, onOpen }: { onClose: () => void; onOpen: (i
             ))}</ul>
           )}
           {rows.length > shown && <button type="button" className="ph-more" onClick={() => setShown(shown + 200)}>عرض المزيد ({rows.length - shown})</button>}
-          <button type="button" className="ph-switch" role="switch" aria-checked={d.vat} onClick={() => void vat()}>
-            <span><b>أضف 15% ضريبة على التكلفة</b><small>شغّله إذا كانت التكلفة في ملفك قبل الضريبة</small></span><i />
-          </button>
           <button type="button" className="ph-more" disabled={busy !== ''} onClick={() => input.current?.click()}>{busy === 'file' ? 'جارٍ القراءة...' : 'تحديث ملف الأسعار'}</button>
           <p className="ph-note">{d.count.toLocaleString('en')} صنف من <bdi>{d.file}</bdi>، بتاريخ {d.at?.slice(0, 10)}. المقارنة بأقل سعر مؤكد ومتوفر، والفرق حتى 2% يعتبر نفس السعر.</p>
         </>
