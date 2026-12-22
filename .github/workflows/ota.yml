@@ -1,14 +1,14 @@
-name: phone-update
-# Every push to main: build the phone app (upstream/ = AI Studio code, phone/ = phone layer), test it and
+name: v2-update
+# رصد V2: separate app, separate updates. Every push to the v2 branch: build the phone app (upstream/ = AI Studio code, phone/ = phone layer), test it and
 # publish it as an over-the-air update.
 on:
   push:
-    branches: [main]
+    branches: [v2]
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: phone-update-${{ github.repository }}
+  group: v2-update-${{ github.repository }}
   cancel-in-progress: true
 jobs:
   publish:
@@ -26,7 +26,7 @@ jobs:
           N=$(git rev-list --count HEAD)
           echo "VITE_BUILD=$N" >> "$GITHUB_ENV"
           export VITE_BUILD=$N
-          export VITE_OTA_MANIFESTS=https://raw.githubusercontent.com/${{ github.repository }}/ota/latest.json
+          export VITE_OTA_MANIFESTS=https://raw.githubusercontent.com/${{ github.repository }}/ota-v2/latest.json
           npm run build
       - name: Try it before publishing
         run: |
@@ -38,10 +38,10 @@ jobs:
           node -e '
             const fs=require("fs"),c=require("crypto"),n=+process.env.VITE_BUILD;
             fs.writeFileSync("/tmp/ota/latest.json",JSON.stringify({build:n,
-              url:`https://raw.githubusercontent.com/${process.env.GITHUB_REPOSITORY}/ota/app-${n}.zip`,
+              url:`https://raw.githubusercontent.com/${process.env.GITHUB_REPOSITORY}/ota-v2/app-${n}.zip`,
               checksum:c.createHash("sha256").update(fs.readFileSync(`/tmp/ota/app-${n}.zip`)).digest("hex"),
               ...JSON.parse(fs.readFileSync("ota.json"))}))'
-          cat /tmp/ota/latest.json; echo "### 📱 نزل للموبايل: الإصدار 1.0.$VITE_BUILD" >> "$GITHUB_STEP_SUMMARY"
-          cd /tmp/ota && git init -q -b ota && git add -A
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "v1.0.$VITE_BUILD"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ota
+          cat /tmp/ota/latest.json; echo "### 📱 نزل للموبايل: رصد V2 (build $VITE_BUILD)" >> "$GITHUB_STEP_SUMMARY"
+          cd /tmp/ota && git init -q -b ota-v2 && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "v2 build $VITE_BUILD"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ota-v2

@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">رصد الأسعار</string>
-    <string name="title_activity_main">رصد الأسعار</string>
-    <string name="package_name">com.ziad.rasad</string>
-    <string name="custom_url_scheme">com.ziad.rasad</string>
+    <string name="app_name">رصد V2</string>
+    <string name="title_activity_main">رصد V2</string>
+    <string name="package_name">com.ziad.rasad.v2</string>
+    <string name="custom_url_scheme">com.ziad.rasad.v2</string>
 </resources>

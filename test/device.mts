@@ -7,7 +7,7 @@ fs.mkdirSync('results', { recursive: true });
 const log: string[] = [];
 const say = (m: string) => { console.log(m); log.push(m); fs.writeFileSync('results/report.txt', log.join('\n')); };
 const shot = (n: string) => sh(`adb exec-out screencap -p > results/${n}.png`);
-const PKG = 'com.ziad.rasad';
+const PKG = 'com.ziad.rasad.v2';
 
 /** Evaluate JS inside the app's WebView (raw DevTools protocol; Playwright cannot attach to WebView). */
 async function ev<T = any>(expression: string, timeout = 90): Promise<T> {
@@ -42,17 +42,19 @@ const launch = async () => {
   sh(`adb shell monkey -p ${PKG} -c android.intent.category.LAUNCHER 1`);
   await until(`!!document.querySelector('.ph-nav') && document.body.textContent.includes('إصدار التطبيق')`, 120, 'app start');
 };
-const version = () => ev<string>(`(document.body.textContent.match(/إصدار التطبيق\\s*(1\\.0\\.\\d+)/)||[])[1]`);
+const version = () => ev<string>(`(document.body.textContent.match(/إصدار التطبيق\\s*(2\\.0\\.\\d+)/)||[])[1]`);
 const api = (p: string, post = false) => ev(`fetch('${p}',{method:'${post ? 'POST' : 'GET'}'}).then(r=>r.json())`);
 
 try {
+  // Next to the original app, not over it
+  sh('curl -sLo /tmp/original.apk https://github.com/ziadjksi-creator/rasad/releases/latest/download/rasad.apk && adb install -r /tmp/original.apk');
   const manifests = await Promise.all(process.env.VITE_OTA_MANIFESTS!.split(',').map((u) =>
     fetch(u + '?t=' + Date.now()).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
   const manifest = (manifests.filter(Boolean) as any[]).sort((a, b) => b.build - a.build)[0];
-  say(`published update: ${manifest ? '1.0.' + manifest.build : 'none yet'}`);
+  say(`published update: ${manifest ? '2.0.' + (manifest.build - 24) : 'none yet'}`);
   sh('adb install -r rasad.apk');
   await launch(); shot('1-launch'); say(`first launch: ${await version()}`);
-  if (manifest) await until(`document.body.textContent.includes('1.0.${manifest.build}')`, 90, 'self-update');
+  if (manifest) await until(`document.body.textContent.includes('2.0.${manifest.build - 24}')`, 90, 'self-update');
   await sleep(12);
   say(`after self-update: ${await version()}`); shot('2-after-update');
 
@@ -72,7 +74,7 @@ try {
   await launch(); await sleep(12);
   const c = await api('/api/catalog');
   say(`relaunch: ${await version()}, saved products ${c.catalog.length}, saved prices ${Object.keys(c.prices).length}`);
-  if (manifest && (await version()) !== `1.0.${manifest.build}`) throw new Error('update was rolled back');
+  if (manifest && (await version()) !== `2.0.${manifest.build - 24}`) throw new Error('update was rolled back');
   if (c.catalog.length !== 1 || !c.prices['3610340673801']) throw new Error('data was not kept');
   say('lookup prices: ' + Object.values(c.prices['3610340673801'].stores as any).map((x: any) => `${x.store} ${x.price} (${x.title})`).join(' | '));
   await ev(`document.querySelector('main tbody tr').scrollIntoView({block:'center'})`); await sleep(3); shot('4-card');
@@ -132,6 +134,7 @@ try {
     say(`smooth after opening #${i + 1}: ${JSON.stringify(await ev(frames + '(20)'))}`);
   }
   say(`smooth at rest: ${JSON.stringify(await ev(frames + '(10)'))}`);
+  say('installed side by side: ' + sh('adb shell pm list packages com.ziad').trim().split(/\s+/).join(' , '));
   say('DEVICE OK');
 } catch (e) {
   say('FAILED: ' + (e as Error).stack);

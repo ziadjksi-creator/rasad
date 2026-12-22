@@ -118,7 +118,7 @@ send({ t: 'init', onWifi: onWifi() });
 
 if (native) {
   void StatusBar.setStyle({ style: Style.Dark }).catch(() => undefined);
-  void StatusBar.setBackgroundColor({ color: '#0B554C' }).catch(() => undefined);
+  void StatusBar.setBackgroundColor({ color: '#452F7D' }).catch(() => undefined);
   void NativeApp.addListener('backButton', () => {
     if (!goBack()) void NativeApp.minimizeApp();
   });

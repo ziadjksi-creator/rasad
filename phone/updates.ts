@@ -8,7 +8,9 @@ import { toast } from './toast';
  * switches to it. A bundle that fails to start is rolled back by the native layer.
  */
 export const BUILD: number = Number(import.meta.env.VITE_BUILD || 0);
-export const APP_VERSION = `1.0.${BUILD}`;
+/** V2 split off after build 24 of the original app; its own versions count from there. */
+const label = (build: number): string => `2.0.${Math.max(0, build - 24)}`;
+export const APP_VERSION = label(BUILD);
 /** One manifest per repository that can publish (AI Studio project, phone layer); the newest wins. */
 const MANIFEST_URLS: string[] = (import.meta.env.VITE_OTA_MANIFESTS || '').split(',').filter(Boolean);
 const PENDING_KEY = 'rasad.pendingBundle';
@@ -93,7 +95,7 @@ export function startUpdates(ready: Promise<void>, isScanning: () => Promise<boo
       if (attempt > 3) return; // this bundle keeps failing on this phone; wait for the next one
       const bundle = await CapacitorUpdater.download({
         url: m.url,
-        version: `1.0.${m.build}-${attempt}`,
+        version: `2.0.${m.build}-${attempt}`,
         checksum: m.checksum,
       });
       ls.set(TRIES_KEY, `${m.build}:${attempt}`);
@@ -101,7 +103,7 @@ export function startUpdates(ready: Promise<void>, isScanning: () => Promise<boo
       // Right after launch: switch now. Later on: never reload under the user's fingers.
       const fresh = Date.now() - launchedAt < 25_000;
       if (fresh && !(await isScanning())) await applyPending();
-      else toast(`نزل الإصدار 1.0.${m.build} وسيُطبَّق عند الفتح القادم`);
+      else toast(`نزل الإصدار ${label(m.build)} وسيُطبَّق عند الفتح القادم`);
     } catch (e) {
       console.warn('update check failed', e);
     } finally {

@@ -44,11 +44,25 @@ const phoneShell = (): Plugin => ({
   },
 });
 
+/** V2 wears purple, so it is never mistaken for the original. Done on the finished files: class names and rules change together. */
+const PURPLE: [string, string][] = [['0f6a5f', '5b3fa0'], ['0b554c', '452f7d'], ['e8f3f1', 'efebf9']];
+const v2Look = (): Plugin => ({
+  name: 'v2-look',
+  enforce: 'post',
+  generateBundle(_, bundle) {
+    const paint = (s: string): string => PURPLE.reduce((a, [from, to]) => a.replaceAll(from, to).replaceAll(from.toUpperCase(), to.toUpperCase()), s).replaceAll('رصد الأسعار', 'رصد V2');
+    for (const f of Object.values(bundle)) {
+      if (f.type === 'chunk') f.code = paint(f.code);
+      else if (/\.(css|html)$/.test(f.fileName)) f.source = paint(String(f.source));
+    }
+  },
+});
+
 export default defineConfig({
   root: up,
   base: './',
   publicDir: false,
-  plugins: [phoneShell(), react(), tailwindcss()],
+  plugins: [phoneShell(), react(), tailwindcss(), v2Look()],
   resolve: { dedupe: ['react', 'react-dom'], alias: { '@': up } },
   worker: { format: 'es', plugins: () => [serverOnPhone()] },
   build: { outDir: at('dist-mobile'), emptyOutDir: true, target: 'chrome87' },

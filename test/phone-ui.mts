@@ -66,7 +66,7 @@ if (GATE) {
   assert.ok((await page.evaluate(() => document.body.innerText)).length > 200, 'the screen is empty');
   const labels = await page.evaluate(() => [...document.querySelectorAll('header.sticky *')].map((e) => getComputedStyle(e, '::after').content).filter((c) => c.includes('إصدار')));
   assert.equal(labels.length, 1, 'version once under the title');
-  assert.match(labels[0], /إصدار 1\.0\.\d+/);
+  assert.match(labels[0], /إصدار 2\.0\.\d+/);
   await shot('gate'); await noSideScroll('home');
   assert.deepEqual(errors, []);
   console.log('gate OK');

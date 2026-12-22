@@ -1,9 +1,9 @@
-name: apk
+name: apk-v2
 # Builds the installable APK and tries it on a real Android emulator against the live stores.
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [v2]
     paths: ['android/**', 'test/device.mts', 'capacitor.config.json', '.github/workflows/apk.yml']
 permissions:
   contents: write
@@ -14,7 +14,7 @@ jobs:
     env:
       APP_BUILD: ${{ github.run_number }}
       VITE_BUILD: '0'   # older than any published update, so a fresh install also exercises the updater
-      VITE_OTA_MANIFESTS: https://raw.githubusercontent.com/ziadjksi-creator/rasad/ota/latest.json
+      VITE_OTA_MANIFESTS: https://raw.githubusercontent.com/ziadjksi-creator/rasad/ota-v2/latest.json
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,7 +26,7 @@ jobs:
       - name: Build APK
         shell: bash
         run: mkdir -p results && cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon 2>&1 | tee ../results/gradle.txt
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk rasad.apk
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk rasad-v2.apk
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -44,11 +44,14 @@ jobs:
       - name: Publish test results
         if: always()
         run: |
-          mkdir -p results && cd results && git init -q -b ci-results && git add -A
+          mkdir -p results && cd results && git init -q -b ci-results-v2 && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "device test ${{ steps.device.outcome }} (build $APP_BUILD)" --allow-empty
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-results
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-results-v2
       - if: steps.device.outcome != 'success'
         run: exit 1
       - name: Release
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release create "apk-$APP_BUILD" rasad.apk --title "رصد الأسعار — APK $APP_BUILD" --notes "تثبيت مرة واحدة، والتحديثات بعد كده بتنزل لوحدها." --latest
+        run: |
+          # One fixed release, never "latest": that link belongs to the original app
+          gh release view v2 >/dev/null 2>&1 || gh release create v2 --target v2 --title "رصد V2" --notes "تطبيق منفصل عن رصد الأسعار. تثبيت مرة واحدة، والتحديثات بعد كده بتنزل لوحدها." --latest=false
+          gh release upload v2 rasad-v2.apk --clobber
