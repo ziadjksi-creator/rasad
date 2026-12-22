@@ -121,6 +121,7 @@ function addMenuFooter(version: string): void {
     dispatchEvent(new Event('phone:own'));
   };
   aside.querySelector('nav')!.after(own);
+  aside.setAttribute('data-own-menu', '');
 }
 
 const onScreen = (el: Element): boolean => {
@@ -162,8 +163,10 @@ export function adaptUi(version: string): void {
   addEventListener('phone:own-file', () => { ownPrices.clear(); tagOwnPrices(); });
   applyLayout();
   let queued = false;
+  let ran = 0;
   const pass = (): void => {
     queued = false;
+    ran = performance.now();
     tagTables();
     tagScreen();
     tagOwnPrices();
@@ -172,7 +175,10 @@ export function adaptUi(version: string): void {
   new MutationObserver(() => {
     if (queued) return;
     queued = true;
-    requestAnimationFrame(pass);
+    // At once after a pause, at most five times a second while the page keeps changing
+    const wait = 200 - (performance.now() - ran);
+    if (wait > 0) setTimeout(() => requestAnimationFrame(pass), wait);
+    else requestAnimationFrame(pass);
   }).observe(document.documentElement, { childList: true, subtree: true });
 
   // Android greys out .xlsx files when the picker is given a list of extensions

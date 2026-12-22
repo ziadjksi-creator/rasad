@@ -16,6 +16,8 @@ import { adaptUi, goBack } from './ui';
 import { APP_VERSION, startUpdates } from './updates';
 
 const native = Capacitor.isNativePlatform();
+// Otherwise every store page is also printed, whole, to the phone's log from the drawing thread
+(Capacitor as unknown as { isLoggingEnabled: boolean }).isLoggingEnabled = false;
 
 /** Android wants JSON bodies as objects. */
 function parseBody(body: string | undefined): unknown {
@@ -88,6 +90,8 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Res
     send({ t: 'api', id, method: (init?.method || 'GET').toUpperCase(), path, body });
   });
   if (path.startsWith('/api/scrape/')) keepAwake(/"running":true/.test(r.text));
+  // The page redraws its whole list on each answer: while a scan runs, twice as rarely is plenty
+  if (path.startsWith('/api/scrape/status?') && /"running":true/.test(r.text)) await new Promise((ok) => setTimeout(ok, 1100));
   return new Response(r.text, { status: r.status, headers: { 'content-type': r.type } });
 };
 

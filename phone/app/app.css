@@ -6,7 +6,7 @@
 #phone-app ul { list-style: none; margin: 0; padding: 0; }
 .ph-spin { animation: ph-spin 0.9s linear infinite; }
 @keyframes ph-spin { to { transform: rotate(360deg); } }
-@keyframes ph-up { from { transform: translateY(40%); opacity: 0; } }
+@keyframes ph-up { from { transform: translateY(12%); opacity: 0; } }
 @keyframes ph-in { from { opacity: 0; } }
 @keyframes ph-laser { 50% { top: 86%; } }
 
@@ -67,8 +67,8 @@
 
 /* product sheet */
 .ph-sheet-wrap { position: fixed; inset: 0; z-index: 70; display: flex; align-items: flex-end; }
-#phone-app .ph-dim { position: absolute; inset: 0; background: rgb(15 23 42 / 0.45); animation: ph-in 0.18s; transform: none; }
-.ph-sheet { position: relative; width: 100%; max-height: 90vh; display: flex; flex-direction: column; background: #fff; border-radius: 24px 24px 0 0; animation: ph-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+#phone-app .ph-dim { position: absolute; inset: 0; background: rgb(15 23 42 / 0.45); animation: ph-in 0.1s; transform: none; }
+.ph-sheet { position: relative; will-change: transform; width: 100%; max-height: 90vh; display: flex; flex-direction: column; background: #fff; border-radius: 24px 24px 0 0; animation: ph-up 0.16s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .ph-sheet header { display: flex; align-items: flex-start; gap: 12px; padding: 20px 20px 12px; }
 .ph-sheet h2 { flex: 1; margin: 0; font-size: 17px; font-weight: 700; line-height: 1.5; }
 .ph-sheet h3 { margin: 22px 0 10px; font-size: 15px; font-weight: 700; }

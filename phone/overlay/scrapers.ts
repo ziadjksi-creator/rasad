@@ -4,7 +4,7 @@ import { STORE_KEYS } from '../../upstream/src/types';
 import { recordPrices } from '../history';
 import * as live from '../live';
 import { withoutRejected } from '../rejects';
-import { barcodeEngines } from './barcode';
+import { barcodeEngines, warmNice } from './barcode';
 export * from 'studio:scrapers';
 
 /**
@@ -34,5 +34,6 @@ export async function scrapeProductAllStores(
 
 /** Load ahead what the first lookup would otherwise wait for. Dar Al Amirat's sitemap is big: Wi-Fi only. */
 export async function warm(onWifi: boolean): Promise<void> {
-  await Promise.allSettled([barcodeEngines.niceone?.('00000000'), onWifi ? upstream.warmScraperConfig() : undefined]);
+  await warmNice();
+  if (onWifi) await upstream.warmScraperConfig();
 }

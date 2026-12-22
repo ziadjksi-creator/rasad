@@ -19,7 +19,24 @@ let netSeq = 0;
 const waiting = new Map<number, { resolve: (r: NetResponse) => void; reject: (e: Error) => void }>();
 const toHeaders = (h: HeadersInit | undefined): Record<string, string> => Object.fromEntries(new Headers(h).entries());
 
+const direct = self.fetch.bind(self);
+let algoliaDirect = true;
 self.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+  // These answers can be megabytes. The search service allows any web page, so they come straight to this
+  // worker and never pass through the thread that draws the screen.
+  if (algoliaDirect && /^https:\/\/[\w-]+\.algolia\.net\//i.test(String(input))) {
+    try {
+      const headers = new Headers(init?.headers);
+      for (const h of ['user-agent', 'origin', 'referer', 'accept-encoding']) headers.delete(h);
+      const r = await direct(input, { method: init?.method, headers, body: init?.body, signal: init?.signal });
+      const text = await r.text();
+      return { ok: r.ok, status: r.status, statusText: '', url: String(input), headers: r.headers, text: async () => text, json: async () => JSON.parse(text) };
+    } catch (e) {
+      if (init?.signal?.aborted) throw e;
+      algoliaDirect = false; // not allowed from here: the native client, as before
+      setTimeout(() => (algoliaDirect = true), 60_000);
+    }
+  }
   const id = ++netSeq;
   const raw = await new Promise<NetResponse>((resolve, reject) => {
     const settle = (fn: () => void): void => {

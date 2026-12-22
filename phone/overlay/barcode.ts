@@ -3,6 +3,7 @@
  * public, search-only keys (their web pages send them to every visitor).
  */
 import type { StoreKey, StorePriceResult } from '../../upstream/src/types';
+import { ownGet, ownSet } from '../storage';
 
 const round = (n: number): number => Math.round(n * 100) / 100;
 
@@ -30,14 +31,22 @@ interface NiceHit {
 let nice: { at: number; byCode: Map<string, NiceHit> } | null = null;
 let niceLoading: Promise<Map<string, NiceHit>> | null = null;
 
+function addNice(byCode: Map<string, NiceHit>, h: NiceHit): void {
+  for (const raw of [h.isbn, ...(Array.isArray(h.barcodes) ? h.barcodes : [])]) {
+    for (const code of String(raw || '').split(/[,;\s]+/)) if (/^\d{8,14}$/.test(code)) byCode.set(code.replace(/^0+/, ''), h);
+  }
+}
+const NICE_FIELDS = ['product_id', 'isbn', 'barcodes', 'inStock', 'price', 'actualPrice', 'tax_class_id', 'image', 'productUrl', 'ar.name'];
+
 async function loadNice(): Promise<Map<string, NiceHit>> {
-  const attrs = encodeURIComponent(JSON.stringify(['product_id', 'isbn', 'barcodes', 'inStock', 'price', 'actualPrice', 'tax_class_id', 'image', 'productUrl', 'ar.name']));
+  const attrs = encodeURIComponent(JSON.stringify(NICE_FIELDS));
   const requests: { indexName: string; params: string }[] = [];
   for (let from = 0; from < 78000; from += 1300) {
     const range = encodeURIComponent(JSON.stringify([`product_id>=${from}`, `product_id<${from + 1300}`]));
     requests.push({ indexName: NICE.index, params: `query=&hitsPerPage=1000&attributesToHighlight=%5B%5D&numericFilters=${range}&attributesToRetrieve=${attrs}` });
   }
   const byCode = new Map<string, NiceHit>();
+  const all: NiceHit[] = [];
   const batches = Array.from({ length: Math.ceil(requests.length / 12) }, (_, i) => requests.slice(i * 12, i * 12 + 12));
   await Promise.all(
     batches.map(async (batch) => {
@@ -51,32 +60,67 @@ async function loadNice(): Promise<Map<string, NiceHit>> {
       const data = JSON.parse(await r.text()) as { results?: { hits?: NiceHit[] }[] };
       for (const res of data.results || []) {
         for (const h of res.hits || []) {
-          for (const raw of [h.isbn, ...(Array.isArray(h.barcodes) ? h.barcodes : [])]) {
-            for (const code of String(raw || '').split(/[,;\s]+/)) if (/^\d{8,14}$/.test(code)) byCode.set(code.replace(/^0+/, ''), h);
-          }
+          addNice(byCode, h);
+          all.push(h);
         }
       }
     })
   );
   if (byCode.size < 1000) throw new Error('Nice One index looks empty');
   nice = { at: Date.now(), byCode };
+  void ownSet('nice', JSON.stringify({ at: nice.at, hits: all })).catch(() => undefined);
   return byCode;
 }
 
+/** Which product a barcode is hardly ever changes, so the list is kept on the phone; prices are asked for fresh. */
+const NICE_KEEP = 3 * 24 * 60 * 60 * 1000;
+let niceRestored: Promise<void> | null = null;
+const restoreNice = (): Promise<void> => (niceRestored ??= ownGet<string>('nice').then((t) => {
+  if (!t || nice) return;
+  const saved = JSON.parse(t) as { at: number; hits: NiceHit[] };
+  const byCode = new Map<string, NiceHit>();
+  for (const h of saved.hits) addNice(byCode, h);
+  nice = { at: saved.at, byCode };
+}).catch(() => undefined));
+
 let niceRetryAt = 0;
+function reloadNice(): Promise<Map<string, NiceHit>> {
+  return (niceLoading ??= loadNice()
+    .catch((e) => {
+      niceRetryAt = Date.now() + 60_000;
+      throw e;
+    })
+    .finally(() => (niceLoading = null)));
+}
+async function freshNice(h: NiceHit): Promise<NiceHit | null> {
+  const r = await fetch(`https://${NICE.app}-dsn.algolia.net/1/indexes/${NICE.index}/query`, {
+    method: 'POST',
+    headers: { 'X-Algolia-Application-Id': NICE.app, 'X-Algolia-API-Key': NICE.key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query: '', hitsPerPage: 1, numericFilters: [`product_id=${h.product_id}`], attributesToHighlight: [], attributesToRetrieve: NICE_FIELDS }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return (JSON.parse(await r.text()) as { hits?: NiceHit[] }).hits?.[0] ?? null;
+}
+/** Ready before the first scan. Downloads only when the kept list is missing or days old. */
+export async function warmNice(): Promise<void> {
+  await restoreNice();
+  if (!nice || Date.now() - nice.at > NICE_KEEP) await reloadNice().catch(() => undefined);
+}
+
+const asked: number[] = [];
 async function niceone(barcode: string): Promise<StorePriceResult | null> {
-  let index = nice && Date.now() - nice.at < NICE_TTL ? nice.byCode : null;
-  if (!index) {
-    if (Date.now() < niceRetryAt) return null;
-    niceLoading ??= loadNice()
-      .catch((e) => {
-        niceRetryAt = Date.now() + 60_000;
-        throw e;
-      })
-      .finally(() => (niceLoading = null));
-    index = await niceLoading;
-  }
-  const h = index.get(barcode.replace(/^0+/, ''));
+  await restoreNice();
+  const now = Date.now();
+  while (asked.length && now - asked[0] > 60_000) asked.shift();
+  asked.push(now);
+  const age = nice ? now - nice.at : Infinity;
+  // A whole list being scanned: one download beats hundreds of questions
+  const reload = age > NICE_KEEP || (age > NICE_TTL && asked.length > 12);
+  if (reload && now >= niceRetryAt) await reloadNice().catch((e) => { if (!nice) throw e; });
+  if (!nice) return null;
+  let h: NiceHit | null | undefined = nice.byCode.get(barcode.replace(/^0+/, ''));
+  if (h && Date.now() - nice.at > NICE_TTL) h = await freshNice(h);
   const vat = h?.tax_class_id ? 1.15 : 1; // the index stores prices before VAT, the site shows them with it
   const sale = Number(h?.price || h?.actualPrice || 0) * vat;
   if (!h || !(sale > 0)) return null;
