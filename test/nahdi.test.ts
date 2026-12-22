@@ -19,3 +19,5 @@ test('pure and moisture hyaluron are two products', () =>
 test('a slightly different size is asked about, never assumed', () => check('شامبو لوريال جليكو جلوس 210 مل', [], 'doubt', '103'));
 test('the exact size wins over the near one', () =>
   check('شامبو شعر كلير رياضي رجال 190مل', ['كلير للرجال شامبو المنثول المنعش 190 مل'], 'sure', '107'));
+test('a range named without its parent brand scores in full', () =>
+  check('شامبو لوريال باريس الفيف هيالورون بيور 600 مل', [], 'sure', '105'));

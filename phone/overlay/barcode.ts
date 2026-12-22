@@ -45,7 +45,7 @@ async function loadNice(): Promise<Map<string, NiceHit>> {
         method: 'POST',
         headers: { 'X-Algolia-Application-Id': NICE.app, 'X-Algolia-API-Key': NICE.key, 'Content-Type': 'application/json' },
         body: JSON.stringify({ requests: batch }),
-        signal: AbortSignal.timeout(20000),
+        signal: AbortSignal.timeout(30000),
       });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const data = JSON.parse(await r.text()) as { results?: { hits?: NiceHit[] }[] };
@@ -70,7 +70,8 @@ async function niceone(barcode: string): Promise<StorePriceResult | null> {
     if (Date.now() < niceRetryAt) return null;
     niceLoading ??= loadNice()
       .catch((e) => {
-        niceRetryAt = Date.now() + 60_000;
+        niceRetryAt = Date.now() + 30_000;
+        console.warn('[niceone] list not loaded:', e?.message);
         throw e;
       })
       .finally(() => (niceLoading = null));

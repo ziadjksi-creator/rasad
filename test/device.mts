@@ -101,6 +101,8 @@ try {
     ['3610340670992', 'شامبو لوريال باريس الفيف هيالورون بيور 200 مل'], ['6281006438828', 'شامبو شعر كلير 700 مل لتساقط الشعر رجال']].map(([id, name]) => ({ id, name }));
   const n = await api('/api/phone/nahdi');
   say(`nahdi: on=${n.enabled} list=${n.items} age=${n.at ? Math.round((Date.now() - n.at) / 1000) + 's' : '-'}`);
+  await until(`fetch('/api/scrape/one',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({productId:'3610340673801',stores:['niceone']})}).then(r=>r.json()).then(d=>d.record.stores.niceone.matchMethod==='barcode')`, 40, 'niceone barcode list');
+  say('niceone barcode list: ok');
   // how long after a scan each price shows
   for (const code of ['3610340673849', '8700216684699', '6281006438828', '3610340670992']) {
     const t = await ev(`(async()=>{const t0=Date.now();let done=false,ms={},seen={};

@@ -27,7 +27,14 @@ const SHARED: [RegExp, string][] = [
   [/[\p{L}]*(?:تقوي|قوة|قوه)[\p{L}]*|strong\w*|strengthen\w*/giu, ' strength '],
   [/[\p{L}]*(?:اسطور|أسطور|ميثيك)[\p{L}]*/gu, ' mythic '],
 ];
-export const plain = (t: string): string =>
+export const plain = (t: string): string => {
+  const s = words(t);
+  // Nahdi leaves out the parent brand of these ranges
+  if (/[إاأ]?[لي]?ي?لفيف|ايفليف|elvive|elseve/i.test(s) && !/لوريال|l['’]?or[eé]al/i.test(s)) return `لوريال ${s}`;
+  if (/(?:ال|أل|اول)ترا\s*دو|ultra\s*d/i.test(s) && !/[غج]ار[ن]|garnier/i.test(s)) return `غارنييه ${s}`;
+  return s;
+};
+const words = (t: string): string =>
   SHARED.reduce((a, [re, to]) => a.replace(re, to), t.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))).replace(/\s+/g, ' ').trim();
 
 /** Lines sold side by side under nearly the same name: [belongs to it, only matters when]. */
@@ -70,7 +77,7 @@ export class NahdiIndex {
         if (list) list.push(i);
         else ix.posts.set(t, [i]);
       }
-      if (i % 150 === 149) await pause();
+      if (i % 40 === 39) await pause();
     }
     for (const [t, l] of ix.posts) ix.idf.set(t, Math.log(1 + items.length / l.length));
     for (const g of sets) ix.weight.push(Math.sqrt([...g].reduce((a, t) => a + ix.idf.get(t)! ** 2, 0)) || 1);

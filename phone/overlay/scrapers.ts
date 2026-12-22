@@ -53,5 +53,8 @@ export async function scrapeProductAllStores(
 
 /** Load ahead what the first lookup would otherwise wait for. Dar Al Amirat's sitemap is big: Wi-Fi only. */
 export async function warm(onWifi: boolean): Promise<void> {
-  await Promise.allSettled([barcodeEngines.niceone?.('00000000'), warmNahdi(), onWifi ? upstream.warmScraperConfig() : undefined]);
+  // One after the other: together they crowd a phone's connection and the first one times out
+  await barcodeEngines.niceone?.('00000000').catch(() => null);
+  await warmNahdi().catch(() => undefined);
+  if (onWifi) await upstream.warmScraperConfig().catch(() => undefined);
 }
