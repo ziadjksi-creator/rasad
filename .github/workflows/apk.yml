@@ -14,11 +14,9 @@ jobs:
     env:
       APP_BUILD: ${{ github.run_number }}
       VITE_BUILD: '0'   # older than any published update, so a fresh install also exercises the updater
-      VITE_OTA_MANIFESTS: https://raw.githubusercontent.com/ziadjksi-creator/rasad-studio/ota/latest.json,https://raw.githubusercontent.com/ziadjksi-creator/rasad/ota/latest.json
+      VITE_OTA_MANIFESTS: https://raw.githubusercontent.com/ziadjksi-creator/rasad/ota/latest.json
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with: { repository: ziadjksi-creator/rasad-studio, ref: main, path: upstream }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/setup-java@v4

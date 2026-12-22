@@ -1,10 +1,9 @@
 name: phone-update
-# Builds the phone app from the AI Studio project (rasad-studio) + this repo's phone layer, tests it and
-# publishes it as an over-the-air update in the repository that called it. Phones pick the newest.
+# Every push to main: build the phone app (upstream/ = AI Studio code, phone/ = phone layer), test it and
+# publish it as an over-the-air update.
 on:
   push:
     branches: [main]
-  workflow_call:
   workflow_dispatch:
 permissions:
   contents: write
@@ -17,21 +16,17 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-        with: { repository: ziadjksi-creator/rasad, ref: main, fetch-depth: 0 }
-      - uses: actions/checkout@v4
-        with: { repository: ziadjksi-creator/rasad-studio, ref: main, fetch-depth: 0, path: upstream }
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci --no-audit --no-fund
       - run: npm test
       - name: Build
         run: |
-          # commits on both sides: always grows, and equal for equal content
-          N=$(( $(git rev-list --count HEAD) + $(git -C upstream rev-list --count HEAD) ))
+          N=$(git rev-list --count HEAD)
           echo "VITE_BUILD=$N" >> "$GITHUB_ENV"
           export VITE_BUILD=$N
-          B=https://raw.githubusercontent.com/ziadjksi-creator
-          export VITE_OTA_MANIFESTS=$B/rasad-studio/ota/latest.json,$B/rasad/ota/latest.json
+          export VITE_OTA_MANIFESTS=https://raw.githubusercontent.com/${{ github.repository }}/ota/latest.json
           npm run build
       - name: Try it before publishing
         run: |

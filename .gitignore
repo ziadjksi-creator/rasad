@@ -4,5 +4,8 @@ results/
 *.log
 .env*
 *.apk
-# The AI Studio project (repository rasad-studio) is checked out here at build time
-upstream/
+# Never publish the product list or prices
+upstream/data/
+upstream/src/data/
+upstream/public/
+upstream/.aistudio/

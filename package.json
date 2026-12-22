@@ -4,7 +4,6 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "studio": "git clone --depth 1 https://github.com/ziadjksi-creator/rasad-studio upstream",
     "build": "node tools/deps.mjs && vite build",
     "typecheck": "tsc",
     "test": "tsx --test --test-force-exit test/*.test.ts",
