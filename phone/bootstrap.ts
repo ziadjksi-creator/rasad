@@ -127,3 +127,6 @@ startUpdates(ready, async () => {
   const r = await window.fetch('/api/scrape/status');
   return Boolean((await r.json()).job?.running);
 });
+
+// Shown under the page title (phone.css)
+document.documentElement.style.setProperty('--app-version', `"إصدار ${APP_VERSION}"`);

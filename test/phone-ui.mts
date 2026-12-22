@@ -64,6 +64,7 @@ if (GATE) {
   await until((d) => d.catalog.length === 1 && d.prices['3610340673801'], 40);
   await page.waitForTimeout(1500);
   assert.ok((await page.evaluate(() => document.body.innerText)).length > 200, 'the screen is empty');
+  assert.match(await page.evaluate(() => getComputedStyle(document.querySelector('header.sticky .truncate')!, '::after').content), /إصدار 1\.0\.\d+/, 'version under the title');
   await shot('gate'); await noSideScroll('home');
   assert.deepEqual(errors, []);
   console.log('gate OK');
