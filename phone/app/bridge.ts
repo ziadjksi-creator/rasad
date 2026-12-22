@@ -63,6 +63,7 @@ export async function goHome(): Promise<void> {
   await pause(60);
 }
 
+/** Uses the app's own search box, so its list and counters stay in step. */
 export async function lookup(code: string): Promise<void> {
   await goHome();
   const input = await find(() => document.querySelector<HTMLInputElement>('main input[aria-label="باركود صنف واحد"]'));
@@ -70,7 +71,6 @@ export async function lookup(code: string): Promise<void> {
   type(input, code);
   await pause(80);
   input.form.requestSubmit();
-  toast(`جارٍ البحث عن ${code}`);
 }
 
 export async function lookupMany(codes: string[]): Promise<void> {

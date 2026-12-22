@@ -75,6 +75,11 @@
 .ph-stores b { font-size: 16px; font-variant-numeric: tabular-nums; }
 .ph-stores a { display: grid; place-items: center; height: 44px; color: var(--mut); }
 .ph-stores [data-best] { background: #f0fdf4; } .ph-stores [data-best] b { color: #15803d; }
+.ph-stores small { font-size: 13px; color: var(--mut); }
+.ph-stores .ph-spin { color: var(--g); }
+.ph-stores b[data-old] { opacity: 0.45; }
+.ph-pop { animation: ph-pop 0.22s ease-out; }
+@keyframes ph-pop { from { transform: scale(0.7); opacity: 0; } }
 .ph-field { display: block; margin-top: 20px; }
 .ph-field > span { display: block; font-size: 15px; font-weight: 700; margin-bottom: 8px; }
 .ph-field > div { display: flex; gap: 10px; }
@@ -93,6 +98,7 @@
 .ph-sheet footer button[data-on] { background: var(--gs) !important; color: var(--g) !important; border-color: var(--g) !important; }
 
 /* scanner */
+#phone-app .ph-zoom { position: absolute; z-index: 2; left: 50%; top: calc(50% + min(21vw, 110px) + 18px); transform: translateX(-50%); min-width: 58px; height: 40px; border-radius: 99px; background: rgb(11 18 32 / 0.65); color: #fff; font-weight: 700; }
 .ph-scan { position: fixed; inset: 0; z-index: 80; background: #0b1220; color: #fff; }
 .ph-scan video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .ph-scan-top { z-index: 2; position: absolute; inset: 14px 14px auto; display: flex; align-items: center; justify-content: space-between; }

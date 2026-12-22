@@ -99,6 +99,16 @@ try {
   const items = [['3610340673849', 'بلسم لوريال باريس جليكو جلوس 360 مل'], ['3610340673863', 'شامبو لوريال باريس جليكو جلوس 600 مل'],
     ['3610340673788', 'شامبو لوريال باريس جليكو جلوس 200مل'], ['8700216684699', 'شامبو للشعر هيربل بزيت الارغان المغربي 400مل'],
     ['3610340670992', 'شامبو لوريال باريس الفيف هيالورون بيور 200 مل'], ['6281006438828', 'شامبو شعر كلير 700 مل لتساقط الشعر رجال']].map(([id, name]) => ({ id, name }));
+  // how long after a scan each price shows
+  for (const code of ['3610340673849', '8700216684699', '6281006438828', '3610340670992']) {
+    const t = await ev(`(async()=>{const t0=Date.now();let done=false,ms={},seen={};
+      const p=fetch('/api/lookup/one',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({barcode:'${code}'})}).then(r=>r.json()).then(d=>{done=true;return d});
+      while(!done){const s=await fetch('/api/phone/live?id=${code}').then(r=>r.json());
+        for(const [k,v] of Object.entries(s.stores||{}))if(v&&v.found&&!(k in seen))seen[k]=Date.now()-t0;
+        await new Promise(r=>setTimeout(r,60))}
+      const d=await p;return {seen,total:Date.now()-t0,found:Object.values(d.record.stores).filter(x=>x.found).length}})()`);
+    say(`timing ${code}: ${JSON.stringify(t)}`);
+  }
   await ev(`fetch('/api/catalog/import',{method:'POST',headers:{'Content-Type':'application/json'},body:${JSON.stringify(JSON.stringify({ mode: 'replace', clearOldPrices: true, autoStart: true, items }))}}).then(r=>r.json()).then(()=>1)`);
   await sleep(3);
   await until(`fetch('/api/catalog').then(r=>r.json()).then(d=>!d.job.running&&Object.keys(d.prices).length===6)`, 150, 'list scan');

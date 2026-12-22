@@ -4,6 +4,7 @@
  */
 import type { ProductItem, ProductPriceRecord, StoreKey } from '../upstream/src/types';
 import { STORE_KEYS } from '../upstream/src/types';
+import * as live from './live';
 import { kvGet, kvSet } from './storage';
 
 export interface HistoryPoint { t: string; p: Partial<Record<StoreKey, number>> }
@@ -87,6 +88,8 @@ export function phoneApi(method: string, path: string, body: any, data: () => Pr
       return Promise.resolve({ watch: watch.map((w) => w.id), latestEvent: events[0]?.t ?? null, events: events.length });
     case 'GET /api/phone/watch':
       return data().then((d) => ({ items: watch.map((w) => ({ ...view(d, w.id), id: w.id })), events: events.slice(0, 100) }));
+    case 'GET /api/phone/live':
+      return Promise.resolve(live.status(url.searchParams.get('id') || ''));
     case 'GET /api/phone/product':
       return data().then((d) => view(d, url.searchParams.get('id') || ''));
     case 'POST /api/phone/watch':

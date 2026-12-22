@@ -1,23 +1,27 @@
 import { App as NativeApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { useEffect, useRef, useState } from 'react';
-import { prepareZXingModule, readBarcodes, type ReaderOptions } from 'zxing-wasm/reader';
-import wasmUrl from 'zxing-wasm/reader/zxing_reader.wasm?url';
-import { buzz, lookup, lookupMany, useLayer } from './bridge';
+import type { DecodeReply, DecodeRequest } from './decode.worker';
+import { buzz, lookupMany, useLayer } from './bridge';
 import { Camera, Flashlight, Loader2, Trash2, X } from './icons';
 
-prepareZXingModule({ overrides: { locateFile: (p: string, prefix: string) => (p.endsWith('.wasm') ? wasmUrl : prefix + p) } });
-const OPTIONS: ReaderOptions = { formats: ['EAN-13', 'EAN-8', 'UPC-A', 'UPC-E', 'Code128'], tryHarder: true, maxNumberOfSymbols: 1 };
+// One decoder for the app's life: started ahead of time, so the first scan does not wait for it
+let decoder: Worker | null = null;
+export function warmDecoder(): Worker {
+  return (decoder ??= new Worker(new URL('./decode.worker.ts', import.meta.url), { type: 'module' }));
+}
+
 const APK_WITH_CAMERA = 9;
 const APK_URL = 'https://github.com/ziadjksi-creator/rasad/releases/latest/download/rasad.apk';
 
-export function Scanner({ onClose }: { onClose: () => void }) {
+export function Scanner({ onClose, onCode }: { onClose: () => void; onCode: (code: string) => void }) {
   useLayer(onClose);
   const video = useRef<HTMLVideoElement>(null);
   const [state, setState] = useState<'starting' | 'on' | 'denied' | 'old-apk'>('starting');
   const [many, setMany] = useState(false);
   const [codes, setCodes] = useState<string[]>([]);
   const [torch, setTorch] = useState<boolean | null>(null);
+  const [zoom, setZoom] = useState<number | null>(null);
   const manyRef = useRef(many);
   manyRef.current = many;
   const track = useRef<MediaStreamTrack | null>(null);
@@ -27,51 +31,76 @@ export function Scanner({ onClose }: { onClose: () => void }) {
     let stream: MediaStream | null = null;
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    const worker = warmDecoder();
     let candidate = '';
     let ignore = '';
+    let frame = 0;
 
-    const loop = async (): Promise<void> => {
-      const v = video.current;
-      if (stopped || !v) return;
-      if (v.readyState >= 2 && v.videoWidth > 0) {
-        // Only the band inside the frame: faster, and never reads the neighbour's barcode
-        const w = v.videoWidth;
-        const h = Math.round(v.videoHeight * 0.45);
-        const scale = Math.min(1, 1100 / w);
+    /** The next camera frame, never the same one twice. */
+    const nextFrame = (v: HTMLVideoElement): Promise<void> =>
+      new Promise((done) => {
+        if ('requestVideoFrameCallback' in v) v.requestVideoFrameCallback(() => done());
+        else setTimeout(done, 33);
+      });
+    const decode = (msg: DecodeRequest): Promise<DecodeReply> =>
+      new Promise((done) => {
+        worker.onmessage = (e: MessageEvent<DecodeReply>) => done(e.data);
+        worker.postMessage(msg, [msg.image.data.buffer]);
+      });
+
+    const loop = async (v: HTMLVideoElement): Promise<void> => {
+      while (!stopped) {
+        await nextFrame(v);
+        if (stopped || !v.videoWidth) continue;
+        // Only the band inside the frame: faster, and never reads the neighbour's barcode.
+        // Two quick passes on a small picture, then a careful one at full detail.
+        const deep = ++frame % 3 === 0;
+        const w = Math.round(v.videoWidth * 0.94);
+        const h = Math.round(v.videoHeight * (deep ? 0.42 : 0.24));
+        const scale = Math.min(1, (deep ? 1280 : 800) / w);
         canvas.width = Math.round(w * scale);
         canvas.height = Math.round(h * scale);
-        ctx.drawImage(v, 0, (v.videoHeight - h) / 2, w, h, 0, 0, canvas.width, canvas.height);
-        const found = await readBarcodes(ctx.getImageData(0, 0, canvas.width, canvas.height), OPTIONS).catch(() => []);
-        let code = found[0]?.text.trim() || '';
-        if (/^0\d{12}$/.test(code)) code = code.slice(1); // UPC-A read as EAN-13
+        ctx.drawImage(v, (v.videoWidth - w) / 2, (v.videoHeight - h) / 2, w, h, 0, 0, canvas.width, canvas.height);
+        const hit = await decode({ image: ctx.getImageData(0, 0, canvas.width, canvas.height), deep });
         if (stopped) return;
-        // Two equal reads in a row, so a blurred frame never yields a wrong number
-        if (code && code === candidate && code !== ignore) {
-          ignore = code;
-          buzz([40, 30, 40]);
-          if (!manyRef.current) {
-            stopped = true;
-            onClose();
-            void lookup(code);
-            return;
-          }
-          setCodes((c) => (c.includes(code) ? c : [code, ...c]));
-        }
+        let code = hit.text;
+        if (!code) continue;
+        // EAN-13/UPC-A carry a check digit and are accepted at once; short or free-form codes need a second equal read
+        const checked = /^\d{12,13}$/.test(code) && /EAN-?13|UPC-?A/i.test(hit.format);
+        if (/^0\d{12}$/.test(code)) code = code.slice(1); // UPC-A read as EAN-13
+        const sure = checked || code === candidate;
         candidate = code;
+        if (!sure || code === ignore) continue;
+        ignore = code;
+        buzz([40, 30, 40]);
+        if (!manyRef.current) {
+          stopped = true;
+          onCode(code);
+          return;
+        }
+        setCodes((c) => (c.includes(code) ? c : [code, ...c]));
       }
-      setTimeout(() => void loop(), 110);
     };
 
     (async () => {
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } });
+        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } } });
         if (stopped) return stream.getTracks().forEach((t) => t.stop());
         track.current = stream.getVideoTracks()[0];
-        if ((track.current.getCapabilities?.() as { torch?: boolean } | undefined)?.torch) setTorch(false);
+        const can = (track.current.getCapabilities?.() || {}) as { torch?: boolean; focusMode?: string[]; zoom?: { min: number; max: number } };
+        if (can.torch) setTorch(false);
+        // Phones cannot focus on something held very close: a little zoom lets the code fill the frame from further away
+        const tune: Record<string, unknown> = {};
+        if (can.focusMode?.includes('continuous')) tune.focusMode = 'continuous';
+        if (can.zoom && can.zoom.max >= 2) {
+          tune.zoom = Math.max(can.zoom.min, 1.7);
+          setZoom(1.7);
+        }
+        if (Object.keys(tune).length) void track.current.applyConstraints({ advanced: [tune as MediaTrackConstraintSet] }).catch(() => undefined);
         video.current!.srcObject = stream;
         await video.current!.play();
         setState('on');
-        void loop();
+        void loop(video.current!);
       } catch {
         const old = Capacitor.isNativePlatform() && Number((await NativeApp.getInfo()).build) < APK_WITH_CAMERA;
         if (!stopped) setState(old ? 'old-apk' : 'denied');
@@ -86,6 +115,11 @@ export function Scanner({ onClose }: { onClose: () => void }) {
   const toggleTorch = (): void => {
     const on = !torch;
     void track.current?.applyConstraints({ advanced: [{ torch: on } as MediaTrackConstraintSet] }).then(() => setTorch(on)).catch(() => undefined);
+  };
+
+  const toggleZoom = (): void => {
+    const z = zoom === 1 ? 1.7 : 1;
+    void track.current?.applyConstraints({ advanced: [{ zoom: z } as MediaTrackConstraintSet] }).then(() => setZoom(z)).catch(() => undefined);
   };
 
   return (
@@ -104,6 +138,7 @@ export function Scanner({ onClose }: { onClose: () => void }) {
 
       {state === 'starting' && <div className="ph-scan-msg"><Loader2 className="ph-spin" /> جارٍ فتح الكاميرا</div>}
       {state === 'on' && <div className="ph-scan-frame"><i /></div>}
+      {state === 'on' && zoom !== null && <button type="button" className="ph-zoom" aria-label="تقريب الكاميرا" onClick={toggleZoom}>{zoom === 1 ? '1×' : '1.7×'}</button>}
       {state === 'denied' && (
         <div className="ph-scan-msg"><Camera /> الكاميرا غير مسموحة. فعّل إذن الكاميرا للتطبيق من إعدادات الهاتف ثم افتح الماسح من جديد.</div>
       )}

@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
-import type { ProductItem, ProductPriceRecord } from '../../upstream/src/types';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ProductItem, ProductPriceRecord, StorePriceResult } from '../../upstream/src/types';
 import type { HistoryPoint, WatchEntry } from '../history';
 import { toast } from '../toast';
 import { api, buzz, sar, shareText, STORES, storeName, useLayer } from './bridge';
 import { PriceHistory } from './Chart';
-import { ExternalLink, RefreshCw, Share2, Star, X } from './icons';
+import { ExternalLink, Loader2, RefreshCw, Share2, Star, X } from './icons';
 
 export interface ProductView { product: ProductItem | null; record: ProductPriceRecord | null; history: HistoryPoint[]; watch: WatchEntry | null }
 
@@ -17,13 +17,46 @@ export function summaryText(v: ProductView): string {
   return [name, v.product?.id || v.watch?.id, '', ...lines].join('\n');
 }
 
-export function ProductSheet({ id, onClose }: { id: string; onClose: () => void }) {
+interface LiveStatus { busy: boolean; stores?: Record<string, StorePriceResult | null> }
+
+/** `scanned`: opened by the camera, a lookup is on its way and prices appear as each store answers. */
+export function ProductSheet({ id, scanned: fromScan = false, onClose }: { id: string; scanned?: boolean; onClose: () => void }) {
   useLayer(onClose);
+  const [scanned] = useState(fromScan);
   const [view, setView] = useState<ProductView | null>(null);
   const [target, setTarget] = useState('');
   const [busy, setBusy] = useState(false);
+  const [live, setLive] = useState<LiveStatus>({ busy: scanned });
+  const answered = useRef(0);
   const load = useCallback(() => api<ProductView>(`/api/phone/product?id=${encodeURIComponent(id)}`).then((v) => (setView(v), v)), [id]);
   useEffect(() => void load().then((v) => setTarget(v.watch?.target ? String(v.watch.target) : '')), [load]);
+
+  // Follow the lookup: poll fast while it runs, then show the stored result
+  const following = scanned || busy;
+  useEffect(() => {
+    if (!following) return;
+    let on = true;
+    let started = false;
+    const t0 = Date.now();
+    const tick = async (): Promise<void> => {
+      const s = await api<LiveStatus>(`/api/phone/live?id=${encodeURIComponent(id)}`).catch(() => null);
+      if (!on) return;
+      if (s?.busy) {
+        started = true;
+        setLive(s);
+        const n = Object.values(s.stores || {}).filter((x) => x?.found).length;
+        if (n > answered.current) buzz(8);
+        answered.current = n;
+      } else if (started || Date.now() - t0 > 4000) {
+        await load().catch(() => undefined);
+        if (on) setLive({ busy: false });
+        return;
+      }
+      setTimeout(() => void tick(), 120);
+    };
+    void tick();
+    return () => { on = false; };
+  }, [following, id, load]);
 
   const setWatch = async (body: { on?: boolean; target?: number | null }): Promise<void> => {
     try {
@@ -53,7 +86,15 @@ export function ProductSheet({ id, onClose }: { id: string; onClose: () => void 
     }
   };
 
-  const low = view?.record?.lowestPrice ?? null;
+  // The last known price stays on screen, dimmed, until its store answers
+  const row = (k: string): StorePriceResult | null | undefined =>
+    (live.busy ? live.stores?.[k] : null) ?? view?.record?.stores?.[k as keyof typeof view.record.stores];
+  const waiting = (k: string): boolean => live.busy && (!live.stores || live.stores[k] === null);
+  const found = Object.keys(STORES).filter((k) => row(k)?.found && row(k)?.price);
+  const low = found.length ? Math.min(...found.map((k) => row(k)!.price!)) : null;
+  const best = found.find((k) => row(k)!.price === low);
+  const placeholder = !view?.product || /^منتج باركود/.test(view.product.name);
+  const title = (placeholder && found.length ? row(found[0])!.title : null) || view?.product?.name || view?.watch?.name;
   const watched = Boolean(view?.watch);
   const goal = view?.watch?.target ?? null;
   return (
@@ -61,20 +102,20 @@ export function ProductSheet({ id, onClose }: { id: string; onClose: () => void 
       <button type="button" className="ph-dim" aria-label="إخفاء اللوحة" onClick={onClose} />
       <section className="ph-sheet" role="dialog" aria-label="متابعة المنتج">
         <header>
-          <h2>{view?.product?.name || view?.watch?.name || '...'}</h2>
+          <h2>{title || <span dir="ltr">{id}</span>}</h2>
           <button type="button" aria-label="إخفاء" onClick={onClose}><X size={20} /></button>
         </header>
-        {view && (
+        {(view || scanned) && (
           <div className="ph-sheet-body">
             <div className="ph-stores">
               {Object.keys(STORES).map((k) => {
-                const s = view.record?.stores?.[k as keyof typeof view.record.stores];
+                const s = row(k);
                 const ok = s?.found && s.price;
                 return (
-                  <div key={k} data-best={(ok && view.record?.lowestStore === k) || undefined}>
+                  <div key={k} data-best={best === k || undefined}>
                     <span>{storeName(k)}</span>
-                    <b>{ok ? sar(s.price!) : '—'}</b>
-                    {ok && s.url ? <a href={s.url} target="_blank" rel="noreferrer" aria-label={`فتح ${storeName(k)}`}><ExternalLink size={15} /></a> : <i />}
+                    {ok ? <b className="ph-pop" key={s!.scrapedAt} data-old={waiting(k) || undefined}>{sar(s!.price!)}</b> : waiting(k) ? <Loader2 size={17} className="ph-spin" /> : <small>{s?.matchMethod === 'error' ? 'تعذر الجلب' : 'غير متوفر'}</small>}
+                    {ok && s?.url ? <a href={s.url} target="_blank" rel="noreferrer" aria-label={`فتح ${storeName(k)}`}><ExternalLink size={15} /></a> : <i />}
                   </div>
                 );
               })}
@@ -91,15 +132,15 @@ export function ProductSheet({ id, onClose }: { id: string; onClose: () => void 
             </label>
 
             <h3>سجل السعر</h3>
-            <PriceHistory points={view.history} target={goal} />
+            <PriceHistory points={view?.history || []} target={goal} />
           </div>
         )}
         <footer>
-          <button type="button" data-on={watched || undefined} disabled={!view} onClick={() => void setWatch({ on: !watched })}>
+          <button type="button" data-on={watched || undefined} disabled={!view?.product} onClick={() => void setWatch({ on: !watched })}>
             <Star size={18} fill={watched ? 'currentColor' : 'none'} />{watched ? 'متابَع' : 'تابِع'}
           </button>
-          <button type="button" disabled={busy || !view?.product} onClick={() => void refresh()}><RefreshCw size={18} className={busy ? 'ph-spin' : ''} />تحديث</button>
-          <button type="button" disabled={!view} onClick={() => view && void shareText(summaryText(view))}><Share2 size={18} />مشاركة</button>
+          <button type="button" disabled={busy || live.busy || !view?.product} onClick={() => void refresh()}><RefreshCw size={18} className={busy ? 'ph-spin' : ''} />تحديث</button>
+          <button type="button" disabled={!view || live.busy} onClick={() => view && void shareText(summaryText(view))}><Share2 size={18} />مشاركة</button>
         </footer>
       </section>
     </div>

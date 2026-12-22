@@ -120,9 +120,12 @@ await page.locator('.ph-screen').waitFor({ state: 'detached' });
 
 // camera: one code, then the multi mode
 await page.getByLabel('مسح باركود', { exact: true }).click();
-await page.getByLabel('إغلاق النافذة').waitFor({ timeout: 20000 });
-await page.getByRole('heading', { name: /جليكو جلوس 400/ }).waitFor();
+await page.locator('.ph-sheet').getByRole('heading', { name: /جليكو جلوس 400/ }).waitFor({ timeout: 20000 });
+await page.locator('.ph-stores b:not([data-old])').nth(3).waitFor();
+await page.waitForTimeout(1200); await shot('15-scan-result');
+assert.equal(await page.getByLabel('إغلاق النافذة').count(), 0, 'the page details window stays out of the way');
 await back();
+await page.locator('.ph-sheet').waitFor({ state: 'detached' });
 await page.getByLabel('مسح باركود', { exact: true }).click();
 await page.getByRole('button', { name: 'عدة أصناف' }).click();
 await page.waitForTimeout(200);

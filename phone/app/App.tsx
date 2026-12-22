@@ -1,10 +1,10 @@
 /** Phone-only screens living next to the AI Studio UI: bottom bar, scanner, watch list, price history. */
 import { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { activeTab, api, buzz, closeDrawer, drawerOpen, drawerProductId, navButtons, pasteCodes, pickExcel } from './bridge';
+import { activeTab, api, buzz, closeDrawer, lookup, drawerOpen, drawerProductId, navButtons, pasteCodes, pickExcel } from './bridge';
 import { BarChart3, BellRing, Boxes, ChevronUp, ClipboardPaste, FileSpreadsheet, Home, LineChart, Menu, ScanBarcode, Star } from './icons';
 import { ProductSheet } from './ProductSheet';
-import { Scanner } from './Scanner';
+import { Scanner, warmDecoder } from './Scanner';
 import { WatchScreen } from './WatchScreen';
 
 const SEEN = 'rasad.seenEvent';
@@ -16,6 +16,7 @@ function PhoneApp() {
   const [scan, setScan] = useState(false);
   const [watchOpen, setWatchOpen] = useState(false);
   const [sheet, setSheet] = useState<string | null>(null);
+  const [scanned, setScanned] = useState<string | null>(null);
   const [sum, setSum] = useState<Summary>({ watch: [], latestEvent: null });
   const [fresh, setFresh] = useState(false);
 
@@ -54,6 +55,37 @@ function PhoneApp() {
     return () => { clearInterval(t); removeEventListener('phone:changed', refresh); };
   }, [refresh]);
 
+  // Decoder and store indexes load quietly after start, so the first scan is as fast as the tenth
+  useEffect(() => {
+    const t = setTimeout(() => {
+      warmDecoder();
+      void api('/api/phone/warm').catch(() => undefined);
+    }, 1500);
+    return () => clearTimeout(t);
+  }, []);
+  // A scan shows its own sheet; the page's details window would only repeat it
+  useEffect(() => {
+    if (!scanned) return;
+    if (ui.drawer === scanned) {
+      closeDrawer();
+      setScanned(null);
+      return;
+    }
+    const t = setTimeout(() => setScanned(null), 45_000); // the lookup never opened one
+    return () => clearTimeout(t);
+  }, [scanned, ui.drawer]);
+
+  const openScan = (): void => {
+    void api('/api/phone/warm').catch(() => undefined);
+    setScan(true);
+  };
+  const onCode = (code: string): void => {
+    setScan(false);
+    setWatchOpen(false);
+    setScanned(code);
+    setSheet(code);
+    void lookup(code);
+  };
   const go = (i: number): void => {
     buzz(8);
     setWatchOpen(false);
@@ -82,7 +114,7 @@ function PhoneApp() {
       {ui.empty && ui.tab === 0 && !watchOpen && !ui.drawer && (
         <div className="ph-start">
           <h2>ابدأ بإضافة أصنافك</h2>
-          <button type="button" onClick={() => setScan(true)}><ScanBarcode size={24} /><b>امسح باركود</b><span>بالكاميرا، صنف أو عدة أصناف</span></button>
+          <button type="button" onClick={openScan}><ScanBarcode size={24} /><b>امسح باركود</b><span>بالكاميرا، صنف أو عدة أصناف</span></button>
           <button type="button" onClick={() => void pickExcel()}><FileSpreadsheet size={24} /><b>ارفع ملف إكسيل</b><span>الفحص يبدأ تلقائياً</span></button>
           <button type="button" onClick={() => void pasteCodes()}><ClipboardPaste size={24} /><b>الصق باركودات</b><span>باركود في كل سطر</span></button>
         </div>
@@ -101,13 +133,13 @@ function PhoneApp() {
         <nav className="ph-nav" aria-label="التنقل الرئيسي">
           <button type="button" data-on={(ui.tab === 0 && !watchOpen) || undefined} onClick={() => go(0)}><Home size={22} />الأسعار</button>
           <button type="button" data-on={(ui.tab === 1 && !watchOpen) || undefined} onClick={() => go(1)}><BarChart3 size={22} />التحليلات</button>
-          <button type="button" className="ph-fab" aria-label="مسح باركود" onClick={() => { buzz(); setScan(true); }}><ScanBarcode size={28} /></button>
+          <button type="button" className="ph-fab" aria-label="مسح باركود" onClick={() => { buzz(); openScan(); }}><ScanBarcode size={28} /></button>
           <button type="button" data-on={watchOpen || undefined} data-dot={(fresh && !watchOpen) || undefined} onClick={openWatch}><Star size={22} />المتابعة</button>
           <button type="button" data-on={(ui.tab > 1 && !watchOpen) || undefined} onClick={menu}>{ui.tab > 1 ? <Boxes size={22} /> : <Menu size={22} />}المزيد</button>
         </nav>
       )}
-      {sheet && <ProductSheet key={sheet} id={sheet} onClose={() => setSheet(null)} />}
-      {scan && <Scanner onClose={() => setScan(false)} />}
+      {sheet && <ProductSheet key={sheet} id={sheet} scanned={sheet === scanned} onClose={() => setSheet(null)} />}
+      {scan && <Scanner onClose={() => setScan(false)} onCode={onCode} />}
     </>
   );
 }

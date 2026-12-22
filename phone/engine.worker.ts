@@ -6,6 +6,7 @@ import { network } from './shims/globals';
 import { handle, ready, runStartup } from './shims/express';
 import { preload, writeFileSync } from './shims/fs';
 import { clearHistory, loadHistory, phoneApi } from './history';
+import * as live from './live';
 import type { ApiReply, FromWorker, NetResponse, ToWorker } from './protocol';
 import { kvAll, kvDelete, kvGet, kvSet } from './storage';
 
@@ -82,6 +83,10 @@ const job = async (): Promise<any> => JSON.parse((await handle('GET', '/api/scra
 
 async function api(method: string, path: string, body: any): Promise<ApiReply> {
   const route = path.split('?')[0];
+  if (route === '/api/phone/warm') {
+    void import('./overlay/scrapers').then((m) => m.warm(network.onWifi));
+    return { status: 200, type: 'application/json', text: '{}' };
+  }
   if (route.startsWith('/api/phone/')) {
     const answer = phoneApi(method, path, body, async () => JSON.parse((await handle('GET', '/api/catalog', {})).text));
     if (answer) return { status: 200, type: 'application/json', text: JSON.stringify(await answer) };
@@ -93,7 +98,10 @@ async function api(method: string, path: string, body: any): Promise<ApiReply> {
     if (body?.mode !== 'merge') for (const w of [...waiting.values()]) w.reject(new Error('stopped'));
     for (let i = 0; i < 150 && (await job())?.running; i++) await new Promise((r) => setTimeout(r, 100));
   }
-  const reply = await handle(method, path, body);
+  // Single lookups report store by store (see live.ts)
+  const single = route === '/api/lookup/one' ? body?.barcode : route === '/api/scrape/one' ? body?.productId : null;
+  if (typeof single === 'string') live.begin(single.trim());
+  const reply = await handle(method, path, body).finally(() => typeof single === 'string' && live.end(single.trim()));
   if (method === 'POST' && reply.status === 200) {
     if (route === '/api/cache/clear') clearHistory();
     if (route === '/api/catalog/import' && body?.mode === 'replace') {
