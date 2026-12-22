@@ -1,12 +1,11 @@
-import { CARE, ucpInit } from './catalog/stores';
-const post = async (u: string, init: any) => { const t = Date.now(); const r = await fetch(u, { ...init, signal: AbortSignal.timeout(60000) }); const x = await r.text(); return { s: r.status, x, ms: Date.now() - t, h: r.headers }; };
-const base = 'https://care-outlet.com/api/v1/ucp';
-const ids: string[] = []; const skus: string[] = []; const pids: string[] = [];
-for (let c = 1; c <= 3; c++) { const s = await post(CARE, ucpInit({ filters: { price: { min: 1500, max: 1999 } }, pagination: { limit: 100, cursor: String(c) } })); console.log('search', c, s.s, s.ms, s.x.length); const d = JSON.parse(s.x); if (c === 1) console.log(JSON.stringify(d.products[0]).slice(0, 1500), JSON.stringify(d.pagination)); for (const p of d.products) { pids.push(p.id); for (const v of p.variants) { ids.push(v.id); skus.push(v.sku); } } }
-console.log(ids.length, 'variants', pids.length, 'products', ids.slice(0, 3), pids.slice(0, 3));
-for (const [name, body] of [['3 product ids', { ids: pids.slice(0, 3) }], ['3 variant ids', { ids: ids.slice(0, 3) }], ['3 skus', { ids: skus.slice(0, 3) }], ['50 ids', { ids: ids.slice(0, 50) }], ['100 ids', { ids: ids.slice(0, 100) }], ['250 ids', { ids: ids.slice(0, 250) }]] as [string, any][]) {
-  const r = await post(`${base}/catalog/lookup`, ucpInit(body)); let n = -1; try { n = JSON.parse(r.x).products.length; } catch {} console.log('lookup', name, r.s, r.ms + 'ms', r.x.length, 'products', n, n < 1 ? r.x.slice(0, 400) : '');
+import { algoliaInit, type Index } from './catalog/algolia';
+import { NAHDI, UNITED } from './catalog/stores';
+const post = async (u: string, init: any) => { const t = Date.now(); const r = await fetch(u, { ...init, signal: AbortSignal.timeout(40000) }); const x = await r.text(); return { s: r.status, x, ms: Date.now() - t }; };
+const base = (a: Index) => `https://${a.app.toLowerCase()}-dsn.algolia.net/1/indexes`;
+for (const filters of ['hidden_item:Regular', 'hidden_item:OOS']) {
+  const q = await post(`${base(NAHDI)}/${NAHDI.index}/query`, algoliaInit(NAHDI, { query: '', hitsPerPage: 1000, page: 0, filters, attributesToRetrieve: ['sku', 'name'], attributesToHighlight: [] })); const hits = JSON.parse(q.x).hits as any[];
+  const g = await post(`${base(NAHDI)}/*/objects`, algoliaInit(NAHDI, { requests: hits.map((h) => ({ indexName: 'prod_en_products', objectID: h.objectID, attributesToRetrieve: ['name', 'sku'] })) })); const r = JSON.parse(g.x).results as any[];
+  console.log(filters, hits.length, 'objects', g.s, g.ms + 'ms', g.x.length, 'found', r.filter(Boolean).length, 'same sku', r.filter((x, i) => x && x.sku === hits[i].sku).length, JSON.stringify(r.slice(0, 2)), hits[0].name);
 }
-for (const q of [skus[0], skus[5]]) { const r = await post(CARE, ucpInit({ query: q, pagination: { limit: 3 } })); let o: any; try { o = JSON.parse(r.x).products.map((p: any) => [p.title.slice(0, 40), p.variants.map((v: any) => v.sku)]); } catch {} console.log('query', q, r.s, r.ms + 'ms', JSON.stringify(o ?? r.x.slice(0, 200))); }
-// How it answers several at once
-const t = Date.now(); const all = await Promise.all([0, 1, 2, 3, 4, 5].map((i) => post(`${base}/catalog/lookup`, ucpInit({ ids: ids.slice(i * 50, i * 50 + 50) })))); console.log('6 lookups of 50 together', Date.now() - t, 'ms', all.map((r) => r.s).join(' '), [...all[0].h.entries()].filter(([k]) => /limit|retry|cache/i.test(k)).map((x) => x.join('=')).join('; '));
+const q = await post(`${base(NAHDI)}/${NAHDI.index}/query`, algoliaInit(NAHDI, { query: '', hitsPerPage: 1, attributesToHighlight: [] })); const o = JSON.parse(q.x).hits[0]; console.log(Object.keys(o).join(' ')); console.log(JSON.stringify(o).slice(0, 3000));
+const u = await post(`${base(UNITED)}/${UNITED.index}/query`, algoliaInit(UNITED, { query: '', hitsPerPage: 1, attributesToHighlight: [] })); const p = JSON.parse(u.x).hits[0]; console.log(Object.keys(p).join(' ')); console.log(JSON.stringify(p).slice(0, 2500));
