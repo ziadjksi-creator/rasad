@@ -93,15 +93,36 @@ function learn(code: string, gtin: string): void {
   }, 1500);
 }
 
+/** The shop said no: respect it and leave it alone for a while, instead of asking for every product. */
+const REST = 15 * 60 * 1000;
+let refusals = 0;
+let restUntil = 0;
+const REFUSED = 'موقع الدواء رفض الطلب';
+async function dawaaGet(url: string, headers: Record<string, string>, ms: number): Promise<string> {
+  if (Date.now() < restUntil) throw new Error(REFUSED);
+  try {
+    const text = await get(url, headers, ms);
+    refusals = 0;
+    return text;
+  } catch (e) {
+    if (!/HTTP (401|403|429)/.test(String(e))) throw e;
+    if (++refusals >= 2) {
+      refusals = 0;
+      restUntil = Date.now() + REST;
+    }
+    throw new Error(REFUSED);
+  }
+}
+
 async function suggest(q: string): Promise<Found[]> {
-  const d = JSON.parse(await get(`${SITE}/api/search/suggest?lang=ar&q=${encodeURIComponent(q)}`, { Accept: 'application/json' }, 9000)) as { products?: Found[] };
+  const d = JSON.parse(await dawaaGet(`${SITE}/api/search/suggest?lang=ar&q=${encodeURIComponent(q)}`, { Accept: 'application/json' }, 9000)) as { products?: Found[] };
   return (d.products || []).filter((p) => p?.card?.code && p.card.name && p.href?.startsWith('/ar/p/'));
 }
 async function gtinOf(p: Found): Promise<string | null> {
   if (p.card.code in codes) return codes[p.card.code];
   try {
     // The data half of the page: half its size
-    const page = await get(SITE + p.href, { RSC: '1' }, 12000);
+    const page = await dawaaGet(SITE + p.href, { RSC: '1' }, 12000);
     const gtin = page.match(/gtin[^0-9]{1,12}(\d{8,14})/)?.[1] ?? '';
     learn(p.card.code, gtin);
     return gtin;

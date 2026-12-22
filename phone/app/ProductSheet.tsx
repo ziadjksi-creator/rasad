@@ -151,7 +151,7 @@ export function ProductSheet({ id, scanned: fromScan = false, onClose }: { id: s
                 return (
                   <div key={k} data-best={best === k || undefined}>
                     <span>{storeName(k)}</span>
-                    {ok ? <b className="ph-pop" key={s!.scrapedAt} data-old={waiting(k) || undefined}>{sar(s!.price!)}</b> : waiting(k) ? <Loader2 size={17} className="ph-spin" /> : <small>{s?.matchMethod === 'error' ? 'تعذر الجلب' : 'غير متوفر'}</small>}
+                    {ok ? <b className="ph-pop" key={s!.scrapedAt} data-old={waiting(k) || undefined}>{sar(s!.price!)}</b> : waiting(k) ? <Loader2 size={17} className="ph-spin" /> : <small>{s?.matchMethod === 'error' ? (/رفض/.test(s.error || '') ? 'الموقع رفض الطلب' : 'تعذر الجلب') : 'غير متوفر'}</small>}
                     {fixing === k ? <Loader2 size={16} className="ph-spin" />
                       : ok && !live.busy && view?.product ? <button type="button" aria-label={`المطابقة غلط: ${storeName(k)}`} aria-expanded={asking === k} onClick={() => setAsking(asking === k ? null : k)}><Flag size={16} /></button> : <i />}
                     {ok && s?.url ? <a href={s.url} target="_blank" rel="noreferrer" aria-label={`فتح ${storeName(k)}`}><ExternalLink size={15} /></a> : <i />}
