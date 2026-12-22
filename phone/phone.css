@@ -58,7 +58,7 @@ main a[class*="group-hover"] { opacity: 1 !important; padding: 6px; margin: -4px
   header.sticky span { color: #fff !important; }
   header.sticky button[aria-label="فتح القائمة"] { display: none; }
   header.sticky .truncate { font-size: 18px; }
-  header.sticky .truncate::after { content: var(--app-version); display: block; font-size: 12px; line-height: 1.5; font-weight: 500; opacity: 0.8; }
+  header.sticky span.truncate::after { content: var(--app-version); display: block; font-size: 12px; line-height: 1.5; font-weight: 500; opacity: 0.8; }
   header.sticky button:not([aria-label]) { background: rgb(255 255 255 / 0.16) !important; border-radius: 12px; padding: 9px 13px; font-size: 13px; }
   header.sticky .absolute { background: rgb(255 255 255 / 0.2) !important; height: 3px !important; }
   header.sticky .absolute > div { background: #86efac !important; }
