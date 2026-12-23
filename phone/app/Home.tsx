@@ -41,6 +41,18 @@ export function UpdateCard({ status, poke }: { status: Snapshot; poke: () => voi
   );
 }
 
+/** Nothing read yet and nothing running: on mobile data the first reading waits for a word from him. */
+export function FirstRead({ status, poke }: { status: Snapshot; poke: () => void }) {
+  if (status.running || Object.values(status.shelves).some((x) => x.at)) return null;
+  return (
+    <section className="card first" aria-label="أول قراءة للمتاجر">
+      <b>أسعار المتاجر لم تنزل على هاتفك بعد</b>
+      <p>تنزل وحدها على الواي فاي. على بيانات الجوال اضغط الزر، وأول مرة تستهلك حوالي 55 ميجا.</p>
+      <button type="button" className="main" onClick={() => { buzz(); void api('/api/update', {}).then(poke).catch((e: Error) => toast(e.message)); }}><RefreshCw size={18} />نزّل الأسعار الآن</button>
+    </section>
+  );
+}
+
 const Thumb = memo(function Thumb({ src }: { src: string | null }) {
   const [bad, setBad] = useState(false);
   return src && !bad ? <img src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBad(true)} /> : <span className="noimg"><Package size={20} /></span>;
@@ -177,6 +189,7 @@ export function Home({ status, kpis, poke, stock, setStock, onOpen, onScan, onOw
       </header>
 
       {status.running && <UpdateCard status={status} poke={poke} />}
+      <FirstRead status={status} poke={poke} />
       {!status.running && Boolean(last?.failed.length) && <p className="warn"><AlertTriangle size={16} />تعذر تحديث {last!.failed.map((k) => STORES[k].name).join(' و')}. الأسعار المعروضة لها قديمة.<button type="button" onClick={() => update({}, 'بدأ التحديث')}>إعادة</button></p>}
 
       <div className="tiles">{tiles.map(([k, label, n, color]) => (

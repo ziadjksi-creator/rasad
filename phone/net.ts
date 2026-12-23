@@ -66,6 +66,10 @@ export async function ask(method: string, path: string, body?: unknown): Promise
 
 const connection = (navigator as Navigator & { connection?: EventTarget & { type?: string } }).connection;
 const onWifi = (): boolean => connection?.type !== 'cellular';
-connection?.addEventListener('change', () => send({ t: 'network', wifi: onWifi() }));
-document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && send({ t: 'awake' }));
-send({ t: 'init', wifi: onWifi(), job: isJob });
+// Some phones change networks without a word: looked at again by the clock and whenever the app is seen
+let said = onWifi();
+const network = (): void => { if (onWifi() !== said) send({ t: 'network', wifi: (said = onWifi()) }); };
+connection?.addEventListener('change', network);
+setInterval(network, 20_000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { network(); send({ t: 'awake' }); } });
+send({ t: 'init', wifi: said, job: isJob });

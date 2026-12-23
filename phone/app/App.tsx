@@ -6,7 +6,7 @@ import { toast } from '../toast';
 import { APP_VERSION } from '../updates';
 import { AddScreen, type Brought, Start } from './Add';
 import { api, buzz, changed, num, useChanged, useEngine, useLayer } from './bridge';
-import { Home } from './Home';
+import { FirstRead, Home } from './Home';
 import { BarChart3, Boxes, ChevronUp, FileSpreadsheet, Home as HomeIcon, ListPlus, Loader2, Menu, ScanBarcode, Star, Store } from './icons';
 import { MarketScreen } from './Market';
 import { OwnScreen } from './OwnScreen';
@@ -97,7 +97,7 @@ export function App() {
   const home = (): void => setScreen('home');
   return (
     <div id="app">
-      {status.total === 0 ? <><header className="hd small"><div className="hd-top"><div><h1>رصد V2</h1><small>إصدار {APP_VERSION}</small></div></div></header><Start onCode={lookup} onScan={() => setScan(true)} onOwn={() => go('own')} onPaste={() => go('add')} /></>
+      {status.total === 0 ? <><header className="hd small"><div className="hd-top"><div><h1>رصد V2</h1><small>إصدار {APP_VERSION}</small></div></div></header><div className="first-wrap"><FirstRead status={status} poke={poke} /></div><Start onCode={lookup} onScan={() => setScan(true)} onOwn={() => go('own')} onPaste={() => go('add')} /></>
         : <main><Home status={status} kpis={kpis} poke={poke} stock={onStock} setStock={setStock} onOpen={open} onScan={() => setScan(true)} onOwn={() => go('own')} /></main>}
       {screen === 'market' && <MarketScreen onClose={home} onOpen={open} />}
       {screen === 'watch' && <WatchScreen onClose={home} onOpen={open} />}

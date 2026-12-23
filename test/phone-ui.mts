@@ -163,8 +163,20 @@ const sheet = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets['ال�
 const mine = sheet.find((r) => r['الباركود / Barcode'] === LOREAL.code)!;
 assert.deepEqual([mine['سعري / My price'], mine['أقل سعر / Lowest'], mine['المتجر / Store']], [19.95, 8.5, 'سيفورا']);
 
-// The phone's clock with the app closed: the same pages without a screen, asked by PriceJobService
+// On mobile data the first reading asks first
 await a.close();
+const mobile = await openApp(town(), async (ctx) => { await ctx.addInitScript(`Object.defineProperty(navigator, 'connection', { value: Object.assign(new EventTarget(), { type: 'cellular' }) });`); });
+await mobile.page.locator('.first').waitFor();
+await mobile.page.waitForTimeout(2500);
+assert.deepEqual(mobile.shops.asked, {});
+await mobile.shot('mobile-data');
+await mobile.page.locator('.first .main').tap();
+await mobile.settled();
+await mobile.page.locator('.first').waitFor({ state: 'detached' });
+assert.equal(Object.keys(mobile.shops.asked).length, 8);
+await mobile.close();
+
+// The phone's clock with the app closed: the same pages without a screen, asked by PriceJobService
 const night = await openApp(town(), async (ctx) => {
   await ctx.addInitScript(`window.__report = new Promise((ok) => { window.RasadJob = { done: ok, http(id, r) {
     const q = JSON.parse(r);

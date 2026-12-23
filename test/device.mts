@@ -70,7 +70,15 @@ try {
   await sleep(5); shot('2-after-update');
   say(`after self-update: ${await version()}`);
 
-  // Every shop, from end to end, for the first time
+  // Every shop, from end to end, for the first time. Right after boot the emulator is on mobile data: then it waits for a word
+  await sleep(45);
+  const kind = await ev('navigator.connection&&navigator.connection.type');
+  const by = (await status()).running || (await status()).done;
+  say(`network ${kind}, started by itself: ${Boolean(by)}`);
+  if (!by) {
+    if (kind !== 'cellular') throw new Error('nothing started');
+    shot('2b-ask'); await ev(`document.querySelector('.first .main').click()`);
+  }
   const net1 = sh('adb shell cat /proc/net/dev').replace(/ +/g, ' ');
   const read = await settled(420, 'first reading');
   say(`first reading: ${JSON.stringify(read.done)}`);
