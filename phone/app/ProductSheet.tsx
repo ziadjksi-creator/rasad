@@ -1,26 +1,22 @@
+/** One item: every shop's price, the user's own between them, following it, and putting a wrong match right. */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ProductItem, ProductPriceRecord, StorePriceResult } from '../../upstream/src/types';
-import type { HistoryPoint, WatchEntry } from '../history';
+import type { CompareRow } from '../engine/own';
 import { toast } from '../toast';
-import { api, buzz, sar, shareText, storeLetter, STORES, storeName, useLayer } from './bridge';
+import { BY_HAND, STORE_KEYS, STORES, type HistoryPoint, type ProductItem, type ProductPriceRecord, type StoreKey, type StorePriceResult, type WatchEntry } from '../types';
+import { ago, api, buzz, changed, day, digits, pct, sar, shareText, useLayer } from './bridge';
 import { PriceHistory } from './Chart';
-import type { CompareRow } from '../own';
-import { pctText } from './OwnScreen';
-import { ExternalLink, Flag, Loader2, Pencil, RefreshCw, Share2, Star, X } from './icons';
+import { Avatar } from './Home';
+import { ExternalLink, Flag, Loader2, Pencil, RefreshCw, Share2, Star, X, Zap } from './icons';
 
-export interface ProductView { product: ProductItem | null; record: ProductPriceRecord | null; history: HistoryPoint[]; watch: WatchEntry | null; rejected: string[] }
+export interface ProductView { product: ProductItem | null; record: ProductPriceRecord | null; history: HistoryPoint[]; watch: WatchEntry | null; rejected: StoreKey[] }
 
 export function summaryText(v: ProductView): string {
-  const name = v.product?.name || v.watch?.name || '';
-  const lines = Object.keys(STORES).map((k) => {
-    const s = v.record?.stores?.[k as keyof typeof v.record.stores];
-    return `${storeName(k)}: ${s?.found && s.price ? `${sar(s.price)} ر.س${v.record?.lowestStore === k ? ' ✅ الأرخص' : ''}` : k === 'dawaa' ? 'لم يُكتب سعره' : 'غير متوفر'}`;
+  const lines = STORE_KEYS.flatMap((k) => {
+    const s = v.record?.stores[k];
+    return s?.found && s.price ? [`${STORES[k].name}: ${sar(s.price)} ر.س${v.record?.lowestStore === k ? ' ✅ الأرخص' : ''}${s.offer ? ` (${s.offer})` : ''}`] : [];
   });
-  return [name, v.product?.id || v.watch?.id, '', ...lines].join('\n');
+  return [v.product?.name || v.watch?.name || '', v.product?.id || v.watch?.id, '', ...(lines.length ? lines : ['لا يوجد سعر حالياً'])].join('\n');
 }
-
-const toNumber = (t: string): number => Number(t.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace('٫', '.').replace(',', '.'));
-const day = (iso: string): string => new Date(iso).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long' });
 
 /** Numbers run to their new value instead of jumping. */
 function useCount(value: number | null): number | null {
@@ -43,235 +39,177 @@ function useCount(value: number | null): number | null {
   }, [value]);
   return n;
 }
-const Avatar = ({ store }: { store: string }) => <i className="lk-av" aria-hidden="true" style={{ background: STORES[store].color }}>{storeLetter(store)}</i>;
 
 /** Cheapest on the right, dearest on the left, and where the user's own price stands between them. */
-function Gauge({ prices, own }: { prices: [string, number][]; own: number | null }) {
+function Gauge({ prices, own }: { prices: [StoreKey, number][]; own: number | null }) {
   const values = prices.map(([, p]) => p);
   const min = Math.min(...values);
   const max = Math.max(...values);
   if (prices.length < 2 || max - min < 0.01) return null;
   const at = (p: number): string => `${Math.min(100, Math.max(0, ((p - min) / (max - min)) * 100))}%`;
   return (
-    <div className="lk-gauge" role="img" aria-label={`الأسعار من ${sar(min)} إلى ${sar(max)}`}>
+    <div className="gauge" role="img" aria-label={`الأسعار من ${sar(min)} إلى ${sar(max)}`}>
       <div>{prices.map(([k, p]) => <i key={k} style={{ right: at(p), background: STORES[k].color }} />)}{own !== null && <em style={{ right: at(own) }}>سعري</em>}</div>
       <p><span>الأرخص <b>{sar(min)}</b></span><span>الفرق <b>{sar(max - min)}</b></span><span>الأغلى <b>{sar(max)}</b></span></p>
     </div>
   );
 }
 
-interface LiveStatus { busy: boolean; stores?: Record<string, StorePriceResult | null> }
+interface Live { busy: boolean; stores?: Partial<Record<StoreKey, StorePriceResult | null>> }
 
-/** `scanned`: opened by the camera, a lookup is on its way and prices appear as each store answers. */
-export function ProductSheet({ id, scanned: fromScan = false, onClose }: { id: string; scanned?: boolean; onClose: () => void }) {
+/** `scanned`: opened by the camera or a typed barcode, the lookup is on its way and prices appear as each shop answers. */
+export function ProductSheet({ id, scanned = false, onClose }: { id: string; scanned?: boolean; onClose: () => void }) {
   useLayer(onClose);
-  const [scanned] = useState(fromScan);
   const [view, setView] = useState<ProductView | null>(null);
   const [target, setTarget] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [live, setLive] = useState<LiveStatus>({ busy: scanned });
-  const answered = useRef(0);
+  const [live, setLive] = useState<Live>({ busy: scanned });
   const [own, setOwn] = useState<CompareRow | null>(null);
-  const [asking, setAsking] = useState<string | null>(null);
+  const [asking, setAsking] = useState<StoreKey | null>(null);
   const [hand, setHand] = useState('');
-  const [fixing, setFixing] = useState<string | null>(null);
-  const load = useCallback(() => {
-    void api<{ row: CompareRow | null }>(`/api/phone/own/item?id=${encodeURIComponent(id)}`).then((o) => setOwn(o.row)).catch(() => undefined);
-    return api<ProductView>(`/api/phone/product?id=${encodeURIComponent(id)}`).then((v) => (setView(v), v));
+  const [fixing, setFixing] = useState<StoreKey | null>(null);
+  const answered = useRef(0);
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  const show = useCallback((v: ProductView) => {
+    if (!alive.current) return;
+    setView(v);
+    void api<{ row: CompareRow | null }>(`/api/own/item?id=${encodeURIComponent(id)}`).then((o) => alive.current && setOwn(o.row)).catch(() => undefined);
   }, [id]);
-  useEffect(() => void load().then((v) => setTarget(v.watch?.target ? String(v.watch.target) : '')), [load]);
+  const load = useCallback(() => api<ProductView>(`/api/product?id=${encodeURIComponent(id)}`).then((v) => { show(v); return v; }), [id, show]);
 
-  // Follow the lookup: poll fast while it runs, then show the stored result
-  const following = scanned || busy;
-  useEffect(() => {
-    if (!following) return;
+  /** Runs a question that takes a while, showing each shop's answer the moment it comes. */
+  const follow = useCallback(async (job: Promise<ProductView>): Promise<void> => {
+    setLive({ busy: true });
+    answered.current = 0;
     let on = true;
-    let started = false;
-    const t0 = Date.now();
     const tick = async (): Promise<void> => {
-      const s = await api<LiveStatus>(`/api/phone/live?id=${encodeURIComponent(id)}`).catch(() => null);
-      if (!on) return;
+      const s = await api<Live>(`/api/live?id=${encodeURIComponent(id)}`).catch(() => null);
+      if (!on || !alive.current) return;
       if (s?.busy) {
-        started = true;
         setLive(s);
         const n = Object.values(s.stores || {}).filter((x) => x?.found).length;
         if (n > answered.current) buzz(8);
         answered.current = n;
-      } else if (started || Date.now() - t0 > 4000) {
-        await load().catch(() => undefined);
-        if (on) setLive({ busy: false });
-        return;
       }
       setTimeout(() => void tick(), 120);
     };
     void tick();
-    return () => { on = false; };
-  }, [following, id, load]);
-
-  const setWatch = async (body: { on?: boolean; target?: number | null }): Promise<void> => {
-    try {
-      setView(await api<ProductView>('/api/phone/watch', { id, ...body }));
-      buzz();
-      window.dispatchEvent(new Event('phone:changed'));
-    } catch (e) {
-      toast((e as Error).message);
+    try { show(await job); } catch (e) { toast((e as Error).message); } finally {
+      on = false;
+      if (alive.current) setLive({ busy: false });
+      changed();
     }
+  }, [id, show]);
+  useEffect(() => {
+    void load().then((v) => setTarget(v.watch?.target ? String(v.watch.target) : '')).catch(() => undefined);
+    if (scanned) void follow(api<ProductView>('/api/lookup', { barcode: id }));
+  }, [id, scanned, load, follow]);
+
+  const watch = async (body: { on?: boolean; target?: number | null }): Promise<void> => {
+    try { setView(await api<ProductView>('/api/watch', { id, ...body })); buzz(); changed(); } catch (e) { toast((e as Error).message); }
   };
   const saveTarget = async (): Promise<void> => {
-    const n = toNumber(target);
+    const n = Number(digits(target));
     if (target.trim() && !(n > 0)) return toast('اكتب سعراً صحيحاً');
-    await setWatch({ target: target.trim() ? n : null });
+    await watch({ target: target.trim() ? n : null });
     toast(target.trim() ? `تم حفظ السعر المستهدف ${sar(n)} ر.س` : 'تم حذف السعر المستهدف');
   };
-  const refresh = async (): Promise<void> => {
-    setBusy(true);
-    try {
-      await api('/api/scrape/one', { productId: id });
-      await load();
-      window.dispatchEvent(new Event('phone:changed'));
-    } catch (e) {
-      toast((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  /** Wrong product: drop it for good, and let that one store look for its next candidate. */
-  const setWrong = async (store: string, on: boolean): Promise<void> => {
+  /** Wrong product: drop it for good, and let that one shop look for its next candidate. */
+  const wrong = async (store: StoreKey, on: boolean): Promise<void> => {
     setAsking(null);
     setFixing(store);
     buzz();
     try {
-      await api('/api/phone/reject', { id, store, on });
-      await api('/api/scrape/one', { productId: id, stores: [store] });
-      const v = await load();
-      const next = v.record?.stores?.[store as keyof typeof v.record.stores];
-      toast(on ? (next?.found ? `تم حذفه، ووجدنا بديلاً في ${storeName(store)}. راجعه` : 'تم حذف السعر ولن يظهر مرة أخرى') : 'رجعت المطابقة');
-      window.dispatchEvent(new Event('phone:changed'));
-    } catch (e) {
-      toast((e as Error).message);
-    } finally {
-      setFixing(null);
-    }
+      const v = await api<ProductView>('/api/reject', { id, store, on });
+      show(v);
+      toast(on ? (v.record?.stores[store]?.found ? `تم حذفه، ووجدنا بديلاً في ${STORES[store].name}. راجعه` : 'تم حذف السعر ولن يظهر مرة أخرى') : 'رجعت المطابقة');
+      changed();
+    } catch (e) { toast((e as Error).message); } finally { setFixing(null); }
   };
-
-  /** Al-Dawaa: the user reads the price on its own page and types it here. */
-  const saveHand = async (): Promise<void> => {
-    const n = hand.trim() ? toNumber(hand) : null;
+  /** Shops that let no program in: the user reads the price on their page and types it here. */
+  const saveHand = async (store: StoreKey): Promise<void> => {
+    const n = hand.trim() ? Number(digits(hand)) : null;
     if (n !== null && !(n > 0)) return toast('اكتب سعراً صحيحاً');
     setAsking(null);
-    setFixing('dawaa');
     try {
-      await api('/api/phone/manual', { id, price: n });
-      await api('/api/scrape/one', { productId: id, stores: ['dawaa'] });
-      await load();
-      toast(n === null ? 'تم حذف سعر الدواء' : `تم حفظ سعر الدواء ${sar(n)} ر.س`);
-      window.dispatchEvent(new Event('phone:changed'));
-    } catch (e) {
-      toast((e as Error).message);
-    } finally {
-      setFixing(null);
-    }
+      show(await api<ProductView>('/api/manual', { id, store, price: n }));
+      toast(n === null ? `تم حذف سعر ${STORES[store].name}` : `تم حفظ سعر ${STORES[store].name} ${sar(n)} ر.س`);
+      changed();
+    } catch (e) { toast((e as Error).message); }
   };
 
-  // The last known price stays on screen, dimmed, until its store answers
-  const row = (k: string): StorePriceResult | null | undefined =>
-    (live.busy ? live.stores?.[k] : null) ?? view?.record?.stores?.[k as keyof typeof view.record.stores];
-  const waiting = (k: string): boolean => live.busy && (!live.stores || live.stores[k] === null);
-  const found = Object.keys(STORES).filter((k) => row(k)?.found && row(k)?.price);
-  const low = found.length ? Math.min(...found.map((k) => row(k)!.price!)) : null;
-  const best = found.find((k) => row(k)!.price === low);
-  const high = found.length ? Math.max(...found.map((k) => row(k)!.price!)) : null;
+  const row = (k: StoreKey): StorePriceResult | null | undefined => (live.busy ? live.stores?.[k] : null) ?? view?.record?.stores[k];
+  const waiting = (k: StoreKey): boolean => live.busy && !BY_HAND.includes(k) && (!live.stores || live.stores[k] === null) && !row(k)?.found;
+  const found = STORE_KEYS.filter((k) => row(k)?.found && row(k)!.price);
+  // Only sure, buyable prices decide, unless there is nothing else
+  const sure = found.filter((k) => row(k)!.matchMethod !== 'name_fuzzy' && row(k)!.inStock !== false);
+  const count = sure.length ? sure : found;
+  const low = count.length ? Math.min(...count.map((k) => row(k)!.price!)) : null;
+  const high = count.length ? Math.max(...count.map((k) => row(k)!.price!)) : null;
+  const best = count.find((k) => row(k)!.price === low);
   const shown = useCount(low);
   const placeholder = !view?.product || /^منتج باركود/.test(view.product.name);
   const title = (placeholder && found.length ? row(found[0])!.title : null) || view?.product?.name || view?.watch?.name;
-  const watched = Boolean(view?.watch);
   const goal = view?.watch?.target ?? null;
+  const order = [...STORE_KEYS].sort((a, b) => +BY_HAND.includes(a) - +BY_HAND.includes(b) || +!count.includes(a) - +!count.includes(b) || +!found.includes(a) - +!found.includes(b) || (row(a)?.price ?? 0) - (row(b)?.price ?? 0));
+  const stamp = found.map((k) => row(k)!.scrapedAt).filter(Boolean).sort()[0];
   return (
-    <div className="ph-sheet-wrap">
-      <button type="button" className="ph-dim" aria-label="إخفاء اللوحة" onClick={onClose} />
-      <section className="ph-sheet" role="dialog" aria-label="متابعة المنتج">
+    <div className="sheet-wrap">
+      <button type="button" className="dim" aria-label="إخفاء اللوحة" onClick={onClose} />
+      <section className="sheet product" role="dialog" aria-label="أسعار الصنف">
         <header>
-          <h2>{title || <span dir="ltr">{id}</span>}</h2>
+          <div><h2>{title || <span dir="ltr">{id}</span>}</h2><small dir="ltr">{id}</small></div>
           <button type="button" aria-label="إخفاء" onClick={onClose}><X size={20} /></button>
         </header>
-        <div className="ph-hero">
-          {best && shown !== null ? (
-            <>
-              <Avatar store={best} />
-              <b>{sar(shown)}<i>ر.س</i></b>
-              <small>الأرخص: {storeName(best)}{found.length > 1 && high! - low! >= 0.01 ? `، أوفر ${sar(high! - low!)}` : ''}</small>
-              {row(best)?.url && <a href={row(best)!.url!} target="_blank" rel="noreferrer">افتح</a>}
-            </>
-          ) : <p>{live.busy ? 'جارٍ البحث في المتاجر...' : view ? 'لا يوجد سعر حتى الآن' : ''}</p>}
+        <div className="hero">
+          {best && shown !== null ? <>
+            <Avatar store={best} />
+            <b>{sar(shown)}<i>ر.س</i></b>
+            <small>{sure.length ? 'الأرخص' : 'تقريبي'}: {STORES[best].name}{count.length > 1 && high! - low! >= 0.01 ? `، أوفر ${sar(high! - low!)}` : ''}</small>
+            {row(best)?.url && <a href={row(best)!.url!} target="_blank" rel="noreferrer">افتح</a>}
+          </> : <p>{live.busy ? 'جارٍ البحث في المتاجر...' : view ? 'لا يوجد سعر حتى الآن' : ''}</p>}
         </div>
-        {(view || scanned) && (
-          <div className="ph-sheet-body">
-            {own?.sale != null && (
-              <div className="ph-own" data-kind={live.busy ? undefined : own.status}>
-                <div><span>سعري</span><b>{sar(own.sale)}</b><i>ر.س</i></div>
-                {own.cost !== null && <small>تكلفتي {sar(own.cost)}</small>}
-                {!live.busy && <strong>{own.pct === null ? 'لا يوجد سعر سوق مؤكد للمقارنة'
-                  : own.status === 'near' ? 'نفس سعر السوق تقريباً'
-                  : `أنا ${own.status === 'above' ? 'أغلى' : 'أرخص'} من أقل سعر بـ ${sar(Math.abs(own.diff!))} ر.س (${pctText(own.pct)})`}</strong>}
-                {!live.busy && own.underCost && <strong data-warn="">سعر السوق أقل من تكلفتي</strong>}
+        {(view || scanned) && <div className="sheet-body">
+          {own?.sale != null && <div className="mine" data-kind={live.busy ? undefined : own.status}>
+            <div><span>سعري</span><b>{sar(own.sale)}</b><i>ر.س</i></div>
+            {own.cost !== null && <small>تكلفتي {sar(own.cost)}</small>}
+            {!live.busy && <strong>{own.pct === null ? 'لا يوجد سعر سوق مؤكد للمقارنة' : own.status === 'near' ? 'نفس سعر السوق تقريباً' : `أنا ${own.status === 'above' ? 'أغلى' : 'أرخص'} من أقل سعر بـ ${sar(Math.abs(own.diff!))} ر.س (${pct(own.pct)})`}</strong>}
+            {!live.busy && own.underCost && <strong data-warn="">سعر السوق أقل من تكلفتي</strong>}
+          </div>}
+          <Gauge prices={count.map((k) => [k, row(k)!.price!])} own={own?.sale ?? null} />
+          <div className="shops">{order.map((k) => {
+            const s = row(k);
+            const ok = Boolean(s?.found && s.price);
+            const byHand = BY_HAND.includes(k);
+            const openHand = (): void => { setHand(ok ? String(s!.price) : ''); setAsking(asking === k ? null : k); };
+            return (
+              <div key={k} data-best={best === k || undefined} data-off={(!ok && !byHand) || undefined}>
+                <Avatar store={k} />
+                <span>{STORES[k].name}{ok && <small data-warn={s!.matchMethod === 'name_fuzzy' || s!.inStock === false || undefined}>{byHand ? `كتبته ${day(s!.scrapedAt)}` : s!.matchMethod === 'name_fuzzy' ? 'تقريبي، راجعه' : s!.inStock === false ? 'نفدت الكمية' : s!.discountPct ? `خصم ${s!.discountPct}%` : s!.matchMethod === 'barcode' ? 'بالباركود' : 'بالاسم'}</small>}
+                  {ok && s!.offer && <small className="offer"><Zap size={11} />{s!.offer}</small>}</span>
+                {ok ? <b key={s!.scrapedAt + s!.price}>{sar(s!.price!)}</b> : waiting(k) ? <Loader2 size={17} className="spin" /> : byHand ? (view?.product && !live.busy ? <button type="button" className="typeit" onClick={openHand}>اكتب السعر</button> : <i />) : <small>{s?.matchMethod === 'error' ? 'تعذر الاتصال' : s ? 'غير متوفر' : 'لم يُفحص'}</small>}
+                {fixing === k ? <Loader2 size={16} className="spin" />
+                  : byHand ? (ok && !live.busy ? <button type="button" aria-label={`تعديل سعر ${STORES[k].name}`} aria-expanded={asking === k} onClick={openHand}><Pencil size={16} /></button> : <i />)
+                  : ok && !live.busy && view?.product ? <button type="button" aria-label={`المطابقة غلط: ${STORES[k].name}`} aria-expanded={asking === k} onClick={() => setAsking(asking === k ? null : k)}><Flag size={16} /></button> : <i />}
+                {(ok || byHand) && s?.url ? <a href={s.url} target="_blank" rel="noreferrer" aria-label={`فتح ${STORES[k].name}`}><ExternalLink size={15} /></a> : <i />}
+                {asking === k && byHand && <p className="hand">افتح موقعهم من السهم، وشوف السعر، واكتبه هنا.
+                  <span><input inputMode="decimal" aria-label={`سعر ${STORES[k].name}`} value={hand} placeholder="0.00" onChange={(e) => setHand(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void saveHand(k)} /><button type="button" onClick={() => void saveHand(k)}>حفظ</button></span></p>}
+                {asking === k && ok && !byHand && <p className="fix"><span>{s!.title}</span><button type="button" onClick={() => void wrong(k, true)}>المنتج غلط، احذفه</button></p>}
+                {!ok && fixing !== k && !live.busy && view?.rejected.includes(k) && <p className="fix"><span>حذفت منتجاً غير مطابق هنا</span><button type="button" onClick={() => void wrong(k, false)}>تراجع</button></p>}
               </div>
-            )}
-            <Gauge prices={found.map((k) => [k, row(k)!.price!])} own={own?.sale ?? null} />
-            <div className="ph-stores">
-              {Object.keys(STORES).map((k) => {
-                const s = row(k);
-                const ok = s?.found && s.price;
-                const byHand = k === 'dawaa';
-                const openHand = (): void => { setHand(ok && s ? String(s.price) : ''); setAsking(asking === k ? null : k); };
-                return (
-                  <div key={k} data-best={best === k || undefined}>
-                    <Avatar store={k} />
-                    <span>{storeName(k)}{ok && (s!.engine === 'manual' ? <small>كتبته {day(s!.scrapedAt)}</small> : s!.matchMethod === 'name_fuzzy' ? <small data-warn="">تقريبي، راجعه</small> : s!.inStock === false ? <small data-warn="">نفدت الكمية</small> : s!.discountPct ? <small>خصم {s!.discountPct}%</small> : null)}</span>
-                    {ok ? <b className="ph-pop" key={s!.scrapedAt} data-old={waiting(k) || undefined}>{sar(s!.price!)}</b> : waiting(k) ? <Loader2 size={17} className="ph-spin" /> : byHand ? (view?.product && !live.busy ? <button type="button" className="ph-typeit" onClick={openHand}>اكتب السعر</button> : <i />) : <small>{s?.matchMethod === 'error' ? 'تعذر الجلب' : 'غير متوفر'}</small>}
-                    {fixing === k ? <Loader2 size={16} className="ph-spin" />
-                      : byHand ? (ok && !live.busy && view?.product ? <button type="button" aria-label="تعديل سعر الدواء" aria-expanded={asking === k} onClick={openHand}><Pencil size={16} /></button> : <i />)
-                      : ok && !live.busy && view?.product ? <button type="button" aria-label={`المطابقة غلط: ${storeName(k)}`} aria-expanded={asking === k} onClick={() => setAsking(asking === k ? null : k)}><Flag size={16} /></button> : <i />}
-                    {(ok || byHand) && s?.url ? <a href={s.url} target="_blank" rel="noreferrer" aria-label={`فتح ${storeName(k)}`}><ExternalLink size={15} /></a> : <i />}
-                    {asking === k && byHand && (
-                      <p className="ph-hand">
-                        افتح موقعهم من السهم، وشوف السعر، واكتبه هنا.{ok && s ? ` آخر سعر مكتوب يوم ${day(s.scrapedAt)}.` : ''}
-                        <span>
-                          <input inputMode="decimal" aria-label="سعر الدواء" value={hand} placeholder="0.00" onChange={(e) => setHand(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void saveHand()} />
-                          <button type="button" onClick={() => void saveHand()}>حفظ</button>
-                        </span>
-                      </p>
-                    )}
-                    {asking === k && ok && !byHand && (
-                      <p className="ph-wrong"><span>{s!.title}</span><button type="button" onClick={() => void setWrong(k, true)}>المنتج غلط، احذفه</button></p>
-                    )}
-                    {!ok && fixing !== k && !live.busy && view?.rejected?.includes(k) && (
-                      <p className="ph-wrong"><span>حذفت منتجاً غير مطابق هنا</span><button type="button" onClick={() => void setWrong(k, false)}>تراجع</button></p>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            <label className="ph-field">
-              <span>السعر المستهدف (ر.س)</span>
-              <div>
-                <input inputMode="decimal" value={target} placeholder={low ? sar(low * 0.9) : '0.00'} onChange={(e) => setTarget(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && void saveTarget()} />
-                <button type="button" className="ph-primary" onClick={() => void saveTarget()}>حفظ</button>
-              </div>
-              {goal && low && <small data-hit={low <= goal || undefined}>{low <= goal ? `وصل للمستهدف: ${sar(low)} ر.س` : `باقي ${sar(low - goal)} ر.س على المستهدف`}</small>}
-            </label>
-
-            <h3>سجل السعر</h3>
-            <PriceHistory points={view?.history || []} target={goal} />
-          </div>
-        )}
+            );
+          })}</div>
+          {stamp && !live.busy && <p className="stamp">الأسعار مأخوذة {ago(stamp)}</p>}
+          <label className="goal"><span>السعر المستهدف (ر.س)</span>
+            <div><input inputMode="decimal" value={target} placeholder={low ? sar(low * 0.9) : '0.00'} onChange={(e) => setTarget(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void saveTarget()} /><button type="button" onClick={() => void saveTarget()}>حفظ</button></div>
+            {goal && low && <small data-hit={low <= goal || undefined}>{low <= goal ? `وصل للمستهدف: ${sar(low)} ر.س` : `باقي ${sar(low - goal)} ر.س على المستهدف`}</small>}
+          </label>
+          <h3>سجل السعر</h3>
+          <PriceHistory points={view?.history || []} target={goal} />
+        </div>}
         <footer>
-          <button type="button" data-on={watched || undefined} disabled={!view?.product} onClick={() => void setWatch({ on: !watched })}>
-            <Star size={18} fill={watched ? 'currentColor' : 'none'} />{watched ? 'متابَع' : 'تابِع'}
-          </button>
-          <button type="button" disabled={busy || live.busy || !view?.product} onClick={() => void refresh()}><RefreshCw size={18} className={busy ? 'ph-spin' : ''} />تحديث</button>
+          <button type="button" data-on={view?.watch ? '' : undefined} disabled={!view?.product} onClick={() => void watch({ on: !view?.watch })}><Star size={18} fill={view?.watch ? 'currentColor' : 'none'} />{view?.watch ? 'متابَع' : 'تابِع'}</button>
+          <button type="button" disabled={live.busy || !view?.product} onClick={() => void follow(api<ProductView>('/api/refresh', { id }))}><RefreshCw size={18} className={live.busy ? 'spin' : ''} />تحديث</button>
           <button type="button" disabled={!view || live.busy} onClick={() => view && void shareText(summaryText(view))}><Share2 size={18} />مشاركة</button>
         </footer>
       </section>

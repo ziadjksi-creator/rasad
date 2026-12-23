@@ -1,112 +1,124 @@
-/** Talks to the AI Studio UI from outside, through what a person would touch. */
+/** What every screen uses: questions to the engine, numbers and dates as he reads them, small habits of the phone. */
 import { Share } from '@capacitor/share';
-import { useEffect, useRef } from 'react';
-import { canShare } from '../share';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Snapshot } from '../engine/api';
+import type { Kpis } from '../engine/book';
+import { ask } from '../net';
+import { canShare, shareBlob } from '../share';
 import { toast } from '../toast';
+import type { ProductPriceRecord, ProductItem } from '../types';
 import { pushLayer } from './layers';
 
-export const STORES: Record<string, { name: string; color: string }> = {
-  daralamirat: { name: 'دار الأميرات', color: '#0D9488' },
-  niceone: { name: 'نايس ون', color: '#1D4ED8' },
-  nahdi: { name: 'النهدي', color: '#16A34A' },
-  careoutlet: { name: 'أوت لت العناية', color: '#B45309' },
-  dawaa: { name: 'الدواء', color: '#0E7490' },
-  whites: { name: 'وايتس', color: '#DB2777' },
-  united: { name: 'المتحدة', color: '#7C3AED' },
-};
-export const storeName = (k: string): string => STORES[k]?.name || k;
-/** A store's tile letter. */
-export const storeLetter = (k: string): string => ({ careoutlet: 'أ', dawaa: 'ص', united: 'م', nahdi: 'ه' } as Record<string, string>)[k] || storeName(k).replace(/^ال/, '')[0];
-export const sar = (n: number): string => n.toFixed(2);
-
 export async function api<T>(path: string, body?: unknown): Promise<T> {
-  const r = await fetch(path, body === undefined ? undefined : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const json = await r.json();
-  if (!r.ok) throw new Error(json.error || 'حدث خطأ');
-  return json as T;
+  const r = await ask(body === undefined ? 'GET' : 'POST', path, body);
+  if (r.status !== 200) throw new Error((r.body as { error?: string })?.error || 'حدث خطأ');
+  // Something was changed: the header and the counters should not wait for their next turn
+  if (body !== undefined && path !== '/api/list') dispatchEvent(new Event('rasad:poke'));
+  return r.body as T;
+}
+export interface Row { product: ProductItem; record: ProductPriceRecord | null; own: number | null; qty: number | null }
+
+export const sar = (n: number): string => n.toFixed(2);
+export const num = (n: number): string => n.toLocaleString('en');
+export const pct = (p: number): string => `${(Math.abs(p) * 100).toFixed(Math.abs(p) < 0.1 ? 1 : 0)}%`;
+export const digits = (t: string): string => t.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace('٫', '.');
+const AR = 'ar-SA-u-ca-gregory-nu-latn';
+export const clock = (iso: string): string => new Date(iso).toLocaleTimeString(AR, { hour: 'numeric', minute: '2-digit' });
+export const day = (iso: string): string => new Date(iso).toLocaleDateString(AR, { day: 'numeric', month: 'long' });
+/** "اليوم 6:02 ص", "أمس 6:02 ص", "18 ديسمبر" */
+export function when(iso: string): string {
+  const midnight = (d: Date): number => new Date(d).setHours(0, 0, 0, 0);
+  const days = Math.round((midnight(new Date()) - midnight(new Date(iso))) / 86400_000);
+  return days === 0 ? `اليوم ${clock(iso)}` : days === 1 ? `أمس ${clock(iso)}` : days === -1 ? `غداً ${clock(iso)}` : `${day(iso)} ${clock(iso)}`;
+}
+export function ago(t: string): string {
+  const m = Math.round((Date.now() - Date.parse(t)) / 60000);
+  const f = new Intl.RelativeTimeFormat('ar-EG-u-nu-latn', { numeric: 'auto' });
+  return m < 1 ? 'الآن' : m < 60 ? f.format(-m, 'minute') : m < 1440 ? f.format(-Math.round(m / 60), 'hour') : f.format(-Math.round(m / 1440), 'day');
 }
 
 export const buzz = (pattern: number | number[] = 12): void => void navigator.vibrate?.(pattern);
-
-export function useLayer(close: () => void): void {
+export function useLayer(close: () => void, on = true): void {
   const ref = useRef(close);
   ref.current = close;
-  useEffect(() => pushLayer(() => ref.current()), []);
+  useEffect(() => (on ? pushLayer(() => ref.current()) : undefined), [on]);
+}
+/** Tells every open screen that something it shows may have changed. */
+export const changed = (): void => void dispatchEvent(new Event('rasad:changed'));
+export function useChanged(fn: () => void): void {
+  const ref = useRef(fn);
+  ref.current = fn;
+  useEffect(() => {
+    const f = (): void => ref.current();
+    addEventListener('rasad:changed', f);
+    return () => removeEventListener('rasad:changed', f);
+  }, []);
 }
 
-export const navButtons = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('aside nav button')];
-/** The highlighted tab is the one styled differently from all the others. */
-export function activeTab(): number {
-  const b = navButtons();
-  return b.findIndex((x) => b.filter((y) => y.className === x.className).length === 1);
-}
-export const drawerOpen = (): boolean => Boolean(document.querySelector('[aria-label="إغلاق النافذة"]'));
-export const closeDrawer = (): void => document.querySelector<HTMLElement>('[aria-label="إغلاق النافذة"]')?.click();
-export function drawerProductId(): string | null {
-  const aside = document.querySelector('[aria-label="إغلاق النافذة"]')?.parentElement?.querySelector('aside');
-  const id = aside?.querySelector('.font-mono')?.textContent?.trim() || '';
-  return /^[\w-]{4,64}$/.test(id) ? id : null;
-}
-
-const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
-async function find<T extends Element>(get: () => T | null | undefined, ms = 2500): Promise<T | null> {
-  for (let i = 0; i < ms / 50; i++) {
-    const el = get();
-    if (el) return el;
-    await pause(50);
-  }
-  return null;
-}
-const type = (el: HTMLInputElement | HTMLTextAreaElement, value: string): void => {
-  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')!.set!.call(el, value);
-  el.dispatchEvent(new Event('input', { bubbles: true }));
-};
-const button = (re: RegExp) => [...document.querySelectorAll<HTMLButtonElement>('main button')].find((b) => re.test(b.textContent || ''));
-
-export async function goHome(): Promise<void> {
-  if (activeTab() !== 0) navButtons()[0]?.click();
-  await pause(60);
-}
-
-/** Uses the app's own search box, so its list and counters stay in step. */
-export async function lookup(code: string): Promise<void> {
-  await goHome();
-  const input = await find(() => document.querySelector<HTMLInputElement>('main input[aria-label="باركود صنف واحد"]'));
-  if (!input?.form) return toast('تعذر فتح خانة البحث');
-  type(input, code);
-  await pause(80);
-  input.form.requestSubmit();
-}
-
-export async function lookupMany(codes: string[]): Promise<void> {
-  if (codes.length === 1) return lookup(codes[0]);
-  await goHome();
-  if (!document.querySelector('main textarea')) button(/باركودات يدوي/)?.click();
-  const area = await find(() => document.querySelector<HTMLTextAreaElement>('main textarea'));
-  if (!area) return toast('تعذر فتح خانة الباركودات');
-  type(area, codes.join('\n'));
-  const go = await find(() => {
-    const b = button(/ابدأ فحص/);
-    return b && !b.disabled ? b : null;
-  });
-  if (go) go.click();
-  else toast('لم يبدأ الفحص، اضغط "ابدأ فحص المجموعة"');
-}
-
-export async function pickExcel(): Promise<void> {
-  await goHome();
-  const input = await find(() => document.querySelector<HTMLInputElement>('main input[type=file]'));
-  input?.click();
-}
-export async function pasteCodes(): Promise<void> {
-  await goHome();
-  if (!document.querySelector('main textarea')) button(/باركودات يدوي/)?.click();
-  const area = await find(() => document.querySelector<HTMLTextAreaElement>('main textarea'));
-  area?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  area?.focus();
+export interface Engine { status: Snapshot | null; kpis: Kpis | null; poke(): void; error: string | null }
+/** The engine's state, asked often while it works and rarely while it rests. */
+export function useEngine(stock: boolean): Engine {
+  const [status, setStatus] = useState<Snapshot | null>(null);
+  const [kpis, setKpis] = useState<Kpis | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const seen = useRef(-1);
+  const poll = useCallback(async () => {
+    clearTimeout(timer.current);
+    let wait = 4000;
+    try {
+      const r = await api<{ status: Snapshot; kpis?: Kpis }>(`/api/status?seq=${seen.current}${stock ? '&stock=1' : ''}`);
+      setStatus(r.status);
+      if (r.kpis) setKpis(r.kpis);
+      if (seen.current !== r.status.seq) { seen.current = r.status.seq; changed(); }
+      if (r.status.running) wait = 900;
+    } catch (e) { setError((e as Error).message); }
+    clearTimeout(timer.current);
+    if (document.visibilityState === 'visible') timer.current = setTimeout(() => void poll(), wait);
+  }, [stock]);
+  useEffect(() => {
+    seen.current = -1;
+    void poll();
+    const back = (): void => { if (document.visibilityState === 'visible') void poll(); };
+    document.addEventListener('visibilitychange', back);
+    addEventListener('rasad:poke', back);
+    return () => { clearTimeout(timer.current); document.removeEventListener('visibilitychange', back); removeEventListener('rasad:poke', back); };
+  }, [poll]);
+  return { status, kpis, error, poke: () => void poll() };
 }
 
 export async function shareText(text: string): Promise<void> {
   if (canShare()) await Share.share({ text, dialogTitle: 'مشاركة الأسعار' }).catch(() => undefined);
   else await navigator.clipboard?.writeText(text).then(() => toast('تم نسخ الأسعار')).catch(() => undefined);
+}
+export async function saveFile(name: string, blob: Blob): Promise<void> {
+  if (canShare()) return shareBlob(name, blob);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+export async function exportExcel(body: { ids?: string[]; query?: unknown; name?: string }): Promise<void> {
+  const r = await ask('POST', '/api/export', body);
+  if (!r.blob) throw new Error((r.body as { error?: string })?.error || 'تعذر عمل الملف');
+  await saveFile(`rasad-${new Date().toISOString().slice(0, 10)}.xlsx`, r.blob);
+}
+
+/** Reading a file of any size happens in a thread of its own; the engine takes the result from the phone's storage. */
+export function readFile(file: File, mode: 'merge' | 'replace', progress: (share: number) => void): Promise<{ added: number; total: number; own: number; stock: number }> {
+  return new Promise((resolve, reject) => {
+    const w = new Worker(new URL('../engine/import.worker.ts', import.meta.url), { type: 'module' });
+    const end = (fn: () => void): void => { w.terminate(); fn(); };
+    w.onerror = () => end(() => reject(new Error('تعذرت قراءة الملف')));
+    w.onmessage = (e: MessageEvent<{ share?: number; done?: boolean; error?: string }>) => {
+      if (e.data.share !== undefined) progress(e.data.share);
+      else if (e.data.error) end(() => reject(new Error(e.data.error)));
+      else end(() => api<{ added: number; total: number; own: number; stock: number }>('/api/import', { from: 'file', mode }).then(resolve, reject));
+    };
+    w.postMessage(file);
+  });
 }

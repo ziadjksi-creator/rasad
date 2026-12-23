@@ -37,3 +37,23 @@ export async function kvAll(): Promise<[string, unknown][]> {
 /** The user's price list is big and rarely read: kept apart, so starting the app never loads it. */
 export const ownGet = <T>(key: string) => run<T | undefined>('readonly', (s) => s.get(key), 'rasad-own');
 export const ownSet = (key: string, value: unknown) => run<void>('readwrite', (s) => s.put(value, key), 'rasad-own');
+
+/** The shops' catalogues, the user's list and the links between them. */
+const CAT = 'rasad-cat';
+export const catGet = <T>(key: string) => run<T | undefined>('readonly', (s) => s.get(key), CAT);
+export const catSet = (key: string, value: unknown) => run<void>('readwrite', (s) => s.put(value, key), CAT);
+export const catDelete = (key: string) => run<void>('readwrite', (s) => s.delete(key), CAT);
+export const catKeys = async (): Promise<string[]> => (await run<IDBValidKey[]>('readonly', (s) => s.getAllKeys(), CAT)).map(String);
+/** All or nothing: a phone switched off half way keeps the state before. */
+export async function catWrite(put: [string, unknown][], drop: string[] = []): Promise<void> {
+  const db = await open(CAT);
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('kv', 'readwrite');
+    const s = tx.objectStore('kv');
+    for (const [k, v] of put) s.put(v, k);
+    for (const k of drop) s.delete(k);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+}

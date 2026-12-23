@@ -10,13 +10,16 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       APP_BUILD: ${{ github.run_number }}
-      VITE_BUILD: '0'   # older than any published update, so a fresh install also exercises the updater
       VITE_OTA_MANIFESTS: https://raw.githubusercontent.com/ziadjksi-creator/rasad/ota-v2/latest.json
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      # On v2: older than any published update, so a fresh install also exercises the updater.
+      # On any other branch: a candidate, tried as it is before it reaches a phone.
+      - run: echo "VITE_BUILD=$([ "$GITHUB_REF" = refs/heads/v2 ] && echo 0 || git rev-list --count HEAD)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/setup-java@v4
@@ -50,6 +53,7 @@ jobs:
       - if: steps.device.outcome != 'success'
         run: exit 1
       - name: Release
+        if: github.ref == 'refs/heads/v2'
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           # One fixed release, never "latest": that link belongs to the original app

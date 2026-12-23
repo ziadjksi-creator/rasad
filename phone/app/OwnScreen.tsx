@@ -1,109 +1,51 @@
 /** The user's prices against the market: who is above, who is below, and the Excel report. */
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CompareRow, OwnStatus, Status } from '../own';
+import { useCallback, useEffect, useState } from 'react';
+import type { OwnPage, Tab } from '../engine/own';
 import { toast } from '../toast';
-import { api, buzz, sar, storeName, useLayer } from './bridge';
-import { BarChart3, FileSpreadsheet, Loader2, Upload } from './icons';
+import { STORES } from '../types';
+import { FileBox } from './Add';
+import { api, buzz, day, exportExcel, num, pct, sar, useChanged, useLayer } from './bridge';
+import { BarChart3, FileSpreadsheet, Loader2, Package, Upload } from './icons';
 
-export type Comparison = OwnStatus & { rows: CompareRow[] };
-type Tab = Status | 'under-cost';
-const TABS: [Tab, string][] = [['above', 'أنا أغلى'], ['near', 'نفس السعر'], ['below', 'أنا أرخص'], ['under-cost', 'السوق تحت تكلفتي'], ['no-market', 'بدون سعر سوق'], ['no-own', 'بدون سعري']];
-const inTab = (r: CompareRow, t: Tab): boolean => (t === 'under-cost' ? r.underCost : r.status === t);
-export const pctText = (p: number): string => `${(Math.abs(p) * 100).toFixed(Math.abs(p) < 0.1 ? 1 : 0)}%`;
-
-export function OwnScreen({ onClose, onOpen }: { onClose: () => void; onOpen: (id: string) => void }) {
+const TABS: [Tab, string][] = [['above', 'أنا أغلى'], ['under-cost', 'السوق تحت تكلفتي'], ['below', 'أنا أرخص'], ['near', 'نفس السعر'], ['suspect', 'فرق كبير، راجعه'], ['no-market', 'بدون سعر سوق'], ['no-own', 'بدون سعري']];
+const SIZE = 60;
+export function OwnScreen({ stock, setStock, hasStock, onClose, onOpen }: { stock: boolean; setStock: (on: boolean) => void; hasStock: boolean; onClose: () => void; onOpen: (id: string) => void }) {
   useLayer(onClose);
-  const [d, setD] = useState<Comparison | null>(null);
+  const [d, setD] = useState<OwnPage | null>(null);
   const [tab, setTab] = useState<Tab>('above');
-  const [shown, setShown] = useState(100);
-  const [busy, setBusy] = useState<'' | 'file' | 'report'>('');
-  const input = useRef<HTMLInputElement>(null);
-  const load = useCallback(() => api<Comparison>('/api/phone/own/compare').then(setD).catch((e: Error) => toast(e.message)), []);
-  useEffect(() => {
-    const again = (): void => void load();
-    again();
-    addEventListener('phone:changed', again);
-    return () => removeEventListener('phone:changed', again);
-  }, [load]);
-
-  const read = (file: File | undefined): void => {
-    if (!file) return;
-    if (file.size > 12 * 1024 * 1024) return toast('الملف كبير على الموبايل. اترك أعمدة الباركود وسعر البيع والتكلفة والمورد فقط');
-    setBusy('file');
-    const w = new Worker(new URL('../own.worker.ts', import.meta.url), { type: 'module' });
-    const done = (text: string): void => { w.terminate(); setBusy(''); toast(text); };
-    w.onerror = () => done('تعذرت قراءة الملف');
-    w.onmessage = async (e: MessageEvent<{ count?: number; error?: string }>) => {
-      if (e.data.error) return done(e.data.error);
-      await api('/api/phone/own', { reload: true }).catch(() => undefined);
-      window.dispatchEvent(new Event('phone:own-file'));
-      await load();
-      done(`تم حفظ أسعار ${e.data.count!.toLocaleString('en')} صنف على الموبايل`);
-    };
-    w.postMessage(file);
-  };
+  const [shown, setShown] = useState(SIZE);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => void api<OwnPage>(`/api/own?tab=${tab}&size=${shown}${stock ? '&stock=1' : ''}`).then(setD).catch((e: Error) => toast(e.message)), [tab, shown, stock]);
+  useEffect(load, [load]);
+  useChanged(load);
+  const go = (t: Tab): void => { buzz(6); setTab(t); setShown(SIZE); };
   const report = async (): Promise<void> => {
-    setBusy('report');
-    try {
-      const { makeReport } = await import('./report');
-      await makeReport(await api<Comparison>('/api/phone/own/compare'), await api('/api/phone/events'));
-    } catch (e) {
-      toast(`تعذر عمل التقرير: ${(e as Error).message}`);
-    } finally {
-      setBusy('');
-    }
+    setBusy(true);
+    try { await exportExcel({ query: { stock: stock || undefined }, name: stock ? 'أصناف عندي رصيد منها' : undefined }); } catch (e) { toast(`تعذر عمل التقرير: ${(e as Error).message}`); } finally { setBusy(false); }
   };
-  const vat = async (): Promise<void> => {
-    buzz();
-    await api('/api/phone/own', { vat: !d?.vat }).then(load).catch((e: Error) => toast(e.message));
-  };
-
-  const rows = (d?.rows || []).filter((r) => inTab(r, tab)).sort((a, b) => (tab === 'below' ? 1 : -1) * ((a.pct ?? 0) - (b.pct ?? 0)));
   return (
-    <div className="ph-screen" role="region" aria-label="أسعاري والسوق">
-      <div className="ph-bar">أسعاري والسوق</div>
-      <input ref={input} type="file" hidden onChange={(e) => { read(e.target.files?.[0]); e.target.value = ''; }} />
-      {d && !d.count && (
-        <div className="ph-empty">
-          <FileSpreadsheet size={34} /><b>ارفع ملف أسعارك</b>
-          <p>ملف إكسيل فيه الباركود وسعر البيع، والتكلفة والمورد إن وجدا. يبقى على موبايلك فقط.</p>
-          <button type="button" className="ph-cta" disabled={busy !== ''} onClick={() => input.current?.click()}>{busy === 'file' ? <Loader2 size={18} className="ph-spin" /> : <Upload size={18} />}اختر الملف</button>
-        </div>
-      )}
-      {d && d.count > 0 && (
-        <>
-          <div className="ph-tiles">{TABS.slice(0, 4).map(([k, label]) => (
-            <button key={k} type="button" data-kind={k} data-on={tab === k || undefined} onClick={() => { setTab(k); setShown(100); }}>
-              <b>{d.rows.filter((r) => inTab(r, k)).length}</b>{label}
-            </button>
-          ))}</div>
-          <button type="button" className="ph-cta" disabled={busy !== '' || d.rows.length === 0} onClick={() => void report()}>
-            {busy === 'report' ? <Loader2 size={18} className="ph-spin" /> : <FileSpreadsheet size={18} />}تقرير إكسيل
-          </button>
-          <button type="button" className="ph-switch" role="switch" aria-checked={d.vat} onClick={() => void vat()}>
-            <span><b>أضف 15% ضريبة على التكلفة</b><small>شغّله إذا كانت التكلفة في ملفك قبل الضريبة</small></span><i />
-          </button>
-          <div className="ph-chips">{TABS.slice(4).map(([k, label]) => (
-            <button key={k} type="button" data-on={tab === k || undefined} onClick={() => { setTab(k); setShown(100); }}>{label} ({d.rows.filter((r) => inTab(r, k)).length})</button>
-          ))}</div>
-          {rows.length === 0 ? <div className="ph-empty"><BarChart3 size={34} /><b>لا توجد أصناف هنا</b></div> : (
-            <ul className="ph-list">{rows.slice(0, shown).map((r) => (
-              <li key={r.id}><button type="button" onClick={() => onOpen(r.id)}>
-                <span className="t">{r.name}</span>
-                <span className="p">{r.pct !== null ? <b data-dir={r.status === 'above' ? 'up' : r.status === 'below' ? 'down' : undefined}>{r.pct > 0 ? '+' : r.pct < 0 ? '−' : ''}{pctText(r.pct)}</b> : <b>—</b>}<small>{r.lowStore ? storeName(r.lowStore) : r.sale === null ? 'ليس في ملفك' : 'لا يوجد سعر'}</small></span>
-                <span className="m">
-                  {r.sale !== null && <em>سعري {sar(r.sale)}</em>}{r.low !== null && <em>السوق {sar(r.low)}</em>}
-                  {r.suspect && <em data-warn="">راجع المطابقة</em>}
-                  {r.underCost && <em data-dir="up">تكلفتي {sar(r.cost!)}</em>}
-                </span>
-              </button></li>
-            ))}</ul>
-          )}
-          {rows.length > shown && <button type="button" className="ph-more" onClick={() => setShown(shown + 200)}>عرض المزيد ({rows.length - shown})</button>}
-          <button type="button" className="ph-more" disabled={busy !== ''} onClick={() => input.current?.click()}>{busy === 'file' ? 'جارٍ القراءة...' : 'تحديث ملف الأسعار'}</button>
-          <p className="ph-note">{d.count.toLocaleString('en')} صنف من <bdi>{d.file}</bdi>، بتاريخ {d.at?.slice(0, 10)}. المقارنة بأقل سعر مؤكد ومتوفر، والفرق حتى 2% يعتبر نفس السعر.</p>
-        </>
-      )}
+    <div className="screen" role="region" aria-label="أسعاري والسوق">
+      <div className="top">أسعاري والسوق</div>
+      {d && !d.count && <div className="empty"><FileSpreadsheet size={34} /><b>ارفع ملف أسعارك</b>
+        <p>ملف إكسيل فيه الباركود وسعر البيع، والتكلفة والمورد والرصيد إن وُجدت. تقرير المخزون الكامل يعمل كما هو، ويبقى على هاتفك فقط.</p>
+        <FileBox mode="merge" onDone={load}>{(open, share) => <button type="button" className="main" disabled={share !== null} onClick={open}>{share !== null ? <Loader2 size={18} className="spin" /> : <Upload size={18} />}{share !== null ? `قراءة الملف ${Math.round(share * 100)}%` : 'اختر الملف'}</button>}</FileBox></div>}
+      {d && d.count > 0 && <>
+        <div className="tiles own-tiles">{TABS.slice(0, 4).map(([k, label]) => <button key={k} type="button" data-kind={k} aria-pressed={tab === k} onClick={() => go(k)}><b>{num(d.counts[k])}</b>{label}</button>)}</div>
+        <button type="button" className="main" disabled={busy} onClick={() => void report()}>{busy ? <Loader2 size={18} className="spin" /> : <FileSpreadsheet size={18} />}{busy ? 'يُكتب التقرير...' : 'تقرير إكسيل كامل'}</button>
+        {hasStock && <button type="button" className="switch" role="switch" aria-checked={stock} onClick={() => { buzz(6); setStock(!stock); }}><span><b><Package size={16} /> الأصناف التي عندي رصيد منها فقط</b></span><i /></button>}
+        <button type="button" className="switch" role="switch" aria-checked={d.vat} onClick={() => { buzz(6); void api('/api/own', { vat: !d.vat }).then(load).catch((e: Error) => toast(e.message)); }}><span><b>أضف 15% ضريبة على التكلفة</b><small>شغّله إذا كانت التكلفة في ملفك قبل الضريبة</small></span><i /></button>
+        <div className="chips">{TABS.slice(4).map(([k, label]) => <button key={k} type="button" data-on={tab === k || undefined} onClick={() => go(k)}>{label} <small>{num(d.counts[k])}</small></button>)}</div>
+        {d.rows.length === 0 ? <div className="empty"><BarChart3 size={34} /><b>لا توجد أصناف هنا</b></div> : <ul className="list">{d.rows.map((r) => (
+          <li key={r.id}><button type="button" onClick={() => onOpen(r.id)}>
+            <span className="t">{r.name}</span>
+            <span className="p">{r.pct !== null ? <b data-dir={r.status === 'above' ? 'up' : r.status === 'below' ? 'down' : undefined}><bdi dir="ltr">{r.pct > 0 ? '+' : r.pct < 0 ? '−' : ''}{pct(r.pct)}</bdi></b> : <b>—</b>}<small>{r.lowStore ? STORES[r.lowStore].name : r.sale === null ? 'ليس في ملفك' : 'لا يوجد سعر'}</small></span>
+            <span className="m">{r.sale !== null && <em>سعري {sar(r.sale)}</em>}{r.low !== null && <em>السوق {sar(r.low)}</em>}{r.suspect && <em data-warn="">راجع المطابقة</em>}{r.underCost && <em data-dir="up">تكلفتي {sar(r.cost!)}</em>}</span>
+          </button></li>
+        ))}</ul>}
+        {d.total > d.rows.length && <button type="button" className="more" onClick={() => setShown(Math.min(200, shown + 140))} disabled={shown >= 200}>{shown >= 200 ? `باقي ${num(d.total - d.rows.length)} صنف في تقرير الإكسيل` : `عرض المزيد (${num(d.total - d.rows.length)})`}</button>}
+        <FileBox mode="merge" onDone={load}>{(open, share) => <button type="button" className="more" disabled={share !== null} onClick={open}>{share !== null ? `قراءة الملف ${Math.round(share * 100)}%` : 'تحديث ملف الأسعار'}</button>}</FileBox>
+        <p className="note">{num(d.count)} سعر من <bdi>{d.file}</bdi>، بتاريخ {d.at ? day(d.at) : ''}. المقارنة بأقل سعر مؤكد ومتوفر، والفرق حتى 2% يعتبر نفس السعر.</p>
+      </>}
     </div>
   );
 }

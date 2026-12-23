@@ -2,7 +2,7 @@
   "appId": "com.ziad.rasad.v2",
   "appName": "رصد V2",
   "webDir": "dist-mobile",
-  "backgroundColor": "#F5F7F8",
+  "backgroundColor": "#1B1C3E",
   "plugins": {
     "CapacitorUpdater": {
       "autoUpdate": false,

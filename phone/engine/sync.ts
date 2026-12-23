@@ -1,0 +1,290 @@
+/**
+ * Brings every price up to date. Two sizes: `prices` asks only for the products his list is linked to, a
+ * thousand a request; `full` reads the shops from end to end, which also finds what is new in them.
+ */
+import type { StoreKey } from '../types';
+import { each, Shop, Stopped } from '../catalog/http';
+import { SURE } from '../catalog/match';
+import { SOURCES, type Price } from '../catalog/stores';
+import { textAt } from '../catalog/pack';
+import { catGet, catSet } from '../storage';
+import { book, BY_CODE, BY_NAME, isPlaceholder } from './book';
+import type { FromMatcher, Hit, Job, ToMatcher } from './match.worker';
+import { LEFT, reprice, ShelfWriter } from './shelf';
+
+export type Mode = 'prices' | 'full';
+export interface StoreSync { state: 'waiting' | 'reading' | 'done' | 'failed'; share: number; error?: string }
+export interface Report { t: string; mode: Mode; seconds: number; prices: number; down: number; up: number; fresh: number; failed: StoreKey[] }
+export interface SyncState {
+  running: boolean; mode: Mode; phase: 'prices' | 'names' | null; startedAt: string | null;
+  stores: Partial<Record<StoreKey, StoreSync>>;
+  /** finding names in the shops without barcodes */ names: { done: number; total: number } | null;
+  /** the last update of the whole list */ last: Report | null;
+  /** the last one of any size */ done: Report | null;
+}
+export const state: SyncState = { running: false, mode: 'prices', phase: null, startedAt: null, stores: {}, names: null, last: null, done: null };
+interface Kept { last: Report | null; /** an update that was cut short */ open: { mode: Mode; at: string; left: StoreKey[] } | null }
+let kept: Kept = { last: null, open: null };
+const keep = (p: Partial<Kept>): void => {
+  kept = { ...kept, ...p };
+  state.last = kept.last;
+  void catSet('sync', kept).catch((e) => console.error('update state not saved', e));
+};
+export async function loadSync(): Promise<void> {
+  kept = (await catGet<Kept>('sync')) ?? kept;
+  state.last = kept.last;
+}
+/** The longest reads first, so nothing waits for one slow shop at the end. */
+export const ORDER: StoreKey[] = ['careoutlet', 'nahdi', 'daralamirat', 'whites', 'united', 'niceone', 'lemon', 'boots'];
+/** A shop is read from end to end this often, to find what is new in it; in between only prices are asked. */
+const FULL_EVERY = 3;
+const SURE_PCT = Math.round(SURE * 100);
+
+let control: AbortController | null = null;
+let running: Promise<void> | null = null;
+export const stop = (): void => control?.abort();
+export const idle = (): Promise<void> => running ?? Promise.resolve();
+/** Left unfinished less than six hours ago: carried on, not begun again. */
+export const unfinished = (): boolean => Boolean(kept.open && Date.now() - Date.parse(kept.open.at) < 6 * 3600_000);
+
+export interface Wish {
+  /** `full` reads every shop from end to end; `prices` only those not read for three days */ mode?: Mode;
+  /** these items alone */ only?: number[];
+  /** on mobile data: nothing that can wait */ light?: boolean;
+}
+export function start(wish: Wish = {}): Promise<void> {
+  if (running) return running;
+  control = new AbortController();
+  const mode = wish.mode ?? 'prices';
+  const again = !wish.only && unfinished() && kept.open!.mode === mode ? kept.open! : null;
+  running = run({ ...wish, mode }, again?.left ?? ORDER, again?.at ?? new Date().toISOString(), control.signal).finally(() => {
+    running = null;
+    control = null;
+  });
+  return running;
+}
+
+async function run(wish: Wish & { mode: Mode }, stores: StoreKey[], startedAt: string, signal: AbortSignal): Promise<void> {
+  const { mode, only } = wish;
+  const t0 = Date.now();
+  const now = new Date().toISOString();
+  const moves: { store: StoreKey; at: ArrayLike<number>; was: ArrayLike<number> }[] = [];
+  const left = new Set(stores);
+  let prices = 0;
+  let fresh = 0;
+  Object.assign(state, { running: true, mode, phase: 'prices', startedAt, names: null, stores: Object.fromEntries(ORDER.map((k) => [k, { state: left.has(k) ? 'waiting' : 'done', share: left.has(k) ? 0 : 1 }])) });
+  const mark = (): void => void (only || keep({ open: { mode, at: startedAt, left: [...left] } }));
+  mark();
+  book.seq++;
+  const names = matching(signal);
+  try {
+    await each(stores, 4, async (k) => {
+      if (signal.aborted) return;
+      const s = (state.stores[k] = { state: 'reading', share: 0 } as StoreSync);
+      const progress = (share: number): void => void (s.share = Math.max(s.share, Math.min(1, share)));
+      try {
+        const got = await read(k, wish, now, signal, progress);
+        moves.push({ store: k, at: got.at, was: got.was });
+        prices += got.prices;
+        fresh += got.fresh;
+        Object.assign(s, { state: 'done', share: 1 });
+        left.delete(k);
+        mark();
+        book.count();
+        // Names can start as soon as the shops that name the barcodes are in
+        if (BY_CODE.every((c) => state.stores[c]?.state === 'done' || state.stores[c]?.state === 'failed')) names.begin();
+      } catch (e) {
+        if (e instanceof Stopped || signal.aborted) return;
+        console.warn(`${k} not read`, e);
+        Object.assign(s, { state: 'failed', error: e instanceof Error ? e.message : String(e) });
+        book.seq++;
+      }
+    });
+    const { down, up } = book.log(now, moves);
+    const failed = ORDER.filter((k) => state.stores[k]?.state === 'failed');
+    if (!signal.aborted) {
+      // Shops that failed are asked again next time; the others are not
+      const last: Report = { t: now, mode, seconds: Math.round((Date.now() - t0) / 1000), prices, down, up, fresh, failed };
+      state.done = last;
+      if (!only) keep({ last, open: null });
+      state.phase = 'names';
+      book.seq++;
+      names.begin();
+    }
+    await names.end();
+  } finally {
+    Object.assign(state, { running: false, phase: null, names: null });
+    book.count();
+  }
+}
+
+/** One shop. Answers which prices moved. */
+async function read(k: StoreKey, { mode, only, light }: Wish, now: string, signal: AbortSignal, progress: (share: number) => void): Promise<{ at: ArrayLike<number>; was: ArrayLike<number>; prices: number; fresh: number }> {
+  const src = SOURCES[k]!;
+  const shelf = book.shelves[k];
+  const shop = new Shop(k, src.parallel, signal);
+  const old = !shelf.at || Date.parse(now) - Date.parse(shelf.at) > (src.everyDays ?? FULL_EVERY) * 86400_000;
+  const whole = !shelf.n || (!only && (mode === 'full' || (old && !light)));
+  const { at } = book.links[k];
+  const linked = [...new Set(only ? only.map((i) => at[i]) : at)].filter((a) => a >= 0 && !(shelf.flags[a] & LEFT));
+  // A few: asked one by one where a shop has no way to ask for a thousand
+  const ask = src.prices ?? (only && src.ask && linked.length <= 600 ? src.ask : null);
+  if (!whole && ask) {
+    const places = new Map(linked.map((a) => [textAt(shelf.ids, a), a]));
+    const moves = { at: [] as number[], was: [] as number[] };
+    await ask(shop, [...places.keys()], (list: Price[]) => reprice(shelf, places, list, moves), progress);
+    if (only) for (const a of linked) book.asked.set(`${k}:${a}`, now);
+    else shelf.priced = now;
+    await book.saveShelf(k, false);
+    return { ...moves, prices: linked.length, fresh: 0 };
+  }
+  const w = new ShelfWriter(shelf);
+  const since = whole ? null : shelf.since;
+  const out = await src.read({ shop, since, take: w.take, known: w.known, alias: w.alias, progress });
+  if (signal.aborted) throw new Stopped('stopped');
+  // A few products missing from the answers must not look like products that left the shop
+  const { shelf: next, moves } = w.finish(out.whole && w.taken >= out.expected * 0.97, now, out.since ?? shelf.since);
+  book.shelves[k] = next;
+  book.linkCodes([k]);
+  await book.saveShelf(k, true);
+  return { at: moves.at, was: moves.was, prices: w.taken, fresh: shelf.n ? moves.fresh : 0 };
+}
+
+// --- names ------------------------------------------------------------------------------------------------
+/** How many names an item can be looked for with: more of them than last time, and it is worth another look. */
+const voices = (i: number): number => {
+  let n = isPlaceholder(book.names[i], book.ids[i]) ? 0 : 1;
+  for (const k of BY_CODE) if (book.links[k].at[i] >= 0) n++;
+  return n;
+};
+/** What is left to look for in one shop: items never tried or better named now, and the others in its new products. */
+function todo(k: StoreKey): { i: Int32Array; since: Int32Array } {
+  const l = book.links[k];
+  const n = book.shelves[k].n;
+  const { upTo } = l;
+  const i: number[] = [];
+  const since: number[] = [];
+  for (let x = 0; x < book.n; x++) {
+    if (l.sure[x] >= SURE_PCT) continue;
+    const v = voices(x);
+    if (!v) { l.tried[x] = 1; continue; }
+    if (v + 1 > l.tried[x]) { i.push(x); since.push(0); } else if (upTo < n) { i.push(x); since.push(upTo); }
+  }
+  return { i: Int32Array.from(i), since: Int32Array.from(since) };
+}
+export function apply(k: StoreKey, h: Hit, v: number, since: number): void {
+  const l = book.links[k];
+  const s = book.shelves[k];
+  const pick = h.at.findIndex((a) => a < s.n && !(s.flags[a] & LEFT) && !book.refused(h.i, k, a));
+  if (pick >= 0 && (!since || h.sure[pick] > l.sure[h.i])) {
+    l.at[h.i] = h.at[pick];
+    l.sure[h.i] = h.sure[pick];
+  } else if (!since) { l.at[h.i] = -1; l.sure[h.i] = 0; }
+  l.tried[h.i] = v + 1;
+}
+const BATCH = 250;
+/** Each shop's names take their own thread and some 60 MB: together on a large phone, one after the other on a small one. */
+const AT_ONCE = ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4) >= 6 ? 3 : 1;
+let turns = 0;
+const inLine: (() => void)[] = [];
+async function turn(job: () => Promise<void>): Promise<void> {
+  if (turns >= AT_ONCE) await new Promise<void>((r) => inLine.push(r));
+  else turns++;
+  try { await job(); } finally { const next = inLine.shift(); if (next) next(); else turns--; }
+}
+/** Runs while the slower shops are still being read. */
+function matching(signal: AbortSignal): { begin(): void; end(): Promise<void> } {
+  let begun = false;
+  const jobs: Promise<void>[] = [];
+  const begin = (): void => {
+    if (signal.aborted) return;
+    begun = true;
+    for (const k of BY_NAME) {
+      if (jobsOf.has(k) || !(state.stores[k]?.state === 'done' || state.stores[k]?.state === 'failed') || !book.shelves[k].n) continue;
+      jobsOf.add(k);
+      jobs.push(turn(() => one(k, signal)).catch((e) => console.error(`${k}: names not matched`, e)));
+    }
+  };
+  const jobsOf = new Set<StoreKey>();
+  return { begin, end: async () => { if (begun) begin(); await Promise.all(jobs); } };
+}
+async function one(k: StoreKey, signal: AbortSignal): Promise<void> {
+  const { i: list, since } = todo(k);
+  const shelfN = book.shelves[k].n;
+  if (!list.length) {
+    if (book.links[k].upTo === shelfN) return;
+    // Nothing to look for yet, but the first barcode scanned should not wait for the table to be made
+    const w = new Worker(new URL('./match.worker.ts', import.meta.url), { type: 'module', name: `table-${k}` });
+    try {
+      await new Promise<void>((ok, no) => {
+        signal.addEventListener('abort', () => ok(), { once: true });
+        w.onerror = (e) => no(new Error(e.message));
+        w.onmessage = (ev: MessageEvent<FromMatcher>) => { if (ev.data.t === 'ready') ok(); else if (ev.data.t === 'failed') no(new Error(ev.data.error)); };
+        w.postMessage({ t: 'open', store: k } satisfies ToMatcher);
+      });
+    } finally { w.terminate(); }
+    if (!signal.aborted) { book.links[k].upTo = shelfN; await book.saveLinks([k]); }
+    return;
+  }
+  state.names ??= { done: 0, total: 0 };
+  state.names.total += list.length;
+  const length = book.n;
+  const w = new Worker(new URL('./match.worker.ts', import.meta.url), { type: 'module', name: `names-${k}` });
+  let saved = Date.now();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const send = (m: ToMatcher): void => w.postMessage(m);
+      let next = 0;
+      let out = 0;
+      const said = new Map<number, [number, number]>(); // item -> names it had when asked, and from where
+      const more = (): void => {
+        if (signal.aborted || book.n < length) return void (out === 0 && resolve());
+        while (out < 2 && next < list.length) {
+          const jobs: Job[] = [];
+          for (; next < list.length && jobs.length < BATCH; next++) {
+            const i = list[next];
+            said.set(i, [voices(i), since[next]]);
+            jobs.push({ i, titles: book.titles(i), price: book.usualPrice(i), since: since[next] });
+          }
+          out++;
+          send({ t: 'ask', jobs });
+        }
+        if (!out) resolve();
+      };
+      w.onerror = (e) => reject(new Error(e.message));
+      w.onmessage = (ev: MessageEvent<FromMatcher>) => {
+        const m = ev.data;
+        if (m.t === 'failed') reject(new Error(m.error));
+        else if (m.t === 'ready') more();
+        else if (m.t === 'got') {
+          out--;
+          for (const h of m.hits) {
+            const [v, from] = said.get(h.i)!;
+            said.delete(h.i);
+            if (h.i < book.n) apply(k, h, v, from);
+          }
+          state.names!.done += m.hits.length;
+          show();
+          if (Date.now() - saved > 15_000) {
+            saved = Date.now();
+            void book.saveLinks([k]);
+          }
+          more();
+        }
+      };
+      send({ t: 'open', store: k });
+    });
+    if (!signal.aborted) book.links[k].upTo = shelfN;
+  } finally {
+    w.terminate();
+    await book.saveLinks([k]);
+    book.count();
+  }
+}
+let shown = 0;
+/** Counting the whole list is quick, but not free: every three seconds while matches come in. */
+function show(): void {
+  if (Date.now() - shown < 3000) return;
+  shown = Date.now();
+  book.count();
+}

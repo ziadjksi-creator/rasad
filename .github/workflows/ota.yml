@@ -1,5 +1,5 @@
 name: v2-update
-# رصد V2: separate app, separate updates. Every push to the v2 branch: build the phone app (upstream/ = AI Studio code, phone/ = phone layer), test it and
+# رصد V2: separate app, separate updates. Every push to the v2 branch: build the phone app (phone/), test it and
 # publish it as an over-the-air update.
 on:
   push:

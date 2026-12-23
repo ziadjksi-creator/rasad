@@ -1,8 +1,6 @@
-import { App as NativeApp } from '@capacitor/app';
-import { Capacitor } from '@capacitor/core';
 import { useEffect, useRef, useState } from 'react';
 import type { DecodeReply, DecodeRequest } from './decode.worker';
-import { buzz, lookupMany, useLayer } from './bridge';
+import { api, buzz, useLayer } from './bridge';
 import { Camera, Flashlight, Loader2, Trash2, X } from './icons';
 
 // One decoder for the app's life: started ahead of time, so the first scan does not wait for it
@@ -11,13 +9,11 @@ export function warmDecoder(): Worker {
   return (decoder ??= new Worker(new URL('./decode.worker.ts', import.meta.url), { type: 'module' }));
 }
 
-const APK_WITH_CAMERA = 9;
-const APK_URL = 'https://github.com/ziadjksi-creator/rasad/releases/latest/download/rasad.apk';
-
-export function Scanner({ onClose, onCode }: { onClose: () => void; onCode: (code: string) => void }) {
+export function Scanner({ onClose, onCode, onMany }: { onClose: () => void; onCode: (code: string) => void; onMany: (codes: string[]) => void }) {
   useLayer(onClose);
+  useEffect(() => void api('/api/warm').catch(() => undefined), []);
   const video = useRef<HTMLVideoElement>(null);
-  const [state, setState] = useState<'starting' | 'on' | 'denied' | 'old-apk'>('starting');
+  const [state, setState] = useState<'starting' | 'on' | 'denied'>('starting');
   const [many, setMany] = useState(false);
   const [codes, setCodes] = useState<string[]>([]);
   const [torch, setTorch] = useState<boolean | null>(null);
@@ -102,8 +98,7 @@ export function Scanner({ onClose, onCode }: { onClose: () => void; onCode: (cod
         setState('on');
         void loop(video.current!);
       } catch {
-        const old = Capacitor.isNativePlatform() && Number((await NativeApp.getInfo()).build) < APK_WITH_CAMERA;
-        if (!stopped) setState(old ? 'old-apk' : 'denied');
+        if (!stopped) setState('denied');
       }
     })();
     return () => {
@@ -123,11 +118,11 @@ export function Scanner({ onClose, onCode }: { onClose: () => void; onCode: (cod
   };
 
   return (
-    <div className="ph-scan" role="dialog" aria-label="مسح الباركود">
+    <div className="scan" role="dialog" aria-label="مسح الباركود">
       <video ref={video} playsInline muted />
-      <div className="ph-scan-top">
+      <div className="scan-top">
         <button type="button" aria-label="إغلاق الماسح" onClick={onClose}><X size={22} /></button>
-        <div className="ph-seg">
+        <div className="seg">
           <button type="button" data-on={!many || undefined} onClick={() => setMany(false)}>صنف واحد</button>
           <button type="button" data-on={many || undefined} onClick={() => setMany(true)}>عدة أصناف</button>
         </div>
@@ -136,18 +131,13 @@ export function Scanner({ onClose, onCode }: { onClose: () => void; onCode: (cod
         )}
       </div>
 
-      {state === 'starting' && <div className="ph-scan-msg"><Loader2 className="ph-spin" /> جارٍ فتح الكاميرا</div>}
-      {state === 'on' && <div className="ph-scan-frame"><i /></div>}
-      {state === 'on' && zoom !== null && <button type="button" className="ph-zoom" aria-label="تقريب الكاميرا" onClick={toggleZoom}>{zoom === 1 ? '1×' : '1.7×'}</button>}
+      {state === 'starting' && <div className="scan-msg"><Loader2 className="spin" /> جارٍ فتح الكاميرا</div>}
+      {state === 'on' && <div className="scan-frame"><i /></div>}
+      {state === 'on' && zoom !== null && <button type="button" className="zoom" aria-label="تقريب الكاميرا" onClick={toggleZoom}>{zoom === 1 ? '1×' : '1.7×'}</button>}
       {state === 'denied' && (
-        <div className="ph-scan-msg"><Camera /> الكاميرا غير مسموحة. فعّل إذن الكاميرا للتطبيق من إعدادات الهاتف ثم افتح الماسح من جديد.</div>
+        <div className="scan-msg"><Camera /> الكاميرا غير مسموحة. فعّل إذن الكاميرا للتطبيق من إعدادات الهاتف ثم افتح الماسح من جديد.</div>
       )}
-      {state === 'old-apk' && (
-        <div className="ph-scan-msg"><Camera /> الكاميرا تحتاج تثبيت النسخة الجديدة مرة واحدة. بياناتك تبقى كما هي.
-          <a href={APK_URL} target="_blank" rel="noreferrer">تحميل النسخة الجديدة</a></div>
-      )}
-
-      <div className="ph-scan-bottom">
+      <div className="scan-bottom">
         {!many || codes.length === 0 ? (
           <p>{many ? 'مرّر الأصناف واحداً بعد الآخر' : 'ضع الباركود داخل الإطار'}</p>
         ) : (
@@ -156,7 +146,7 @@ export function Scanner({ onClose, onCode }: { onClose: () => void; onCode: (cod
               <li key={c}><span dir="ltr">{c}</span>
                 <button type="button" aria-label={`حذف ${c}`} onClick={() => setCodes(codes.filter((x) => x !== c))}><Trash2 size={16} /></button></li>
             ))}</ul>
-            <button type="button" className="ph-primary" onClick={() => { onClose(); void lookupMany(codes); }}>افحص {codes.length} باركود</button>
+            <button type="button" className="main" onClick={() => onMany(codes)}>افحص {codes.length} باركود</button>
           </>
         )}
       </div>
