@@ -99,3 +99,15 @@ export async function objects<T>(shop: Shop, a: Index, ids: number[], fields: st
   }), 40_000);
   return (d.results || []).filter((x): x is T => Boolean(x));
 }
+/** Products by number, a thousand a request; what the index no longer has comes back as null. */
+export async function byNumber<T>(shop: Shop, a: Index, ids: string[], fields: string[], take: (ids: string[], got: (T | null)[], from: number) => void, progress?: (share: number) => void): Promise<void> {
+  const parts = Array.from({ length: Math.ceil(ids.length / 1000) }, (_, i) => i * 1000);
+  let done = 0;
+  await each(parts, shop.parallel, async (from) => {
+    const part = ids.slice(from, from + 1000);
+    const d = await shop.json<{ results?: (T | null)[] }>(url(a, '*/objects'), algoliaInit(a, { requests: part.map((objectID) => ({ indexName: a.index, objectID, attributesToRetrieve: fields })) }), 40_000);
+    if (d.results?.length !== part.length) throw new Error(`${shop.name}: asked for ${part.length}, got ${d.results?.length ?? 0}`);
+    take(part, d.results, from);
+    progress?.(++done / parts.length);
+  });
+}

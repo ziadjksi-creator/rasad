@@ -25,7 +25,7 @@ export class Shop {
   private busy = 0;
   private waiting: (() => void)[] = [];
 
-  constructor(readonly name: string, readonly parallel = 3, private readonly signal?: AbortSignal, startDelay = 60, private readonly maxDelay = 30_000) {
+  constructor(readonly name: string, readonly parallel = 3, private readonly signal?: AbortSignal, startDelay = 60, private readonly maxDelay = 30_000, private readonly tries = 5) {
     this.delay = startDelay;
   }
 
@@ -84,7 +84,7 @@ export class Shop {
       } finally {
         this.free();
       }
-      if (attempt >= 4) throw new Error(`${this.name}: ${bad}`);
+      if (attempt + 1 >= this.tries) throw new Error(`${this.name}: ${bad}`);
       this.stats.retries++;
       // Exponential back-off with jitter, on top of the pace above
       if (asked === null) await pause(Math.min(20_000, 600 * 2 ** attempt) * (0.6 + Math.random() * 0.8));

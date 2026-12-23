@@ -1,9 +1,14 @@
-import { algoliaInit, type Index } from './catalog/algolia';
-import { WHITES, BOOTS } from './catalog/stores';
-const NICE: Index = { app: 'E49BSRDT7I', key: 'cd880ab2b70d0c7d0dc6c334a106ccde', index: 'prod_products_data_web_replica' };
-const post = async (u: string, init: any) => { const t = Date.now(); const r = await fetch(u, { ...init, signal: AbortSignal.timeout(40000) }); const x = await r.text(); return { s: r.status, x, ms: Date.now() - t }; };
-const base = (a: Index) => `https://${a.app.toLowerCase()}-dsn.algolia.net/1/indexes`;
-for (const [k, a, codes, f] of [['whites', WHITES, ['3610340673801', '4005900371553', '8901526652945'], 'gtin'], ['boots', BOOTS, ['5000167005660', '3282770100617'], 'attr_aims_barcode'], ['nice', NICE, ['3610340673801', '4005900371553', '3337875597227'], 'isbn']] as [string, Index, string[], string][]) {
-  const any = JSON.parse((await post(`${base(a)}/${a.index}/query`, algoliaInit(a, { query: '', hitsPerPage: 3, page: 7, attributesToRetrieve: [f, 'barcodes'], attributesToHighlight: [] }))).x).hits.map((h: any) => String(h[f] || '').split(',')[0]);
-  for (const q of [...codes, ...any]) { const r = await post(`${base(a)}/${a.index}/query`, algoliaInit(a, { query: q, hitsPerPage: 3, attributesToRetrieve: [f, 'barcodes', 'title', 'ar.name', 'price', 'final_price'], attributesToHighlight: [], typoTolerance: false })); const d = JSON.parse(r.x); console.log(k, q, r.s, r.ms + 'ms', d.nbHits, JSON.stringify(d.hits?.[0] ?? d.message ?? '').slice(0, 220)); }
-}
+import https from 'node:https'; import zlib from 'node:zlib';
+import { Shop } from './catalog/http'; import { SOURCES, CARE, ucpInit } from './catalog/stores';
+const agent = new https.Agent({ keepAlive: true, maxSockets: 8 }); let wire = 0, open = 0, n = 0; const enc: Record<string, number> = {};
+globalThis.fetch = ((u: string, init: any = {}) => new Promise((ok, no) => { const q = https.request(u, { agent, method: init.method || 'GET', headers: { ...init.headers, 'Accept-Encoding': 'gzip' }, signal: init.signal }, (r) => { const c: Buffer[] = []; r.on('data', (d) => c.push(d)); r.on('error', no); r.on('end', () => { const raw = Buffer.concat(c); wire += raw.length; n++; const e = String(r.headers['content-encoding'] || 'none'); enc[e] = (enc[e] || 0) + 1; const b = e === 'gzip' ? zlib.gunzipSync(raw) : raw; open += b.length; ok({ ok: r.statusCode! < 300, status: r.statusCode, headers: new Headers(), text: async () => b.toString(), json: async () => JSON.parse(b.toString()) } as any); }); }); q.on('error', no); if (init.body) q.write(init.body); q.end(); })) as any;
+const zero = () => { wire = open = n = 0; for (const k in enc) delete enc[k]; };
+const careIds: string[] = [];
+for (const [k, s] of Object.entries(SOURCES)) { zero(); const t = Date.now(); let got = 0; const ids: string[] = []; try { await s!.read({ shop: new Shop(k, s!.parallel), since: null, take: (x) => { got += x.length; for (const y of x) ids.push(y.i); }, known: () => false, alias: () => undefined, progress: () => undefined }); } catch (e) { console.log('ERR', e); }
+  console.log('READ', k, got, 'items', n, 'req', (wire / 1e6).toFixed(2), 'MB wire', (open / 1e6).toFixed(1), 'MB open', JSON.stringify(enc), ((Date.now() - t) / 1000).toFixed(0) + 's');
+  if (k === 'careoutlet') careIds.push(...ids);
+  if (s!.prices) { zero(); await s!.prices(new Shop(k, s!.parallel), ids.slice(0, 5000), () => undefined, () => undefined); console.log('  PRICES of', Math.min(5000, ids.length), n, 'req', (wire / 1e6).toFixed(2), 'MB'); } }
+zero(); let t = Date.now(); await SOURCES.careoutlet!.ask!(new Shop('care', 3), careIds.slice(0, 200), () => undefined); console.log('CARE lookup 200:', n, 'req', (wire / 1e6).toFixed(2), 'MB', Date.now() - t, 'ms');
+for (const limit of [100, 250, 500]) { zero(); t = Date.now(); const r: any = await fetch(CARE, ucpInit({ filters: { price: { min: 1000, max: 1499 } }, pagination: { limit } }) as any); const d = await r.json(); console.log('limit', limit, r.status, d.products?.length, wire, open, Date.now() - t + 'ms'); }
+const one: any = await (await fetch(CARE, ucpInit({ filters: { price: { min: 1000, max: 1499 } }, pagination: { limit: 1 } }) as any)).json(); console.log(JSON.stringify(one).slice(0, 2500));
+for (const p of [2, 4, 8, 12]) { zero(); t = Date.now(); await Promise.all(Array.from({ length: p }, (_, i) => fetch(CARE, ucpInit({ filters: { price: { min: 1500, max: 1999 } }, pagination: { limit: 100, cursor: String(i + 2) } }) as any).then((r: any) => r.status))).then((s) => console.log('parallel', p, s.join(), Date.now() - t + 'ms')); }

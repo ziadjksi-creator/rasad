@@ -40,7 +40,7 @@ const MG = 'ملليجرام|مليجرام|ملغرام|ملجرام|ملجم|�
 const OZ = 'اونصه|اونصات|اوقيه|fl\\.? ?oz|ounces|ounce|oz';
 const COUNT = 'حبات|حبه|حبايه|اقراص|قرص|كبسولات|كبسوله|كبسول|قطعه|قطع|مناديل|منديل|حفاضات|حفاضه|حفاض|فوطه|فوط|اكياس|كيس|اظرف|ظرف|شرائح|شريحه|لصقات|لصقه|علكات|علكه|امبولات|امبوله|امبول|تحاميل|عدسات|عدسه|pcs|pieces|piece|pc|tablets|tablet|tabs|tab|capsules|capsule|caps|softgels|softgel|gummies|gummy|lozenges|wipes|diapers|pads|sachets|sachet|sheets|patches|patch|ampoules|sticks|counts|count|ct|lenses|units|pants|nappies|balls|buds|swabs|rolls|كلوت|كلوتات|كرات|كره|الكرات|اعواد|عود|رولات';
 
-const KINDS: [string, RegExp][] = ([
+export const KINDS: [string, RegExp][] = ([
   ['lipbalm', '(?:بلسم|مرطب|مرطبه|زبده)[^+]{0,14}شفا[هي]|شفا[هي][^+]{0,6}(?:بلسم|مرطب)|lip ?balm|lip ?care|lip ?butter|chapstick|lip conditioner'],
   ['conditioner', 'بلسم(?![^+]{0,14}شفا)|كونديشنر|conditioner'],
   ['shampoo', 'شامبو|شامبوه|shampoo'],
@@ -101,14 +101,14 @@ const EDC = new RegExp(`(?<![a-z])edc(?![a-z])|كولونيا|cologne`, 'u');
 const MEN = /رجال|رجالي|للرجل|(?<![a-z])(?:for )?men(?![a-z])|homme|pour lui|(?<![a-z])him(?![a-z])/u;
 const WOMEN = /نساء|نسائي|سيدات|للمراه|(?<![a-z])(?:for )?wom[ae]n(?![a-z])|femme|pour elle|(?<![a-z])her(?![a-z])/u;
 const KIDS = /اطفال|طفل|رضع|رضيع|بيبي|(?<![a-z])(?:kids?|child(?:ren)?|bab(?:y|ies)|infants?|junior|toddler)(?![a-z])/u;
-const COLORS: [string, RegExp][] = ([
+export const COLORS: [string, RegExp][] = ([
   ['black', 'اسود|سوداء|بلاك|black|noir|ebony'], ['white', 'ابيض|بيضاء|وايت(?!س)|white|blanc'], ['red', 'احمر(?! ?(?:ال)?(?:شفا|خدود))|حمراء|ريد(?![\\p{L}])|(?<![a-z])red(?![a-z])|rouge(?! a)|كرزي'],
   ['pink', 'وردي|زهري|بينك|بمبي|pink|rose(?![a-z])|فوشي|fuchsia'], ['blue', 'ازرق|زرقاء|بلو(?![\\p{L}])|كحلي|(?<![a-z])blue(?![a-z])|navy|بحري'], ['green', 'اخضر|خضراء|قرين|زيتي|(?<![a-z])green|olive(?! oil)'],
   ['purple', 'بنفسج|ارجواني|موف(?![\\p{L}])|ليلكي|purple|violet|mauve|lilac'], ['brown', 'بني(?![\\p{L}])|بنيه|براون|(?<![a-z])brown|brun|كستناي|شوكولات|chocolate|موكا|mocha'],
   ['grey', 'رمادي|رصاصي|(?<![a-z])gr[ea]y|جراي'], ['gold', 'ذهبي|ذهب|جولد|قولد|gold'], ['silver', 'فضي|فضه|سيلفر|silver'], ['nude', 'نيود|نود(?![\\p{L}])|بيج|nude|beige'],
   ['orange', 'برتقال|مشمش|orange|coral|كورال'], ['yellow', 'اصفر|صفراء|yellow'], ['clear', 'شفاف|transparent|(?<![a-z])clear(?![a-z])'], ['blond', 'اشقر|شقراء|بلوند|blond'],
 ] as [string, string][]).map(([k, r]) => [k, new RegExp(r, 'u')]);
-const WITHOUT: [string, RegExp, RegExp][] = [
+export const WITHOUT: [string, RegExp, RegExp][] = [
   ['w', /(?:بدون|بلا|من غير) (?:ال)?(?:اجنحه|جناح)|without wings|no wings|wingless/u, /(?:ب|بال|مع )?(?:اجنحه|جناح)|(?:with )?wings/u],
   ['f', /(?:غير معطر|غير معطره|بدون (?:عطر|رايحه|معطر|عطور|رواي?ح)|بلا (?:عطر|رايحه)|خالي[ه]? من العطور)|unscented|fragrance.?free|un.?perfumed|non.?scented/u, /(?<!غير )معطر[ه]?(?! جسم| للجسم)|(?<!un)scented|بالمسك|برايحه/u],
   ['s', /(?:خالي[ه]?|بدون|بلا) (?:من )?(?:ال)?سكر|sugar.?free/u, /(?!)/u],

@@ -2,8 +2,8 @@
  * How each shop's whole catalogue is read. One entry per shop: what it sells, at what price, with which
  * barcodes. Every source is one the shop's own web page (or its published agent interface) uses.
  */
-import type { StoreKey } from './types-stub';
-import { algoliaInit, browse, objects, readAll, type Index } from './algolia';
+import type { StoreKey } from '../types';
+import { algoliaInit, browse, byNumber, objects, readAll, type Index } from './algolia';
 import { each, type Shop } from './http';
 
 /** One product as a shop sells it. Short names: the phone keeps some 200,000 of these. */
@@ -18,11 +18,17 @@ export interface Item {
   /** barcodes */ b?: string[];
   /** page address, after the part all its addresses share */ u?: string;
   /** picture, likewise */ m?: string;
+  /** an offer on top of the price: "buy 2 for 1" */ f?: string;
 }
+/** What changes from day to day. No price: the shop dropped the product. */
+export interface Price { i: string; p: number; o?: number; x?: 1; f?: string }
 export interface Run {
   shop: Shop;
   /** where the last run stopped; null reads everything */ since: string | null;
   take(items: Item[]): void;
+  /** has an English name been kept for this product? If not, it can follow later through `alias`. */
+  known(id: string): boolean;
+  alias(id: string, name: string): void;
   progress(share: number): void;
 }
 export interface Outcome {
@@ -30,7 +36,10 @@ export interface Outcome {
   expected: number;
   since?: string;
 }
-export interface Source { codes: boolean; parallel: number; page: string; image: string; everyDays?: number; read(run: Run): Promise<Outcome> }
+export interface Source { codes: boolean; parallel: number; page: string; image: string; everyDays?: number; read(run: Run): Promise<Outcome>;
+  /** prices alone, for these products only: a thousand a request */ prices?(shop: Shop, ids: string[], take: (list: Price[]) => void, progress: (share: number) => void): Promise<void>;
+  /** the same for a handful, where `prices` cannot */ ask?(shop: Shop, ids: string[], take: (list: Price[]) => void): Promise<void>;
+  /** one barcode, asked of the shop itself: for a phone that has not read the shop yet */ find?(shop: Shop, code: string): Promise<Item | null> }
 
 const money = (v: unknown): number => {
   const n = Math.round(Number(typeof v === 'string' ? v.replace(/<[^>]*>/g, ' ').replace(/[^\d.]/g, '') : v) * 100) / 100;
@@ -54,8 +63,14 @@ function item(x: Item): Item {
   if (x.b?.length) out.b = x.b;
   if (x.u) out.u = x.u;
   if (x.m) out.m = x.m;
+  if (x.f) out.f = x.f;
   return out;
 }
+const asPrice = (i: string, p: number, o: number, x: boolean, f?: string): Price => ({ i, p, ...(o > p + 0.01 ? { o } : {}), ...(x ? { x: 1 } : {}), ...(f ? { f } : {}) });
+/** `one` reads the price fields of a shop's own record. */
+const byObjects = <T extends { objectID: string }>(a: Index, fields: string[], one: (h: T) => Price): Source['prices'] => async (shop, ids, take, progress) => {
+  await byNumber<T>(shop, a, ids, fields, (asked, got) => take(asked.map((i, k) => (got[k] ? one(got[k]!) : { i, p: 0 }))), progress);
+};
 const good = (x: Item): boolean => Boolean(x.i && x.n && x.p > 0);
 
 // --- Nice One ---------------------------------------------------------------------------------------
@@ -75,23 +90,30 @@ const nice: Source = {
     }).filter(good)), progress);
     return { whole: true, expected: r.expected };
   },
+  prices: byObjects<NiceHit & { objectID: string }>(NICE, ['price', 'actualPrice', 'tax_class_id'], (h) => {
+    const vat = h.tax_class_id ? 1.15 : 1;
+    return asPrice(h.objectID, money((h.price || h.actualPrice || 0) * vat), money((h.actualPrice || 0) * vat), false);
+  }),
 };
 
 // --- Dar Al Amirat (Salla, search by Lableb) ---------------------------------------------------------
 interface DarHit { id: string; name?: string; brand?: string; skus?: unknown[]; price?: number; sale_price?: number; is_sale?: boolean; is_available?: boolean; stock_quantity?: number; status?: string; url?: string; main_image?: string; updated_at?: string }
-const DAR = 'https://api.lableb.com/v2/projects/salla_1945128061/indices/index/search/default?apikey=jaLzW7576005--A-8-Us-kWgIHki2sYR7YC1S&q=*&limit=100&filter=lang:ar&sort=updated_at%20desc';
+const DAR = 'https://api.lableb.com/v2/projects/salla_1945128061/indices/index/search/default?apikey=jaLzW7576005--A-8-Us-kWgIHki2sYR7YC1S&q=*';
+const darPrice = (h: DarHit): number => money(h.sale_price) || money(h.price);
+const darOut = (h: DarHit): boolean => h.status === 'hidden' || h.is_available === false;
+const darItem = (h: DarHit): Item => item({
+  i: String(h.id).replace(/_\w+$/, ''), n: clean(h.name), g: clean(h.brand).split(' - ')[0], p: darPrice(h), o: money(h.price), x: darOut(h) ? 1 : undefined,
+  b: codesOf(h.skus || []), u: after('https://daralamirat.com.sa/ar/', h.url), m: after('https://cdn.salla.sa/onqKZz/', h.main_image) });
+const darAsk = async (shop: Shop, filter: string): Promise<DarHit[]> =>
+  (await shop.json<{ response?: { results?: DarHit[] } }>(`${DAR}&limit=4&filter=${filter}`, { headers: { Accept: 'application/json' } }, 8000)).response?.results ?? [];
+const sameCode = (b: string[] | undefined, code: string): boolean => Boolean(b?.some((x) => x.replace(/^0+/, '') === code.replace(/^0+/, '')));
 const dar: Source = {
   codes: true, parallel: 4, page: 'https://daralamirat.com.sa/ar/', image: 'https://cdn.salla.sa/onqKZz/',
   async read({ shop, since, take, progress }) {
     const page = async (skip: number): Promise<{ hits: DarHit[]; found: number }> => {
-      const d = await shop.json<{ response?: { results?: DarHit[]; found_documents?: number } }>(`${DAR}&skip=${skip}`, { headers: { Accept: 'application/json' } }, 30_000);
+      const d = await shop.json<{ response?: { results?: DarHit[]; found_documents?: number } }>(`${DAR}&limit=100&filter=lang:ar&sort=updated_at%20desc&skip=${skip}`, { headers: { Accept: 'application/json' } }, 30_000);
       const hits = d.response?.results || [];
-      take(hits.map((h) => {
-        const gone = h.status === 'hidden';
-        const now = money(h.sale_price) || money(h.price);
-        return item({ i: String(h.id).replace(/_\w+$/, ''), n: clean(h.name), g: clean(h.brand).split(' - ')[0], p: now, o: money(h.price), x: gone || h.is_available === false ? 1 : undefined,
-          b: codesOf(h.skus || []), u: after('https://daralamirat.com.sa/ar/', h.url), m: after('https://cdn.salla.sa/onqKZz/', h.main_image) });
-      }).filter(good));
+      take(hits.map(darItem).filter(good));
       return { hits, found: d.response?.found_documents ?? 0 };
     };
     // Newest change first: a daily run stops where yesterday's began (an hour earlier, to be sure)
@@ -111,25 +133,42 @@ const dar: Source = {
     }
     return { whole: !stop, expected: stop ? 0 : first.found, since: newest };
   },
+  async ask(shop, ids, take) {
+    await each(ids, 4, async (i) => {
+      const h = (await darAsk(shop, `id:${encodeURIComponent(i)}_ar`))[0];
+      take([h ? asPrice(i, darPrice(h), money(h.price), darOut(h)) : { i, p: 0 }]);
+    });
+  },
+  async find(shop, code) {
+    const h = (await darAsk(shop, `skus:${code}`)).find((x) => String(x.id).endsWith('_ar'));
+    const x = h && darItem(h);
+    return x && good(x) && sameCode(x.b, code) ? x : null;
+  },
 };
 
 // --- Al-Nahdi ---------------------------------------------------------------------------------------
 export const NAHDI: Index = { app: 'H9X4IH7M99', key: '2bbce1340a1cab2ccebe0307b1310881', index: 'prod_ar_products' };
-interface MagentoHit { name?: string; sku?: string; manufacturer?: string; brand?: string; url?: string; image_url?: string; in_stock?: number; name_locally_en?: string; price?: { SAR?: { default?: number; default_original_formated?: string; bv_default_original?: number } } }
+interface MagentoHit { objectID: string; hidden_item?: string; offer_label?: string; offer_start_date?: string; offer_end_date?: string; name?: string; sku?: string; manufacturer?: string; brand?: string; url?: string; image_url?: string; in_stock?: number; name_locally_en?: string; price?: { SAR?: { default?: number; default_original_formated?: string; bv_default_original?: number } } }
 const nahdi: Source = {
   codes: false, parallel: 4, page: 'https://www.nahdionline.com/ar-sa/pdp/', image: 'https://ecombe.nahdionline.com/media/catalog/product/',
-  async read({ shop, take, progress }) {
+  async read({ shop, take, progress, known, alias }) {
     let expected = 0;
+    const todo: string[] = [];
     // On sale now, then what is out of stock
     for (const [k, facet] of [[0, 'Regular'], [1, 'OOS']] as const) {
       const r = await readAll<MagentoHit>(shop, NAHDI, { by: 'price.SAR.default', cap: 4000, filters: `hidden_item:${facet}`, fields: ['name', 'sku', 'price', 'manufacturer', 'image_url'] }, (hits) => take(hits.map((h) => item({
-        i: String(h.sku), n: clean(h.name), g: clean(h.manufacturer), p: money(h.price?.SAR?.default), o: money(h.price?.SAR?.default_original_formated), x: k ? 1 : undefined,
+        i: h.objectID, n: clean(h.name), g: clean(h.manufacturer), p: money(h.price?.SAR?.default), o: money(h.price?.SAR?.default_original_formated), x: k ? 1 : undefined,
         u: String(h.sku), m: after('https://ecombe.nahdionline.com/media/catalog/product/', h.image_url?.split('?')[0]),
-      })).filter(good)), (s) => progress((k + s) / 2));
+      })).filter((x) => good(x) && (known(x.i) || todo.push(x.i)))), (s) => progress((k + s) * 0.45));
       expected += r.expected;
     }
+    // The English name is in a second index under the same number: asked once for each product
+    await byNumber<MagentoHit>(shop, { ...NAHDI, index: 'prod_en_products' }, todo, ['name'], (ids, got) => {
+      got.forEach((h, k) => h?.name && alias(ids[k], clean(h.name)));
+    }, (s) => progress(0.9 + s * 0.1));
     return { whole: true, expected };
   },
+  prices: byObjects<MagentoHit>(NAHDI, ['price', 'hidden_item'], (h) => asPrice(h.objectID, money(h.price?.SAR?.default), money(h.price?.SAR?.default_original_formated), h.hidden_item === 'OOS')),
 };
 
 // --- United Pharmacy --------------------------------------------------------------------------------
@@ -137,35 +176,52 @@ export const UNITED: Index = { app: 'Y1GOQ9DTV8', key: 'NGFkYzM5MDgzYjA0YmI2Yzdl
 const slug = (u: unknown): string => {
   try { return decodeURIComponent(String(u ?? '')).replace(/\/$/, '').split('/').pop()!.replace(/\.html$/, '').replace(/[-_]+/g, ' '); } catch { return ''; }
 };
+/** "2025-12-04 00:00:00" to "2025-12-24 23:59:00", Riyadh time */
+const offerNow = (h: MagentoHit): string | undefined => {
+  const at = (t?: string): number => Date.parse(`${(t || '').replace(' ', 'T')}+03:00`);
+  const label = clean(h.offer_label);
+  return label && !(at(h.offer_start_date) > Date.now()) && !(at(h.offer_end_date) < Date.now()) ? label.slice(0, 60) : undefined;
+};
+const UNITED_PRICE = ['price', 'in_stock', 'offer_label', 'offer_start_date', 'offer_end_date'];
+const before = (h: MagentoHit): number => money(h.price?.SAR?.bv_default_original ?? arabicDigits(h.price?.SAR?.default_original_formated || ''));
 const united: Source = {
   codes: false, parallel: 4, page: 'https://unitedpharmacy.sa/ar/', image: 'https://imagenew.unitedpharmacy.sa/live/media/catalog/product/',
   async read({ shop, take, progress }) {
-    const r = await readAll<MagentoHit>(shop, UNITED, { by: 'price.SAR.default', cap: 1000, fields: ['name', 'sku', 'url', 'price', 'brand', 'image_url', 'in_stock', 'name_locally_en'] }, (hits) => take(hits.map((h) => item({
-      i: String(h.sku), n: clean(h.name), a: clean([h.name_locally_en, slug(h.url)].filter(Boolean).join(' | ')), g: clean(h.brand), p: money(h.price?.SAR?.default), o: money(h.price?.SAR?.bv_default_original ?? arabicDigits(h.price?.SAR?.default_original_formated || '')),
+    const r = await readAll<MagentoHit>(shop, UNITED, { by: 'price.SAR.default', cap: 1000, fields: ['name', 'url', 'brand', 'image_url', 'name_locally_en', ...UNITED_PRICE] }, (hits) => take(hits.map((h) => item({
+      i: h.objectID, n: clean(h.name), a: clean([h.name_locally_en, slug(h.url)].filter(Boolean).join(' | ')), g: clean(h.brand), p: money(h.price?.SAR?.default), o: before(h), f: offerNow(h),
       x: h.in_stock === 0 ? 1 : undefined, u: after('https://unitedpharmacy.sa/ar/', h.url), m: after('https://imagenew.unitedpharmacy.sa/live/media/catalog/product/', h.image_url?.split('?')[0]),
     })).filter(good)), progress);
     return { whole: true, expected: r.expected };
   },
+  prices: byObjects<MagentoHit>(UNITED, UNITED_PRICE, (h) => asPrice(h.objectID, money(h.price?.SAR?.default), before(h), h.in_stock === 0, offerNow(h))),
 };
 
 // --- Whites -----------------------------------------------------------------------------------------
 export const WHITES: Index = { app: 'AHYKO0TELX', key: 'b0bbe4982fcf187041bf7bfb53afbfb1', index: 'whites_extensions_prod' };
 interface WhitesHit { objectID?: string; id?: string; sku?: string; title?: string; title_ar?: string; brand?: string; price?: string; sale_price?: string; gtin?: string; image_link?: string }
+const WHITES_FIELDS = ['id', 'sku', 'title', 'title_ar', 'brand', 'price', 'sale_price', 'gtin', 'image_link'];
+const whitesItem = (h: WhitesHit): Item => {
+  const b = codesOf(h.gtin);
+  return item({ i: String(h.objectID || h.sku || h.id), n: clean(h.title_ar || h.title), a: clean(h.title), g: clean(h.brand), p: money(h.sale_price) || money(h.price), o: money(h.price), b,
+    u: b[b.length - 1] ?? encodeURIComponent(clean(h.title_ar || h.title)), m: after('https://cd3c14-whites.akinoncloudcdn.com/products/', h.image_link) });
+};
 const whites: Source = {
   codes: true, parallel: 1, page: 'https://www.whites.sa/ar-sa/list/?search_text=', image: 'https://cd3c14-whites.akinoncloudcdn.com/products/',
   async read({ shop, take, progress }) {
-    const r = await browse<WhitesHit>(shop, WHITES, ['id', 'sku', 'title', 'title_ar', 'brand', 'price', 'sale_price', 'gtin', 'image_link'], (hits) => take(hits.map((h) => {
-      const b = codesOf(h.gtin);
-      return item({ i: String(h.objectID || h.sku || h.id), n: clean(h.title_ar || h.title), a: clean(h.title), g: clean(h.brand), p: money(h.sale_price) || money(h.price), o: money(h.price), b,
-        u: b[b.length - 1] ?? encodeURIComponent(clean(h.title_ar || h.title)), m: after('https://cd3c14-whites.akinoncloudcdn.com/products/', h.image_link) });
-    }).filter(good)), progress);
+    const r = await browse<WhitesHit>(shop, WHITES, WHITES_FIELDS, (hits) => take(hits.map(whitesItem).filter(good)), progress);
     return { whole: true, expected: r.expected };
+  },
+  prices: byObjects<WhitesHit & { objectID: string }>(WHITES, ['price', 'sale_price'], (h) => asPrice(h.objectID, money(h.sale_price) || money(h.price), money(h.price), false)),
+  async find(shop, code) {
+    const d = await shop.json<{ hits?: WhitesHit[] }>(`https://${WHITES.app.toLowerCase()}-dsn.algolia.net/1/indexes/${WHITES.index}/query`, algoliaInit(WHITES, { query: code, hitsPerPage: 5, typoTolerance: false, attributesToRetrieve: WHITES_FIELDS, attributesToHighlight: [] }), 8000);
+    return (d.hits || []).map(whitesItem).find((x) => good(x) && sameCode(x.b, code)) ?? null;
   },
 };
 
 // --- Care Outlet (Zid): its published interface for shopping agents, https://ucp.dev -----------------
 export const AGENT = 'https://raw.githubusercontent.com/ziadjksi-creator/rasad/refs/heads/v2/agent.json';
-export const CARE = 'https://care-outlet.com/api/v1/ucp/catalog/search';
+const UCP = 'https://care-outlet.com/api/v1/ucp/catalog';
+export const CARE = `${UCP}/search`;
 export interface UcpProduct { id: string; handle?: string; title?: string; url?: string; media?: { url?: string }[]; variants?: { id: string; sku?: string; title?: string; price?: { amount?: number }; list_price?: { amount?: number }; availability?: { available?: boolean } }[] }
 interface UcpAnswer { products?: UcpProduct[]; pagination?: { has_next_page?: boolean; cursor?: string; total_count?: number } }
 export const ucpInit = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'UCP-Agent': `profile="${AGENT}"` }, body: JSON.stringify(body) });
@@ -196,6 +252,16 @@ const care: Source = {
     });
     return { whole: true, expected };
   },
+  async ask(shop, ids, take) {
+    // Ten a request is what the shop allows here
+    await each(Array.from({ length: Math.ceil(ids.length / 10) }, (_, i) => ids.slice(i * 10, i * 10 + 10)), 3, async (part) => {
+      const got = new Map(careItems((await shop.json<UcpAnswer>(`${UCP}/lookup`, ucpInit({ ids: part }), 12_000)).products || []).map((x) => [x.i, x]));
+      take(part.map((i) => { const x = got.get(i); return x ? asPrice(i, x.p, x.o ?? 0, Boolean(x.x)) : { i, p: 0 }; }));
+    });
+  },
+  async find(shop, code) {
+    return careItems((await shop.json<UcpAnswer>(CARE, ucpInit({ query: code, pagination: { limit: 5 } }), 9000)).products || []).find((x) => sameCode(x.b, code)) ?? null;
+  },
 };
 
 // --- Lemon Pharmacy ---------------------------------------------------------------------------------
@@ -223,6 +289,7 @@ const lemon: Source = {
     }
     return { whole: true, expected };
   },
+  prices: byObjects<LemonHit & { objectID: string }>(LEMON, ['price_SAR', 'special_SAR'], (h) => asPrice(h.objectID, money(h.special_SAR) || money(h.price_SAR), money(h.price_SAR), false)),
 };
 
 // --- Boots ------------------------------------------------------------------------------------------
@@ -237,6 +304,7 @@ const boots: Source = {
     })).filter(good)), progress);
     return { whole: true, expected: r.expected };
   },
+  prices: byObjects<BootsHit & { objectID: string }>(BOOTS, ['final_price', 'original_price', 'in_stock'], (h) => asPrice(h.objectID, money(h.final_price), money(h.original_price), h.in_stock === 0)),
 };
 
-export const SOURCES: Partial<Record<StoreKey, Source>> = { daralamirat: dar, niceone: nice, nahdi, careoutlet: care, whites, united, lemon, boots } as Partial<Record<StoreKey, Source>>;
+export const SOURCES: Partial<Record<StoreKey, Source>> = { daralamirat: dar, niceone: nice, nahdi, careoutlet: care, whites, united, lemon, boots };
