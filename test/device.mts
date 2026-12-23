@@ -162,6 +162,7 @@ try {
     await launch(); await sleep(3);
     const now = await status();
     say(`${closed ? 'closed' : 'behind'}: last update moved ${old} -> ${now.last.t}, prices ${now.last.prices}, failed ${now.last.failed}`);
+    if (!now.last.prices) throw new Error('the update was not saved');
     if (now.last.t === old) throw new Error('the update did not happen');
   }
 

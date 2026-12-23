@@ -186,6 +186,8 @@ const night = await openApp(town(), async (ctx) => {
 const report = JSON.parse(await night.page.evaluate(() => (window as any).__report));
 assert.ok(report && !report.error, JSON.stringify(report));
 assert.ok(Object.keys(night.shops.asked).length === 8);
+const nightly = await night.page.evaluate(() => new Promise<any>((ok) => { const q = indexedDB.open('rasad-cat'); q.onsuccess = () => { const g = q.result.transaction('kv').objectStore('kv').get('sync'); g.onsuccess = () => ok(g.result); }; }));
+assert.ok(nightly.last.prices > 1000 && nightly.open === null, JSON.stringify(nightly));
 assert.equal(await night.page.evaluate(() => document.querySelectorAll('.nav').length), 0, 'no screen is drawn');
 assert.deepEqual(night.errors, []);
 await night.close();

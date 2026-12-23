@@ -25,10 +25,11 @@ export interface SyncState {
 export const state: SyncState = { running: false, mode: 'prices', phase: null, startedAt: null, stores: {}, names: null, last: null, done: null };
 interface Kept { last: Report | null; /** an update that was cut short */ open: { mode: Mode; at: string; left: StoreKey[] } | null }
 let kept: Kept = { last: null, open: null };
+let saved: Promise<unknown> = Promise.resolve();
 const keep = (p: Partial<Kept>): void => {
   kept = { ...kept, ...p };
   state.last = kept.last;
-  void catSet('sync', kept).catch((e) => console.error('update state not saved', e));
+  saved = catSet('sync', kept).catch((e) => console.error('update state not saved', e));
 };
 export async function loadSync(): Promise<void> {
   kept = (await catGet<Kept>('sync')) ?? kept;
@@ -73,7 +74,7 @@ async function run(wish: Wish & { mode: Mode }, stores: StoreKey[], startedAt: s
   let prices = 0;
   let fresh = 0;
   Object.assign(state, { running: true, mode, phase: 'prices', startedAt, names: null, stores: Object.fromEntries(ORDER.map((k) => [k, { state: left.has(k) ? 'waiting' : 'done', share: left.has(k) ? 0 : 1 }])) });
-  const mark = (): void => void (only || keep({ open: { mode, at: startedAt, left: [...left] } }));
+  const mark = (): void => void (only || !left.size || keep({ open: { mode, at: startedAt, left: [...left] } }));
   mark();
   book.seq++;
   const names = matching(signal);
@@ -112,6 +113,7 @@ async function run(wish: Wish & { mode: Mode }, stores: StoreKey[], startedAt: s
       names.begin();
     }
     await names.end();
+    await saved; // the page without a screen is closed the moment this ends
   } finally {
     Object.assign(state, { running: false, phase: null, names: null });
     book.count();
