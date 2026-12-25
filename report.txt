@@ -1,0 +1,50 @@
+## https://www.amazon.sa/robots.txt 200 6711
+User-agent: *
+Disallow: /dp/product-availability/
+Disallow: /dp/rate-this-item/
+Disallow: /gp/registry/search.html
+Disallow: /gp/product/product-availability
+Disallow: /dp/twister-update/
+Disallow: /dp/e-mail-friend/
+Allow: /wishlist/universal
+Allow: /wishlist/vendor-button
+Allow: /wishlist/get-button
+Allow: /gp/wishlist/universal
+Allow: /gp/wishlist/vendor-button
+Allow: /gp/wishlist/ipad-install
+Allow: /-/en/
+Allow: /-/en$
+User-agent: Gemini-Deep-Research
+User-agent: Claude-SearchBot
+User-agent: OAI-SearchBot
+User-agent: AddSearchBot
+User-agent: AI2Bot-DeepResearchEval
+User-agent: Grok-DeepSearch
+## https://www.noon.com/robots.txt 200 3637
+User-agent: *
+Disallow: /_svc/
+# Search
+Disallow: /*/search$
+Disallow: /*/search?
+Disallow: /*/search/
+# AI assistants: allowed to read catalog content, kept out of internals and transactional flows
+Disallow: /_svc/
+Allow: /
+Disallow: /_svc/
+Allow: /
+Disallow: /_svc/
+Allow: /
+Disallow: /_svc/
+Allow: /
+Sitemap: https://noon-sitemap.storage.googleapis.com/sitemap-index.xml
+Sitemap: https://www.noon.com/blog-sitemap.xml
+## https://www.amazon.sa/s?k=3610340673801 503 2648 Server false <html lang="ar-ae" dir="rtl"> <head> <meta http-equiv="content-type" content="text/html; charset=UTF-8"> <meta charset="utf-8"> <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1"> <title> نعتذر </title> <style type="text/css"> @font-face { font-family: 'Amazon Ember'; src: url(ht
+## https://www.noon.com/saudi-ar/search/?q=3610340673801 403 399 AkamaiGHost true <HTML><HEAD> <TITLE>Access Denied</TITLE> </HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access "http&#58;&#47;&#47;www&#46;noon&#46;com&#47;saudi&#45;ar&#47;search&#47;&#63;" on this server.<P> Reference&#32;&#35;18&#46;a551c317&#46;1798240182&#46;46e27429 <P>https&#58;&#47;&#4
+GH price tracker | dgtlmoon/changedetection.io 36653 Apache-2.0 2026-12-25 Python | Best and simplest tool for website change detection, web page monitoring, and website change alerts. Perfect f
+GH price tracker | Open-Dev-Society/OpenStock 22684 AGPL-3.0 2026-12-20 TypeScript | OpenStock is an open-source alternative to expensive market platforms. Track real-time prices, set personalize
+GH price tracker | jez500/pricebuddy 1859 GPL-3.0 2026-12-21 PHP | A self hostable app that tracks prices and sends you notifications when prices match your preferences
+GH price tracker | bytedoger/awesome-OpenPrice 1371 NOASSERTION 2026-12-23 TypeScript | 全网 AI 订阅渠道比价与 API 中转站实测推荐｜对比 Gemini (学生认证/Pro/Ultra/反重力)、ChatGPT Plus/Pro、Claude Pro/Max、Grok、Cursor 底价、App St
+GH price tracker | xuliang2024/lowb 1198 NOASSERTION 2026-12-25 TypeScript | AI 订阅卡网比价、自助小店行情与 API 中转站监控雷达（lowb.cc）：聚合 1,400+ 卡网/发卡站 39,500+ 商品报价，对比 ChatGPT Plus/Pro、Claude、Gemini、Grok、Cu
+GH price tracker | Cybrarist/Discount-Bandit 775 undefined 2026-10-26 PHP | A Multi-User Selfhosted price tracker for Amazon, Aliexpress, ebay and many more along with custom stores.  Ge
+GH price tracker | elsbrock/hetzner-radar 423 AGPL-3.0 2026-12-23 TypeScript | 🕵️Track prices of the Hetzner dedicated server auction
+GH price tracker | walkingddd/CPA-Helper 310 MIT 2026-10-10 Go | CPA-Helper is a local, self-hosted multi-user management panel designed for CLIProxyAPI users. It features ind
