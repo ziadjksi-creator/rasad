@@ -136,21 +136,26 @@ export function Home({ status, kpis, poke, stock, setStock, onOpen, onScan, onOw
   const full: Query = { ...query, stock: stock || undefined };
   const key = JSON.stringify(full);
 
-  const load = useCallback(async (from: number, size: number): Promise<void> => {
+  const load = useCallback(async (from: number, size: number, again = false): Promise<void> => {
     const mine = ++asked.current;
     loading.current = true;
     try {
       const r = await api<{ total: number; rows: Row[] }>('/api/list', { query: JSON.parse(key), from, size });
       if (mine !== asked.current) return;
       setTotal(r.total);
-      setRows((old) => (from ? [...old.slice(0, from), ...r.rows] : r.rows));
+      // Rows that did not change stay the same object, and are not drawn again
+      setRows((old) => {
+        const next = r.rows.map((x, i) => { const o = old[from + i]; return o && o.product.id === x.product.id && JSON.stringify(o) === JSON.stringify(x) ? o : x; });
+        const rest = again ? old.slice(next.length, r.total) : [];
+        return [...old.slice(0, from), ...next, ...rest];
+      });
     } catch (e) { toast((e as Error).message); } finally { if (mine === asked.current) loading.current = false; }
   }, [key]);
   useEffect(() => { void load(0, SIZE); }, [load]);
   // Prices moved: what is on the screen is asked again, where it stands
   const shown = useRef(0);
   shown.current = rows.length;
-  useChanged(() => { if (!loading.current) void load(0, Math.max(SIZE, Math.min(200, shown.current))); });
+  useChanged(() => { if (!loading.current) void load(0, Math.max(SIZE, Math.min(120, shown.current)), true); });
   useEffect(() => { const t = setTimeout(() => setQuery((q) => ((q.q ?? '') === text.trim() ? q : { ...q, q: text.trim() })), 260); return () => clearTimeout(t); }, [text]);
   useEffect(() => {
     const io = new IntersectionObserver((e) => { if (e[0].isIntersecting && !loading.current && total !== null && shown.current < total) void load(shown.current, SIZE); }, { rootMargin: '900px' });

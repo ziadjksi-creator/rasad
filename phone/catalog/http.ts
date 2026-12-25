@@ -25,7 +25,7 @@ export class Shop {
   private busy = 0;
   private waiting: (() => void)[] = [];
 
-  constructor(readonly name: string, readonly parallel = 3, private readonly signal?: AbortSignal, startDelay = 60, private readonly maxDelay = 30_000, private readonly tries = 5) {
+  constructor(readonly name: string, readonly parallel = 3, private readonly signal?: AbortSignal, startDelay = 60, private readonly maxDelay = 30_000, private readonly tries = 5, private readonly before?: () => Promise<void>) {
     this.delay = startDelay;
   }
 
@@ -57,6 +57,7 @@ export class Shop {
   async text(url: string, init: RequestInit = {}, timeout = 25_000): Promise<string> {
     for (let attempt = 0; ; attempt++) {
       if (this.signal?.aborted) throw new Stopped('stopped');
+      await this.before?.();
       await this.slot();
       const t0 = Date.now();
       let bad: string;

@@ -5,6 +5,7 @@
 import type { StoreKey } from '../types';
 import { each, Shop, Stopped } from '../catalog/http';
 import { SURE } from '../catalog/match';
+import { calm } from './calm';
 import { SOURCES, type Price } from '../catalog/stores';
 import { textAt } from '../catalog/pack';
 import { catGet, catSet } from '../storage';
@@ -12,7 +13,8 @@ import { book, BY_CODE, BY_NAME, isPlaceholder } from './book';
 import type { FromMatcher, Hit, Job, ToMatcher } from './match.worker';
 import { LEFT, reprice, ShelfWriter } from './shelf';
 
-export type Mode = 'prices' | 'full';
+/** `names`: no shop is asked, only the names left from last time are looked for. */
+export type Mode = 'prices' | 'full' | 'names';
 export interface StoreSync { state: 'waiting' | 'reading' | 'done' | 'failed'; share: number; error?: string }
 export interface Report { t: string; mode: Mode; seconds: number; prices: number; down: number; up: number; fresh: number; failed: StoreKey[] }
 export interface SyncState {
@@ -23,7 +25,7 @@ export interface SyncState {
   /** the last one of any size */ done: Report | null;
 }
 export const state: SyncState = { running: false, mode: 'prices', phase: null, startedAt: null, stores: {}, names: null, last: null, done: null };
-interface Kept { last: Report | null; /** an update that was cut short */ open: { mode: Mode; at: string; left: StoreKey[] } | null }
+interface Kept { last: Report | null; /** an update that was cut short */ open: { mode: Mode; at: string; left: StoreKey[] } | null; /** names still to be found when the app was closed */ names?: boolean }
 let kept: Kept = { last: null, open: null };
 let saved: Promise<unknown> = Promise.resolve();
 const keep = (p: Partial<Kept>): void => {
@@ -48,6 +50,10 @@ export const idle = (): Promise<void> => running ?? Promise.resolve();
 /** Left unfinished less than six hours ago: carried on, not begun again. */
 export const unfinished = (): boolean => Boolean(kept.open && Date.now() - Date.parse(kept.open.at) < 6 * 3600_000);
 
+export const namesLeft = (): boolean => Boolean(kept.names);
+/** He said stop: names wait for the next update. */
+export const halt = (): void => { stop(); if (kept.names) keep({ names: false }); };
+
 export interface Wish {
   /** `full` reads every shop from end to end; `prices` only those not read for three days */ mode?: Mode;
   /** these items alone */ only?: number[];
@@ -58,7 +64,7 @@ export function start(wish: Wish = {}): Promise<void> {
   control = new AbortController();
   const mode = wish.mode ?? 'prices';
   const again = !wish.only && unfinished() && kept.open!.mode === mode ? kept.open! : null;
-  running = run({ ...wish, mode }, again?.left ?? ORDER, again?.at ?? new Date().toISOString(), control.signal).finally(() => {
+  running = run({ ...wish, mode }, mode === 'names' ? [] : again?.left ?? ORDER, again?.at ?? new Date().toISOString(), control.signal).finally(() => {
     running = null;
     control = null;
   });
@@ -79,7 +85,7 @@ async function run(wish: Wish & { mode: Mode }, stores: StoreKey[], startedAt: s
   book.seq++;
   const names = matching(signal);
   try {
-    await each(stores, 4, async (k) => {
+    await each(stores, 2, async (k) => {
       if (signal.aborted) return;
       const s = (state.stores[k] = { state: 'reading', share: 0 } as StoreSync);
       const progress = (share: number): void => void (s.share = Math.max(s.share, Math.min(1, share)));
@@ -101,18 +107,27 @@ async function run(wish: Wish & { mode: Mode }, stores: StoreKey[], startedAt: s
         book.seq++;
       }
     });
+    if (mode === 'names') {
+      state.phase = 'names';
+      names.begin();
+      await names.end();
+      if (!signal.aborted) keep({ names: false });
+      await saved;
+      return;
+    }
     const { down, up } = book.log(now, moves);
     const failed = ORDER.filter((k) => state.stores[k]?.state === 'failed');
     if (!signal.aborted) {
       // Shops that failed are asked again next time; the others are not
       const last: Report = { t: now, mode, seconds: Math.round((Date.now() - t0) / 1000), prices, down, up, fresh, failed };
       state.done = last;
-      if (!only) keep({ last, open: null });
+      if (!only) keep({ last, open: null, names: true });
       state.phase = 'names';
       book.seq++;
       names.begin();
     }
     await names.end();
+    if (!signal.aborted && !only) keep({ names: false });
     await saved; // the page without a screen is closed the moment this ends
   } finally {
     Object.assign(state, { running: false, phase: null, names: null });
@@ -124,7 +139,7 @@ async function run(wish: Wish & { mode: Mode }, stores: StoreKey[], startedAt: s
 async function read(k: StoreKey, { mode, only, light }: Wish, now: string, signal: AbortSignal, progress: (share: number) => void): Promise<{ at: ArrayLike<number>; was: ArrayLike<number>; prices: number; fresh: number }> {
   const src = SOURCES[k]!;
   const shelf = book.shelves[k];
-  const shop = new Shop(k, src.parallel, signal);
+  const shop = new Shop(k, src.parallel, signal, 60, 30_000, 5, calm);
   const old = !shelf.at || Date.parse(now) - Date.parse(shelf.at) > (src.everyDays ?? FULL_EVERY) * 86400_000;
   const whole = !shelf.n || (!only && (mode === 'full' || (old && !light)));
   const { at } = book.links[k];
@@ -184,9 +199,9 @@ export function apply(k: StoreKey, h: Hit, v: number, since: number): void {
   } else if (!since) { l.at[h.i] = -1; l.sure[h.i] = 0; }
   l.tried[h.i] = v + 1;
 }
-const BATCH = 250;
-/** Each shop's names take their own thread and some 60 MB: together on a large phone, one after the other on a small one. */
-const AT_ONCE = ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4) >= 6 ? 3 : 1;
+/** Small bites, one shop after the other, and a rest after each: three threads at full speed left the phone nothing for him. */
+const BATCH = 60;
+const AT_ONCE = 1;
 let turns = 0;
 const inLine: (() => void)[] = [];
 async function turn(job: () => Promise<void>): Promise<void> {
@@ -239,9 +254,12 @@ async function one(k: StoreKey, signal: AbortSignal): Promise<void> {
       let next = 0;
       let out = 0;
       const said = new Map<number, [number, number]>(); // item -> names it had when asked, and from where
-      const more = (): void => {
+      let sent = 0;
+      const more = async (): Promise<void> => {
+        if (sent) await new Promise((r) => setTimeout(r, Math.min(400, (Date.now() - sent) * 0.3)));
+        await calm();
         if (signal.aborted || book.n < length) return void (out === 0 && resolve());
-        while (out < 2 && next < list.length) {
+        while (out < 1 && next < list.length) {
           const jobs: Job[] = [];
           for (; next < list.length && jobs.length < BATCH; next++) {
             const i = list[next];
@@ -249,6 +267,7 @@ async function one(k: StoreKey, signal: AbortSignal): Promise<void> {
             jobs.push({ i, titles: book.titles(i), price: book.usualPrice(i), since: since[next] });
           }
           out++;
+          sent = Date.now();
           send({ t: 'ask', jobs });
         }
         if (!out) resolve();
@@ -257,7 +276,7 @@ async function one(k: StoreKey, signal: AbortSignal): Promise<void> {
       w.onmessage = (ev: MessageEvent<FromMatcher>) => {
         const m = ev.data;
         if (m.t === 'failed') reject(new Error(m.error));
-        else if (m.t === 'ready') more();
+        else if (m.t === 'ready') void more();
         else if (m.t === 'got') {
           out--;
           for (const h of m.hits) {
@@ -271,7 +290,7 @@ async function one(k: StoreKey, signal: AbortSignal): Promise<void> {
             saved = Date.now();
             void book.saveLinks([k]);
           }
-          more();
+          void more();
         }
       };
       send({ t: 'open', store: k });
@@ -284,9 +303,9 @@ async function one(k: StoreKey, signal: AbortSignal): Promise<void> {
   }
 }
 let shown = 0;
-/** Counting the whole list is quick, but not free: every three seconds while matches come in. */
+/** Counting the whole list is quick, but not free: every ten seconds while matches come in. */
 function show(): void {
-  if (Date.now() - shown < 3000) return;
+  if (Date.now() - shown < 10_000) return;
   shown = Date.now();
   book.count();
 }

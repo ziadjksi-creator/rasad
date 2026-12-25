@@ -1,5 +1,6 @@
 /** The engine: catalogues, matching, updates. It lives in its own thread, so the screen never waits for it. */
 import { loadManual } from '../manual';
+import { touch } from './calm';
 import type { ApiReply, FromWorker, NetResponse, ToWorker } from '../protocol';
 import { loadRejects } from '../rejects';
 import { catGet, catSet, kvGet } from '../storage';
@@ -7,7 +8,7 @@ import type { ProductItem } from '../types';
 import { api, dueNow, update } from './api';
 import { autoNow, due, loadAuto, setAuto } from './auto';
 import { book, READ } from './book';
-import { loadSync, state, unfinished } from './sync';
+import { loadSync, namesLeft, state, unfinished } from './sync';
 import { loadWatch, reached } from './watch';
 
 const post = (msg: FromWorker): void => (self as unknown as Worker).postMessage(msg);
@@ -37,7 +38,7 @@ self.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   });
   const headers = new Headers();
   for (const [k, v] of Object.entries(raw.headers)) { try { headers.set(k, v); } catch { /* not a valid header name */ } }
-  return { ok: raw.status >= 200 && raw.status < 300, status: raw.status, headers, text: async () => raw.text, json: async () => JSON.parse(raw.text) };
+  return { ok: raw.status >= 200 && raw.status < 300, status: raw.status, headers, text: async () => raw.text ?? JSON.stringify(raw.data), json: async () => (raw.text === undefined ? raw.data : JSON.parse(raw.text)) };
 }) as unknown as typeof fetch;
 
 // --- start --------------------------------------------------------------------------------------------------
@@ -61,12 +62,13 @@ async function start(job: boolean): Promise<void> {
   await migrate();
   post({ t: 'ready' });
   if (job) return scheduled();
-  setTimeout(look, 1200); // the screen first
+  setTimeout(look, book.n ? 6000 : 1200); // the screen first
   setInterval(look, 60_000);
 }
 const empty = (): boolean => READ.some((k) => !book.shelves[k].n);
 /** An update that is due, one that was cut short, or the very first reading of the shops. */
 function look(): void {
+  if (!state.running && namesLeft() && !unfinished() && !due()) return update('names'); // needs no network
   if (state.running || (!wifi && autoNow().wifi)) return;
   if (unfinished() || due() || (wifi && empty() && triedFirst++ < 3)) update('prices', !wifi);
 }
@@ -89,7 +91,8 @@ self.onmessage = (ev: MessageEvent<ToWorker>) => {
   } else if (msg.t === 'network') {
     wifi = msg.wifi;
     look();
-  } else if (msg.t === 'awake') look();
+  } else if (msg.t === 'touch') touch();
+  else if (msg.t === 'awake') setTimeout(look, 5000);
   else if (msg.t === 'net') {
     const w = waiting.get(msg.id);
     if (msg.res) w?.resolve(msg.res);

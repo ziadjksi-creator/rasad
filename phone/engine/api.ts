@@ -13,7 +13,7 @@ import { dropNames, liveStatus, look, lookup, warm } from './one';
 import { compare, ownPage, ownStatus, setVat, type Tab } from './own';
 import { parseText, type Parsed } from './parse-list';
 import { itemOf } from './shelf';
-import { idle, start, state, stop, unfinished, type Mode } from './sync';
+import { halt, idle, namesLeft, start, state, stop, unfinished, type Mode } from './sync';
 import { changes, forgetHistory, historyOf, latestChange, reached, setWatch, watched, watchList, type Direction } from './watch';
 
 const snapshot = () => ({
@@ -84,6 +84,7 @@ async function testShop(k: StoreKey): Promise<{ store: StoreKey; ok: boolean; ms
 /** The hour Android was asked for has come. */
 export async function dueNow(light = false): Promise<void> {
   if (!state.running && autoNow().every !== 'off' && (due() || unfinished())) update('prices', light);
+  else if (!state.running && namesLeft()) update('names');
   await idle();
 }
 
@@ -106,7 +107,7 @@ export async function api(method: string, path: string, body: any): Promise<Answ
     case 'GET /api/market': return market();
     // --- updates
     case 'POST /api/update': {
-      if (body?.stop) stop();
+      if (body?.stop) halt();
       else if (!state.running) {
         const only = Array.isArray(body?.ids) ? body.ids.map((id: string) => book.find(id)).filter((i: number) => i >= 0) : body?.query ? [...pick(body.query)] : undefined;
         tried();

@@ -40,7 +40,12 @@ async function until(expr: string, seconds: number, what: string) {
 }
 const ask = (p: string, body?: unknown, timeout = 90) => ev(`window.__rasadAsk(${body === undefined ? "'GET'" : "'POST'"},${JSON.stringify(p)},${JSON.stringify(body ?? null)}).then(r=>{if(r.status!==200)throw new Error(JSON.stringify(r.body));return r.body})`, timeout);
 const launch = async () => {
-  sh(`adb shell monkey -p ${PKG} -c android.intent.category.LAUNCHER 1`);
+  // Another app falling over at that moment can swallow the start
+  for (let i = 0; i < 4; i++) {
+    try { sh(`adb shell monkey -p ${PKG} -c android.intent.category.LAUNCHER 1`); } catch { /* tried again below */ }
+    await sleep(6);
+    try { if (sh(`adb shell pidof ${PKG}`).trim()) break; } catch { /* not up yet */ }
+  }
   await until(`!!document.querySelector('.nav')&&/إصدار/.test(document.body.innerText)`, 120, 'app start');
 };
 const version = () => ev<string>(`(document.body.textContent.match(/إصدار\\s*(2\\.0\\.\\d+)/)||[])[1]`);

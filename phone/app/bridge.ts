@@ -3,7 +3,7 @@ import { Share } from '@capacitor/share';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Snapshot } from '../engine/api';
 import type { Kpis } from '../engine/book';
-import { ask } from '../net';
+import { ask, sinceTouch } from '../net';
 import { canShare, shareBlob } from '../share';
 import { toast } from '../toast';
 import type { ProductPriceRecord, ProductItem } from '../types';
@@ -63,15 +63,20 @@ export function useEngine(stock: boolean): Engine {
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const seen = useRef(-1);
+  const busy = useRef(false);
   const poll = useCallback(async () => {
     clearTimeout(timer.current);
     let wait = 4000;
     try {
       const r = await api<{ status: Snapshot; kpis?: Kpis }>(`/api/status?seq=${seen.current}${stock ? '&stock=1' : ''}`);
-      setStatus(r.status);
+      // The progress card leaves the page when an update ends; not while a tap is on its way to what is below it
+      const ends = busy.current && !r.status.running && sinceTouch() < 1200;
+      if (!ends) { busy.current = r.status.running; setStatus(r.status); }
+      if (ends) wait = 1300;
       if (r.kpis) setKpis(r.kpis);
-      if (seen.current !== r.status.seq) { seen.current = r.status.seq; changed(); }
-      if (r.status.running) wait = 900;
+      // Under his finger nothing is redrawn; the next turn will do
+      if (seen.current !== r.status.seq && (seen.current < 0 || sinceTouch() > 1200)) { seen.current = r.status.seq; changed(); }
+      if (r.status.running) wait = 1500;
     } catch (e) { setError((e as Error).message); }
     clearTimeout(timer.current);
     if (document.visibilityState === 'visible') timer.current = setTimeout(() => void poll(), wait);

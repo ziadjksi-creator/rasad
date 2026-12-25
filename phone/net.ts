@@ -31,8 +31,7 @@ async function doNet(req: NetRequest): Promise<NetResponse> {
     return { status: r.status, headers: Object.fromEntries(r.headers.entries()), text: await r.text() };
   }
   const r = await CapacitorHttp.request({ url: req.url, method: req.method, headers: req.headers, data: parseBody(req.body), responseType: 'text', connectTimeout: 12000, readTimeout: 40000 });
-  // Android parses JSON answers on its own; the engine expects the text
-  return { status: r.status, headers: r.headers as Record<string, string>, text: typeof r.data === 'string' ? r.data : JSON.stringify(r.data ?? '') };
+  return { status: r.status, headers: r.headers as Record<string, string>, ...(typeof r.data === 'string' ? { text: r.data } : { data: r.data ?? null }) };
 }
 
 const realFetch = window.fetch.bind(window);
@@ -70,6 +69,11 @@ const onWifi = (): boolean => connection?.type !== 'cellular';
 let said = onWifi();
 const network = (): void => { if (onWifi() !== said) send({ t: 'network', wifi: (said = onWifi()) }); };
 connection?.addEventListener('change', network);
+let touchedAt = 0;
+/** Milliseconds since he last did something on the screen. */
+export const sinceTouch = (): number => Date.now() - touchedAt;
+const touched = (): void => { if (sinceTouch() > 250) { touchedAt = Date.now(); send({ t: 'touch' }); } };
+if (!isJob) for (const e of ['pointerdown', 'touchmove', 'scroll', 'input', 'keydown']) addEventListener(e, touched, { passive: true, capture: true });
 setInterval(network, 20_000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { network(); send({ t: 'awake' }); } });
 send({ t: 'init', wifi: said, job: isJob });
