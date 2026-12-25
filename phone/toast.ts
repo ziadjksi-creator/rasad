@@ -5,6 +5,7 @@ export function toast(text: string): void {
   if (!el) {
     el = document.createElement('div');
     el.className = 'phone-toast';
+    el.setAttribute('role', 'status'); // read aloud by the phone's screen reader
     document.body.append(el);
   }
   el.textContent = text;

@@ -71,7 +71,7 @@ export function App() {
   const [screen, setScreen] = useState<Screen>('home');
   const [more, setMore] = useState(false);
   const [scan, setScan] = useState(false);
-  const [sheet, setSheet] = useState<{ id: string; scanned: boolean } | null>(null);
+  const [sheet, setSheet] = useState<{ id: string; scanned: boolean; /** the list it was opened from, as it stood then */ among?: string[] } | null>(null);
   const [latest, setLatest] = useState<string | null>(null);
   const [far, setFar] = useState(false);
   const setStock = useCallback((on: boolean) => { keep('rasad.stock', on ? '1' : ''); setStockState(on); }, []);
@@ -116,7 +116,8 @@ export function App() {
     setSaid(done);
   }, [done, said, status]);
 
-  const open = useCallback((id: string) => setSheet({ id, scanned: false }), []);
+  const open = useCallback((id: string, among?: string[]) => setSheet({ id, scanned: false, among }), []);
+  const after = sheet?.among?.[sheet.among.indexOf(sheet.id) + 1];
   const lookup = useCallback((id: string) => { setScan(false); setSheet({ id, scanned: true }); }, []);
   const go = (s: Screen): void => {
     buzz(8);
@@ -151,7 +152,7 @@ export function App() {
         <button type="button" data-on={more || ['stores', 'add', 'market', 'lists'].includes(screen) || undefined} onClick={() => { buzz(8); setMore(true); }}><Menu size={22} />المزيد</button>
       </nav>
       {more && <More onClose={() => setMore(false)} go={go} total={status.total} lists={status.lists} onWiped={() => { setMore(false); setScreen('home'); setStockState(false); setLatest(null); poke(); scrollTo(0, 0); }} />}
-      {sheet && <ProductSheet key={`${sheet.id}${sheet.scanned}`} id={sheet.id} scanned={sheet.scanned} onClose={() => setSheet(null)} />}
+      {sheet && <ProductSheet key={`${sheet.id}${sheet.scanned}`} id={sheet.id} scanned={sheet.scanned} next={after ? () => open(after, sheet.among) : undefined} onClose={() => setSheet(null)} />}
       {scan && <Scanner onClose={() => setScan(false)} onCode={lookup} onMany={many} />}
     </div>
   );

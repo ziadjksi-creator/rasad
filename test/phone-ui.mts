@@ -177,7 +177,18 @@ await page.waitForFunction(() => document.querySelector('.count')?.textContent?.
 // An approximate match he confirms counts, and survives a new reading of the names
 const soft = (await ask('/api/list', { query: { status: 'review' }, size: 1 })).rows[0];
 const softShop = Object.values(soft.record.stores as Record<string, any>).find((x) => x.matchMethod === 'name_fuzzy')!.store;
-const ok = await ask('/api/confirm', { id: soft.product.id, store: softShop });
+await page.locator('.tiles button', { hasText: 'تحتاج مراجعة' }).tap();
+await page.waitForFunction(() => document.querySelector('.count')?.textContent?.startsWith('12 '));
+await page.locator('.pc button').first().tap();
+await page.getByRole('button', { name: 'المنتج صح' }).first().waitFor();
+await shot('review');
+const title = await page.locator('.product h2').innerText();
+await page.getByRole('button', { name: 'المنتج صح' }).first().tap();
+await page.getByRole('button', { name: 'التالي' }).tap();
+await page.waitForFunction((t: string) => { const h = document.querySelector('.product h2')?.textContent; return h && h !== t; }, title);
+await back();
+await page.locator('.tiles button', { hasText: 'تحتاج مراجعة' }).tap();
+const ok = await ask(`/api/product?id=${soft.product.id}`);
 assert.equal(ok.record.stores[softShop].matchMethod, 'name_exact');
 
 // A shop left out takes no part, and comes back

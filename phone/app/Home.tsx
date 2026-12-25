@@ -120,7 +120,7 @@ function Filters({ query, onChange, onClose, brandName }: { query: Query; onChan
 
 const SIZE = 40;
 export function Home({ status, kpis, poke, stock, setStock, onOpen, onScan, onOwn }: {
-  status: Snapshot; kpis: Kpis; poke: () => void; stock: boolean; setStock: (on: boolean) => void; onOpen: (id: string) => void; onScan: () => void; onOwn: () => void;
+  status: Snapshot; kpis: Kpis; poke: () => void; stock: boolean; setStock: (on: boolean) => void; onOpen: (id: string, among?: string[]) => void; onScan: () => void; onOwn: () => void;
 }) {
   const [text, setText] = useState('');
   const [query, setQuery] = useState<Query>({ status: 'all' });
@@ -175,8 +175,10 @@ export function Home({ status, kpis, poke, stock, setStock, onOpen, onScan, onOw
     setBusy(true);
     try { await exportExcel(body); } catch (e) { toast((e as Error).message); } finally { setBusy(false); }
   };
+  const ids = useRef<string[]>([]);
+  ids.current = rows.map((r) => r.product.id);
   const tap = useCallback((id: string) => {
-    if (!picked) return onOpen(id);
+    if (!picked) return onOpen(id, ids.current);
     buzz(6);
     setPicked((old) => { const next = new Set(old); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   }, [picked, onOpen]);

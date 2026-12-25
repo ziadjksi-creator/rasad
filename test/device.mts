@@ -148,6 +148,9 @@ try {
   if (kept.total !== long.total) throw new Error('data was not kept');
 
   // The daily update with the app closed, then with the app behind another one
+  sh(`adb shell pm grant ${PKG} android.permission.POST_NOTIFICATIONS`);
+  const cheap = (await ask('/api/list', { query: { status: 'found' }, size: 1 })).rows[0];
+  await ask('/api/watch', { id: cheap.product.id, on: true, target: 9999 }); await sleep(2);
   const soon = () => { const [h, m] = sh("adb shell date '+%H:%M'").trim().split(':').map(Number); const x = (h * 60 + m + 1) % 1440; return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
   for (const closed of [true, false]) {
     sh(`adb shell am force-stop ${PKG}`); await sleep(2); await launch();
@@ -163,6 +166,7 @@ try {
     sh(`adb shell cmd jobscheduler run -f ${PKG} 41`);
     for (let i = 0; i < 180 && !jobLog().some((l) => /done|next update/.test(l)); i++) await sleep(3);
     say(`${closed ? 'closed' : 'behind'}: ${jobLog().join(' | ')}`);
+    if (closed) { const told = sh(`adb shell dumpsys notification --noredact`).includes('وصل للسعر الذي تنتظره'); say(`notice about the awaited price: ${told}`); shot('4b-notice'); if (!told) throw new Error('no notice'); }
     say(`downloaded: ${((net() - net0) / 1e6).toFixed(1)} MB`);
     await launch(); await sleep(3);
     const now = await status();

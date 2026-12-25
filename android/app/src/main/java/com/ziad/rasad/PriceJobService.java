@@ -1,14 +1,20 @@
 package com.ziad.rasad;
 
 import android.annotation.SuppressLint;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.app.job.JobInfo;
 import android.app.job.JobParameters;
 import android.app.job.JobScheduler;
 import android.app.job.JobService;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -33,6 +39,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
@@ -192,6 +199,11 @@ public class PriceJobService extends JobService {
         @JavascriptInterface
         public void done(String report) {
             Log.i(TAG, "done " + report);
+            try {
+                tell(PriceJobService.this, new JSONObject(report).optJSONArray("reached"));
+            } catch (Exception e) { // "null": nothing was due
+                Log.i(TAG, "nothing to tell");
+            }
             main.post(() -> end(false));
         }
     }
@@ -224,6 +236,31 @@ public class PriceJobService extends JobService {
     }
 
     // --- the end ------------------------------------------------------------------------------------------------
+    /** Items he follows that came down to the price he waits for. The same ones are not told twice. */
+    static void tell(Context c, JSONArray names) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, MODE_PRIVATE);
+        String now = names == null ? "" : names.toString();
+        if (now.equals(p.getString("told", ""))) return;
+        p.edit().putString("told", now).apply();
+        if (names == null || names.length() == 0) return;
+        NotificationManager m = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        boolean channels = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O;
+        if (channels) m.createNotificationChannel(new NotificationChannel("prices", "وصل السعر المستهدف", NotificationManager.IMPORTANCE_DEFAULT));
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < names.length(); i++) text.append(i > 0 ? "\n" : "").append(names.optString(i));
+        Notification.Builder b = channels ? new Notification.Builder(c, "prices") : new Notification.Builder(c);
+        Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        m.notify(ID, b.setSmallIcon(R.drawable.ic_price)
+            .setColor(0xFFD92B43)
+            .setContentTitle("وصل للسعر الذي تنتظره")
+            .setContentText(text.toString().replace("\n", "، "))
+            .setStyle(new Notification.BigTextStyle().bigText(text))
+            .setContentIntent(PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_IMMUTABLE))
+            .setAutoCancel(true)
+            .build());
+        Log.i(TAG, "told about " + names.length());
+    }
+
     static void finished() {
         if (running != null && running.web == null) running.end(false);
     }

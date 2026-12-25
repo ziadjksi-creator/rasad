@@ -260,7 +260,7 @@ export async function api(method: string, path: string, body: any): Promise<Answ
       return { status: snapshot(), kpis: book.kpis() };
     }
     // --- following
-    case 'GET /api/summary': return { watch: watchList().map((w) => w.id), latest: latestChange(), reached: reached().length };
+    case 'GET /api/summary': return { watch: watchList().map((w) => w.id), latest: latestChange(), reached: reached().length, reachedNames: reached().map((w) => w.name).slice(0, 5) };
     case 'GET /api/watch': return { items: watchList().map((w) => ({ id: w.id, ...view(w.id), history: [] })) };
     case 'POST /api/watch': {
       const t = Number(body?.target);

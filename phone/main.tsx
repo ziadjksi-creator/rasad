@@ -20,7 +20,7 @@ if (!isJob) {
     void StatusBar.setBackgroundColor({ color: '#1B1C3E' }).catch(() => undefined);
     void NativeApp.addListener('backButton', () => { if (!closeTopLayer()) void NativeApp.minimizeApp(); });
   }
-  answerJob(() => ask('POST', '/api/due', {}));
+  answerJob(async () => { await ask('POST', '/api/due', {}); return ((await ask('GET', '/api/summary')).body as { reachedNames: string[] }).reachedNames; });
   createRoot(document.getElementById('root')!).render(<App />);
   startUpdates(ready);
   Object.assign(window, { __rasadBack: closeTopLayer, __rasadAsk: ask, __rasadRead: readPage.toString() }); // for the automated tests

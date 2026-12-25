@@ -31,7 +31,7 @@ export function TypeCode({ onCode }: { onCode: (code: string) => void }) {
   return (
     <form className="type" onSubmit={(e) => {
       e.preventDefault();
-      const clean = digits(code).trim();
+      const clean = digits(code).replace(/\s+/g, '');
       if (!/^[\w-]{4,64}$/.test(clean)) return toast('اكتب باركوداً صحيحاً');
       // One digit mistyped is another product, or none: said once, and he may know better
       if (!checks(clean) && odd !== clean) return setOdd(clean);

@@ -1,6 +1,7 @@
 /** One item: every shop's price, the user's own between them, following it, and putting a wrong match right. */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CompareRow } from '../engine/own';
+import { allowNotices } from '../job';
 import { toast } from '../toast';
 import { BY_HAND, STORE_KEYS, STORES, type HistoryPoint, type ProductItem, type ProductPriceRecord, type StoreKey, type StorePriceResult, type WatchEntry } from '../types';
 import { ago, api, buzz, changed, day, digits, pct, sar, shareText, useLayer } from './bridge';
@@ -60,7 +61,7 @@ function Gauge({ prices, own }: { prices: [StoreKey, number][]; own: number | nu
 interface Live { busy: boolean; stores?: Partial<Record<StoreKey, StorePriceResult | null>> }
 
 /** `scanned`: opened by the camera or a typed barcode, the lookup is on its way and prices appear as each shop answers. */
-export function ProductSheet({ id, scanned = false, onClose }: { id: string; scanned?: boolean; onClose: () => void }) {
+export function ProductSheet({ id, scanned = false, next, onClose }: { id: string; scanned?: boolean; /** the item after it in the list it was opened from */ next?: () => void; onClose: () => void }) {
   useLayer(onClose);
   const [view, setView] = useState<ProductView | null>(null);
   const [target, setTarget] = useState('');
@@ -117,6 +118,7 @@ export function ProductSheet({ id, scanned = false, onClose }: { id: string; sca
     const n = Number(digits(target));
     if (target.trim() && !(n > 0)) return toast('اكتب سعراً صحيحاً');
     await watch({ target: target.trim() ? n : null });
+    if (target.trim()) allowNotices();
     toast(target.trim() ? `تم حفظ السعر المستهدف ${sar(n)} ر.س` : 'تم حذف السعر المستهدف');
   };
   /** Wrong product: drop it for good, and let that one shop look for its next candidate. */
@@ -190,7 +192,7 @@ export function ProductSheet({ id, scanned = false, onClose }: { id: string; sca
       <button type="button" className="dim" aria-label="إخفاء اللوحة" onClick={onClose} />
       <section className="sheet product" role="dialog" aria-label="أسعار الصنف">
         <header>
-          <div><h2>{title || <span dir="ltr">{id}</span>}</h2><small dir="ltr">{id}</small></div>
+          <div><h2>{title || <span dir="ltr">{id}</span>}</h2><small><button type="button" className="code" dir="ltr" aria-label={`نسخ الباركود ${id}`} onClick={() => void navigator.clipboard?.writeText(id).then(() => { buzz(6); toast('تم نسخ الباركود'); }).catch(() => undefined)}>{id}</button></small></div>
           <button type="button" aria-label="إخفاء" onClick={onClose}><X size={20} /></button>
         </header>
         <div className="hero">
@@ -227,7 +229,7 @@ export function ProductSheet({ id, scanned = false, onClose }: { id: string; sca
                 {asking === k && byHand && <p className="hand">{page ? <>من صفحتهم: <b>{page.title}</b><br />تأكد أنه نفس الصنف والحجم، ثم احفظ.</> : canOpenShop() ? <button type="button" className="again" onClick={() => void fromPage(k)}>افتح صفحتهم وخذ السعر الحالي</button> : 'افتح موقعهم من السهم، وشاهد السعر، واكتبه هنا.'}
                   {low !== null && Number(digits(hand)) > 0 && (Number(digits(hand)) > low * 2 || Number(digits(hand)) < low / 2) && <em data-warn="">بعيد عن باقي المتاجر ({sar(low)})، راجع الحجم أو عدد القطع.</em>}
                   <span><input inputMode="decimal" aria-label={`سعر ${STORES[k].name}`} value={hand} placeholder="0.00" onChange={(e) => setHand(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void saveHand(k)} /><button type="button" onClick={() => void saveHand(k)}>حفظ</button></span></p>}
-                {asking === k && ok && !byHand && <p className="fix"><span>{s!.title}</span>{s!.matchMethod === 'name_fuzzy' && <button type="button" data-good="" onClick={() => void confirm(k)}><Check size={15} />المنتج صح</button>}<button type="button" onClick={() => void wrong(k, true)}>المنتج غلط، احذفه</button></p>}
+                {ok && !byHand && !live.busy && fixing !== k && (asking === k || s!.matchMethod === 'name_fuzzy') && <p className="fix"><span>{s!.title}</span>{s!.matchMethod === 'name_fuzzy' && <button type="button" data-good="" onClick={() => void confirm(k)}><Check size={15} />المنتج صح</button>}<button type="button" onClick={() => void wrong(k, true)}>المنتج غلط، احذفه</button></p>}
                 {!ok && fixing !== k && !live.busy && view?.rejected.includes(k) && <p className="fix"><span>حذفت منتجاً غير مطابق هنا</span><button type="button" onClick={() => void wrong(k, false)}>تراجع</button></p>}
               </div>
             );
@@ -250,6 +252,7 @@ export function ProductSheet({ id, scanned = false, onClose }: { id: string; sca
           <button type="button" data-on={view?.watch ? '' : undefined} disabled={!view?.product} onClick={() => void watch({ on: !view?.watch })}><Star size={18} fill={view?.watch ? 'currentColor' : 'none'} />{view?.watch ? 'متابَع' : 'تابِع'}</button>
           <button type="button" disabled={live.busy || !view?.product} onClick={() => void follow(api<ProductView>('/api/refresh', { id }))}><RefreshCw size={18} className={live.busy ? 'spin' : ''} />تحديث</button>
           <button type="button" disabled={!view || live.busy} onClick={() => view && void shareText(summaryText(view))}><Share2 size={18} />مشاركة</button>
+          {next && <button type="button" className="next" onClick={() => { buzz(6); next(); }}>التالي</button>}
         </footer>
       </section>
     </div>
