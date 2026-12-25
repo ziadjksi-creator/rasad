@@ -7,7 +7,8 @@ import { APP_VERSION } from '../updates';
 import { AddScreen, type Brought, Start } from './Add';
 import { api, buzz, changed, num, useChanged, useEngine, useLayer } from './bridge';
 import { FirstRead, Home } from './Home';
-import { BarChart3, Boxes, ChevronUp, FileSpreadsheet, Home as HomeIcon, ListPlus, Loader2, Menu, ScanBarcode, Star, Store, Trash2 } from './icons';
+import { BarChart3, Boxes, ChevronUp, FileSpreadsheet, Home as HomeIcon, ListPlus, Loader2, Menu, ScanBarcode, Star, Store, Trash2, Users } from './icons';
+import { ListsScreen } from './Lists';
 import { MarketScreen } from './Market';
 import { OwnScreen } from './OwnScreen';
 import { ProductSheet } from './ProductSheet';
@@ -15,12 +16,12 @@ import { Scanner, warmDecoder } from './Scanner';
 import { StoresScreen } from './Stores';
 import { WatchScreen } from './WatchScreen';
 
-type Screen = 'home' | 'market' | 'watch' | 'own' | 'stores' | 'add';
+type Screen = 'home' | 'market' | 'watch' | 'own' | 'stores' | 'add' | 'lists';
 const kept = (k: string): string => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
 const keep = (k: string, v: string): void => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
 
 /** His whole data, gone after one question. */
-function Wipe({ total, onDone }: { total: number; onDone: () => void }) {
+function Wipe({ total, lists, onDone }: { total: number; lists: number; onDone: () => void }) {
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
   const wipe = async (): Promise<void> => {
@@ -37,18 +38,19 @@ function Wipe({ total, onDone }: { total: number; onDone: () => void }) {
   if (!sure) return <button type="button" className="plain bad" onClick={() => { buzz(8); setSure(true); }}><Trash2 size={17} />حذف كل البيانات</button>;
   return (
     <div className="ask wipe" role="alertdialog" aria-label="تأكيد حذف كل البيانات">
-      <span><b>حذف كل بياناتك؟ لا يمكن الرجوع.</b>تُحذف القائمة{total > 0 && ` (${num(total)} صنف)`} وأسعارك والتكلفة والرصيد، والمتابعة، والأسعار التي كتبتها، وسجل التغيرات. ملفاتك الأصلية ومنتجات المتاجر لا تتأثر.</span>
+      <span><b>حذف كل بياناتك؟ لا يمكن الرجوع.</b>{lists > 1 ? `تُحذف القوائم كلها (${num(lists)})` : <>تُحذف القائمة{total > 0 && ` (${num(total)} صنف)`}</>} وأسعارك والتكلفة والرصيد، والمتابعة، والأسعار التي كتبتها، وسجل التغيرات. ملفاتك الأصلية ومنتجات المتاجر لا تتأثر.</span>
       <button type="button" disabled={busy} onClick={() => void wipe()}>{busy ? <Loader2 size={17} className="spin" /> : 'احذف الكل'}</button>
       <button type="button" disabled={busy} onClick={() => setSure(false)}>رجوع</button>
     </div>
   );
 }
 
-function More({ onClose, go, total, onWiped }: { total: number; onWiped: () => void; onClose: () => void; go: (s: Screen) => void }) {
+function More({ onClose, go, total, lists, onWiped }: { total: number; lists: number; onWiped: () => void; onClose: () => void; go: (s: Screen) => void }) {
   useLayer(onClose);
   const items: [Screen, string, string, string, typeof Boxes][] = [
     ['own', 'أسعاري والسوق', 'من أغلى ومن أرخص، وتقرير إكسيل', '#e0344a', BarChart3],
     ['add', 'إضافة أصناف', 'ملف إكسيل، لصق، أو باركود', '#6d3df0', ListPlus],
+    ['lists', 'القوائم والعملاء', 'قائمة لكل عميل، ونسخة احتياطية', '#1f8f6a', Users],
     ['stores', 'المتاجر والتحديث', 'التحديث التلقائي وحالة كل متجر', '#3f7bf2', Store],
     ['market', 'تحليل السوق', 'من الأرخص، والماركات، وأكبر الفروق', '#f08a1d', FileSpreadsheet],
   ];
@@ -56,7 +58,7 @@ function More({ onClose, go, total, onWiped }: { total: number; onWiped: () => v
     <div className="sheet-wrap"><button type="button" className="dim" aria-label="إغلاق القائمة" onClick={onClose} />
       <section className="sheet menu" role="dialog" aria-label="المزيد">
         <ul>{items.map(([k, t, d, c, Icon]) => <li key={k}><button type="button" style={{ '--k': c } as CSSProperties} onClick={() => go(k)}><Icon size={24} /><b>{t}</b><span>{d}</span></button></li>)}</ul>
-        <Wipe total={total} onDone={onWiped} />
+        <Wipe total={total} lists={lists} onDone={onWiped} />
         <p>رصد V2، إصدار <bdi>{APP_VERSION}</bdi></p>
       </section>
     </div>
@@ -83,7 +85,14 @@ export function App() {
     const t = setTimeout(warmDecoder, 1500); // so the first scan is as fast as the tenth
     const f = (): void => setFar(scrollY > 1200);
     // The keyboard takes half the screen: the bar steps aside for it
-    const typing = (e: FocusEvent): void => void document.documentElement.toggleAttribute('data-typing', e.type === 'focusin' && /^(?:INPUT|TEXTAREA)$/.test((e.target as Element).tagName));
+    // and comes back a moment later, not under the finger that is on its way to a button
+    let back: ReturnType<typeof setTimeout> | undefined;
+    const typing = (e: FocusEvent): void => {
+      clearTimeout(back);
+      const on = e.type === 'focusin' && /^(?:INPUT|TEXTAREA)$/.test((e.target as Element).tagName);
+      if (on) document.documentElement.setAttribute('data-typing', '');
+      else back = setTimeout(() => document.documentElement.removeAttribute('data-typing'), 350);
+    };
     addEventListener('scroll', f, { passive: true });
     addEventListener('focusin', typing);
     addEventListener('focusout', typing);
@@ -100,7 +109,9 @@ export function App() {
     if (!done || done === said || status?.running) return;
     if (said !== undefined || Date.now() - Date.parse(done) < 600_000) {
       const d = status!.done!;
-      toast(`اكتمل التحديث: ${num(d.prices)} سعر خلال ${d.seconds < 90 ? `${Math.max(1, d.seconds)} ثانية` : `${Math.round(d.seconds / 60)} دقائق`}${d.down + d.up ? `، ${num(d.down)} نزل و${num(d.up)} زاد` : ''}`);
+      const down = d.failed.length;
+      if (down && !d.prices) toast('تعذر الوصول للمتاجر، والأسعار المعروضة من آخر تحديث. راجع الإنترنت وحاول مرة أخرى');
+      else toast(`اكتمل التحديث${down ? ` ما عدا ${num(down)} من المتاجر` : ''}: ${num(d.prices)} سعر خلال ${d.seconds < 90 ? `${Math.max(1, d.seconds)} ثانية` : `${Math.round(d.seconds / 60)} دقائق`}${d.down + d.up ? `، ${num(d.down)} نزل و${num(d.up)} زاد` : ''}`);
     }
     setSaid(done);
   }, [done, said, status]);
@@ -129,6 +140,7 @@ export function App() {
       {screen === 'watch' && <WatchScreen onClose={home} onOpen={open} />}
       {screen === 'own' && <OwnScreen stock={onStock} setStock={setStock} hasStock={status.hasStock} onClose={home} onOpen={open} />}
       {screen === 'stores' && <StoresScreen status={status} kpis={kpis} poke={poke} onClose={home} background={Capacitor.isNativePlatform() && background()} />}
+      {screen === 'lists' && <ListsScreen onClose={home} onSwitched={() => { setLatest(null); poke(); scrollTo(0, 0); }} />}
       {screen === 'add' && <AddScreen total={status.total} onClose={home} onCode={lookup} />}
       {far && screen === 'home' && !sheet && <button type="button" className="up" aria-label="إلى الأعلى" onClick={() => scrollTo({ top: 0, behavior: 'smooth' })}><ChevronUp size={22} /></button>}
       <nav className="nav" aria-label="التنقل الرئيسي">
@@ -136,9 +148,9 @@ export function App() {
         <button type="button" data-on={screen === 'own' || undefined} onClick={() => go('own')}><BarChart3 size={22} />أسعاري</button>
         <button type="button" className="fab" aria-label="مسح باركود" onClick={() => { buzz(); setScan(true); }}><ScanBarcode size={28} /></button>
         <button type="button" data-on={screen === 'watch' || undefined} data-dot={(fresh && screen !== 'watch') || undefined} onClick={() => go('watch')}><Star size={22} />المتابعة</button>
-        <button type="button" data-on={more || ['stores', 'add', 'market'].includes(screen) || undefined} onClick={() => { buzz(8); setMore(true); }}><Menu size={22} />المزيد</button>
+        <button type="button" data-on={more || ['stores', 'add', 'market', 'lists'].includes(screen) || undefined} onClick={() => { buzz(8); setMore(true); }}><Menu size={22} />المزيد</button>
       </nav>
-      {more && <More onClose={() => setMore(false)} go={go} total={status.total} onWiped={() => { setMore(false); setScreen('home'); setStockState(false); setLatest(null); poke(); scrollTo(0, 0); }} />}
+      {more && <More onClose={() => setMore(false)} go={go} total={status.total} lists={status.lists} onWiped={() => { setMore(false); setScreen('home'); setStockState(false); setLatest(null); poke(); scrollTo(0, 0); }} />}
       {sheet && <ProductSheet key={`${sheet.id}${sheet.scanned}`} id={sheet.id} scanned={sheet.scanned} onClose={() => setSheet(null)} />}
       {scan && <Scanner onClose={() => setScan(false)} onCode={lookup} onMany={many} />}
     </div>

@@ -110,11 +110,12 @@ export async function saveFile(name: string, blob: Blob): Promise<void> {
 export async function exportExcel(body: { ids?: string[]; query?: unknown; name?: string }): Promise<void> {
   const r = await ask('POST', '/api/export', body);
   if (!r.blob) throw new Error((r.body as { error?: string })?.error || 'تعذر عمل الملف');
-  await saveFile(`rasad-${new Date().toISOString().slice(0, 10)}.xlsx`, r.blob);
+  await saveFile(`rasad-${new Date().toLocaleDateString('en-CA')}.xlsx`, r.blob);
 }
 
+export interface Brought { added: number; total: number; own: number; stock: number; broken: number; odd: number }
 /** Reading a file of any size happens in a thread of its own; the engine takes the result from the phone's storage. */
-export function readFile(file: File, mode: 'merge' | 'replace', progress: (share: number) => void): Promise<{ added: number; total: number; own: number; stock: number }> {
+export function readFile(file: File, mode: 'merge' | 'replace', progress: (share: number) => void): Promise<Brought> {
   return new Promise((resolve, reject) => {
     const w = new Worker(new URL('../engine/import.worker.ts', import.meta.url), { type: 'module' });
     const end = (fn: () => void): void => { w.terminate(); fn(); };
@@ -122,7 +123,7 @@ export function readFile(file: File, mode: 'merge' | 'replace', progress: (share
     w.onmessage = (e: MessageEvent<{ share?: number; done?: boolean; error?: string }>) => {
       if (e.data.share !== undefined) progress(e.data.share);
       else if (e.data.error) end(() => reject(new Error(e.data.error)));
-      else end(() => api<{ added: number; total: number; own: number; stock: number }>('/api/import', { from: 'file', mode }).then(resolve, reject));
+      else end(() => api<Brought>('/api/import', { from: 'file', mode }).then(resolve, reject));
     };
     w.postMessage(file);
   });

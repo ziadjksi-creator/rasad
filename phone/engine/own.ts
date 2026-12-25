@@ -74,6 +74,7 @@ export async function compare(i: number): Promise<CompareRow> {
     if (!r?.found || !r.price) continue;
     // A price that may belong to another product, or cannot be bought now, decides nothing
     if (r.matchMethod === 'name_fuzzy') notes.push(`${STORES[s].name} تقريبي ${r.price.toFixed(2)}`);
+    else if (r.old) notes.push(`${STORES[s].name} سعر قديم ${r.price.toFixed(2)}`);
     else if (r.inStock === false) notes.push(`${STORES[s].name} نفد ${r.price.toFixed(2)}`);
     else prices[s] = r.price;
     if (r.offer) notes.push(`${STORES[s].name}: ${r.offer}`);

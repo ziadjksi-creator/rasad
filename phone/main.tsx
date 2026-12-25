@@ -11,6 +11,7 @@ import { App } from './app/App';
 import { closeTopLayer } from './app/layers';
 import { answerJob } from './job';
 import { ask, isJob, ready } from './net';
+import { readPage } from './shop-page';
 import { startUpdates } from './updates';
 
 if (!isJob) {
@@ -22,5 +23,5 @@ if (!isJob) {
   answerJob(() => ask('POST', '/api/due', {}));
   createRoot(document.getElementById('root')!).render(<App />);
   startUpdates(ready);
-  Object.assign(window, { __rasadBack: closeTopLayer, __rasadAsk: ask }); // for the automated tests
+  Object.assign(window, { __rasadBack: closeTopLayer, __rasadAsk: ask, __rasadRead: readPage.toString() }); // for the automated tests
 }

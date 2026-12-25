@@ -6,6 +6,7 @@ interface Reject { url: string | null; title: string | null }
 let rejects: Record<string, { name: string; stores: Partial<Record<StoreKey, Reject[]>> }> = {};
 export async function loadRejects(): Promise<void> {
   rejects = (await kvGet<typeof rejects>('rejects')) || {};
+  confirmed = (await kvGet<typeof confirmed>('confirmed')) || {};
 }
 export const isRejected = Object.assign(
   (id: string, r: StorePriceResult): boolean => Boolean(rejects[id]?.stores[r.store]?.some((x) => (x.url && x.url === r.url) || (x.title && x.title === r.title?.trim()))),
@@ -13,7 +14,21 @@ export const isRejected = Object.assign(
 );
 export const rejectedStores = (id: string): StoreKey[] => Object.keys(rejects[id]?.stores || {}) as StoreKey[];
 
-export async function forgetRejects(): Promise<void> { rejects = {}; await kvSet('rejects', rejects); }
+/** Approximate matches he looked at and found right: from then on they count like any sure one. */
+let confirmed: Record<string, Partial<Record<StoreKey, string>>> = {};
+export const isConfirmed = Object.assign(
+  (id: string, store: StoreKey, url: string | null): boolean => Boolean(url) && confirmed[id]?.[store] === url,
+  { any: (id: string): boolean => id in confirmed }
+);
+export async function setConfirmed(id: string, store: StoreKey, url: string | null): Promise<void> {
+  const entry = (confirmed[id] ??= {});
+  if (url) entry[store] = url;
+  else delete entry[store];
+  if (!Object.keys(entry).length) delete confirmed[id];
+  await kvSet('confirmed', confirmed);
+}
+
+export async function forgetRejects(): Promise<void> { rejects = {}; confirmed = {}; await kvSet('rejects', rejects); await kvSet('confirmed', confirmed); }
 export async function setReject(product: ProductItem, store: StoreKey, wrong: StorePriceResult | null): Promise<void> {
   const entry = (rejects[product.id] ??= { name: product.name, stores: {} });
   entry.name = product.name;

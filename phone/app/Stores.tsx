@@ -5,7 +5,7 @@ import type { Auto } from '../engine/auto';
 import type { Kpis } from '../engine/book';
 import { toast } from '../toast';
 import { BY_HAND, STORE_KEYS, STORES, type StoreKey } from '../types';
-import { api, buzz, clock, num, sar, useLayer, when } from './bridge';
+import { api, buzz, changed, clock, num, sar, useLayer, when } from './bridge';
 import { Avatar, UpdateCard } from './Home';
 import { Check, Clock, Loader2, RefreshCw, Zap } from './icons';
 
@@ -17,6 +17,11 @@ export function StoresScreen({ status, kpis, poke, onClose, background }: { stat
   const [testing, setTesting] = useState(false);
   const { auto } = status;
   const set = (p: Partial<Auto>): void => { buzz(6); void api('/api/auto', p).then(() => { poke(); dispatchEvent(new Event('rasad:auto')); }).catch((e: Error) => toast(e.message)); };
+  const count = (k: StoreKey): void => {
+    buzz(6);
+    const off = status.off.includes(k) ? status.off.filter((x) => x !== k) : [...status.off, k];
+    void api('/api/shops', { off }).then(() => { toast(off.includes(k) ? `${STORES[k].name} خارج المقارنة` : `رجع ${STORES[k].name} للمقارنة`); poke(); changed(); }).catch((e: Error) => toast(e.message));
+  };
   const update = (mode: 'prices' | 'full'): void => { buzz(); void api('/api/update', { mode }).then(() => { toast(mode === 'full' ? 'بدأت قراءة المتاجر من جديد' : 'بدأ تحديث كل الأسعار'); poke(); }).catch((e: Error) => toast(e.message)); };
   const test = async (): Promise<void> => {
     setTesting(true);
@@ -35,14 +40,16 @@ export function StoresScreen({ status, kpis, poke, onClose, background }: { stat
       </section>
       <section className="card">
         <h3>المتاجر</h3>
+        <p>العلامة تحدد المتاجر التي تدخل في "أقل سعر" وفي التقرير لهذه القائمة.</p>
         <ul className="stores">{STORE_KEYS.map((k) => {
           const s = status.shelves[k];
           const t = tests?.find((x) => x.store === k);
           return (
-            <li key={k}><Avatar store={k} /><span><b>{STORES[k].name}</b>
-              <small>{BY_HAND.includes(k) ? 'موقعهم لا يسمح بالقراءة الآلية، سعره تكتبه بيدك' : s?.at ? `${num(s.n)} منتج، آخر سعر ${s.priced && Date.now() - Date.parse(s.priced) < 86400_000 ? clock(s.priced) : when(s.priced ?? s.at)}` : 'لم يُقرأ بعد'}</small>
+            <li key={k} data-off={status.off.includes(k) || undefined}><Avatar store={k} /><span><b>{STORES[k].name}</b>
+              <small>{BY_HAND.includes(k) ? 'موقعهم لا يسمح بالقراءة الآلية، تأخذ سعره بيدك من صفحة الصنف' : s?.at ? `${num(s.n)} منتج، آخر سعر ${s.priced && Date.now() - Date.parse(s.priced) < 86400_000 ? clock(s.priced) : when(s.priced ?? s.at)}` : 'لم يُقرأ بعد'}</small>
               {t && <small data-dir={t.ok ? 'down' : 'up'}>{t.ok ? <><Check size={12} /> {t.message} خلال {num(t.ms)} مللي ثانية{t.price ? `، ${sar(t.price)} ر.س` : ''}</> : t.message}</small>}</span>
-              <em>{num(kpis.hits[k])}<small>من أصنافك</small></em></li>
+              <em>{num(kpis.hits[k])}<small>من أصنافك</small></em>
+              <button type="button" className="tick" role="switch" aria-checked={!status.off.includes(k)} aria-label={`${STORES[k].name} يدخل في المقارنة`} onClick={() => count(k)}><Check size={16} /></button></li>
           );
         })}</ul>
         <button type="button" className="plain" disabled={testing} onClick={() => void test()}>{testing ? <Loader2 size={17} className="spin" /> : <Zap size={17} />}اختبار الاتصال</button>

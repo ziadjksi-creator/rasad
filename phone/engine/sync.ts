@@ -9,7 +9,7 @@ import { calm } from './calm';
 import { SOURCES, type Price } from '../catalog/stores';
 import { textAt } from '../catalog/pack';
 import { catGet, catSet } from '../storage';
-import { book, BY_CODE, BY_NAME, isPlaceholder } from './book';
+import { book, BY_CODE, BY_NAME, isPlaceholder, VOUCHED } from './book';
 import type { FromMatcher, Hit, Job, ToMatcher } from './match.worker';
 import { LEFT, reprice, ShelfWriter } from './shelf';
 
@@ -59,7 +59,10 @@ export interface Wish {
   /** these items alone */ only?: number[];
   /** on mobile data: nothing that can wait */ light?: boolean;
 }
+/** Set while lists change places: nothing begins until it is over. */
+export const hold = { on: false };
 export function start(wish: Wish = {}): Promise<void> {
+  if (hold.on) return Promise.resolve();
   if (running) return running;
   control = new AbortController();
   const mode = wish.mode ?? 'prices';
@@ -121,7 +124,8 @@ async function run(wish: Wish & { mode: Mode }, stores: StoreKey[], startedAt: s
       // Shops that failed are asked again next time; the others are not
       const last: Report = { t: now, mode, seconds: Math.round((Date.now() - t0) / 1000), prices, down, up, fresh, failed };
       state.done = last;
-      if (!only) keep({ last, open: null, names: true });
+      // Not one shop answered (no network): the last real update stays the last one, and this is tried again
+      if (!only) keep(failed.length === stores.length && kept.last ? { last: { ...kept.last, failed }, open: null, names: true } : { last, open: null, names: true });
       state.phase = 'names';
       book.seq++;
       names.begin();
@@ -192,10 +196,12 @@ function todo(k: StoreKey): { i: Int32Array; since: Int32Array } {
 export function apply(k: StoreKey, h: Hit, v: number, since: number): void {
   const l = book.links[k];
   const s = book.shelves[k];
-  const pick = h.at.findIndex((a) => a < s.n && !(s.flags[a] & LEFT) && !book.refused(h.i, k, a));
+  const ok = (a: number): boolean => a < s.n && !(s.flags[a] & LEFT) && !book.refused(h.i, k, a);
+  const his = h.at.findIndex((a) => ok(a) && book.vouched(h.i, k, a)); // the one he said is right comes first
+  const pick = his >= 0 ? his : h.at.findIndex(ok);
   if (pick >= 0 && (!since || h.sure[pick] > l.sure[h.i])) {
     l.at[h.i] = h.at[pick];
-    l.sure[h.i] = h.sure[pick];
+    l.sure[h.i] = book.vouched(h.i, k, h.at[pick]) ? VOUCHED : h.sure[pick];
   } else if (!since) { l.at[h.i] = -1; l.sure[h.i] = 0; }
   l.tried[h.i] = v + 1;
 }

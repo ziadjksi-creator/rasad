@@ -6,10 +6,10 @@ import { BY_HAND, STORE_KEYS, type ProductItem, type ProductPriceRecord, type St
 import { SURE } from '../catalog/match';
 import { SOURCES } from '../catalog/stores';
 import { plain } from '../catalog/text';
-import { MANUAL, manualKeys, manualPrice } from '../manual';
+import { isOld, MANUAL, manualKeys, manualPrice } from '../manual';
 import { barKey } from '../bar-key';
-import { catGet, catWrite, ownGet } from '../storage';
-import { isRejected } from '../rejects';
+import { catGet, catWrite, kvGet, kvSet, ownGet } from '../storage';
+import { isConfirmed, isRejected } from '../rejects';
 import { digits, emptyShelf, itemOf, LEFT, OUT, placeOf, type Shelf } from './shelf';
 import type { OwnData } from './own';
 
@@ -18,6 +18,8 @@ export const BY_CODE = READ.filter((k) => SOURCES[k]!.codes);
 export const BY_NAME = READ.filter((k) => !SOURCES[k]!.codes);
 const CHUNK = 4000;
 const BARCODE = 100;
+/** As sure as he is: he looked at it and said so. */
+export const VOUCHED = 99;
 const SURE_PCT = Math.round(SURE * 100);
 
 interface Chunk { ids: string[]; names: string[]; brands: string[]; cats: string[]; sizes: string[]; added: number[] }
@@ -56,6 +58,13 @@ class Book {
   /** answers for shops this phone has not read yet, asked one barcode at a time */ loose = new Map<string, Partial<Record<StoreKey, StorePriceResult>>>();
   /** products asked for on their own since their shop's last update */ asked = new Map<string, string>();
 
+  /** shops he left out of the comparison; they are still kept up to date */ off = new Set<StoreKey>();
+  async setOff(list: StoreKey[]): Promise<void> {
+    this.off = new Set(list);
+    await kvSet('off', list);
+    this.count();
+  }
+
   get n(): number { return this.ids.length; }
   find(id: string): number { return this.place.get(id) ?? -1; }
   get ready(): boolean { return BY_CODE.some((k) => this.shelves[k].n > 0); }
@@ -81,6 +90,7 @@ class Book {
       this.links[k] = this.fit(link);
     }
     this.logs = (await catGet<Log[]>('logs')) ?? [];
+    this.off = new Set(await kvGet<StoreKey[]>('off'));
     this.qty = (await catGet<Int32Array>('qty')) ?? null;
     this.count();
   }
@@ -93,6 +103,7 @@ class Book {
     this.place = new Map(this.ids.map((id, i) => [id, i]));
     this.code = Float64Array.from(this.ids, (id) => (/^\d{6,14}$/.test(id.trim()) ? digits(id) : 0));
     this.norm = [];
+    this.shopText = [];
     this.byName = null;
   }
   async saveList(): Promise<void> {
@@ -158,6 +169,7 @@ class Book {
     this.place = new Map();
     this.code = new Float64Array(0);
     this.norm = [];
+    this.shopText = [];
     for (let c = 0; c < this.savedChunks; c++) this.dirty.add(c);
     for (const k of READ) this.links[k] = this.fit(undefined);
     this.own = null;
@@ -174,6 +186,23 @@ class Book {
     await catWrite(this.qty ? [['qty', this.qty]] : [], this.qty ? [] : ['qty']);
     this.answers.clear();
     this.facts.clear();
+  }
+  /** Takes items off the list; everything laid out along it moves up. */
+  async remove(gone: Set<number>): Promise<void> {
+    const keep = Int32Array.from({ length: this.n }, (_, i) => i).filter((i) => !gone.has(i));
+    const cut = <T>(a: T[]): T[] => Array.from(keep, (i) => a[i]);
+    this.ids = cut(this.ids); this.names = cut(this.names); this.brands = cut(this.brands); this.cats = cut(this.cats); this.sizes = cut(this.sizes); this.added = cut(this.added);
+    for (const k of READ) {
+      const l = this.links[k];
+      this.links[k] = { at: keep.map((i) => l.at[i]), sure: Uint8Array.from(keep, (i) => l.sure[i]), tried: Uint8Array.from(keep, (i) => l.tried[i]), upTo: l.upTo };
+    }
+    if (this.qty) this.qty = keep.map((i) => this.qty![i]);
+    this.index();
+    this.own = null;
+    for (let c = 0; c < this.savedChunks; c++) this.dirty.add(c);
+    this.count();
+    await this.saveList();
+    await catWrite([...READ.map((k): [string, unknown] => [`link:${k}`, this.links[k]]), ...(this.qty ? [['qty', this.qty] as [string, unknown]] : [])]);
   }
   product(i: number): ProductItem {
     return { id: this.ids[i], name: this.names[i], brand: this.brands[i], category: this.cats[i], size: this.sizes[i] };
@@ -199,6 +228,9 @@ class Book {
     if (!isRejected.any(this.ids[i])) return false;
     const x = itemOf(this.shelves[k], at);
     return isRejected(this.ids[i], { store: k, url: x.url, title: x.n } as StorePriceResult);
+  }
+  vouched(i: number, k: StoreKey, at: number): boolean {
+    return isConfirmed.any(this.ids[i]) && isConfirmed(this.ids[i], k, itemOf(this.shelves[k], at).url);
   }
   /** What the shops with barcodes call this very product, after the user's own name for it. */
   titles(i: number): string[] {
@@ -242,7 +274,7 @@ class Book {
     const stores: ProductPriceRecord['stores'] = {};
     let updated = '';
     for (const k of STORE_KEYS) {
-      const r = this.result(i, k);
+      const r = this.off.has(k) ? null : this.result(i, k);
       if (!r) continue;
       stores[k] = r;
       if (r.found && r.scrapedAt > updated) updated = r.scrapedAt;
@@ -250,7 +282,7 @@ class Book {
     const updatedAt = updated || this.shelves.daralamirat.priced;
     const all = STORE_KEYS.filter((k) => stores[k]?.found && stores[k]!.price);
     // An approximate match, or one that cannot be bought now, decides only when there is nothing better
-    const sure = all.filter((k) => stores[k]!.matchMethod !== 'name_fuzzy' && stores[k]!.inStock !== false);
+    const sure = all.filter((k) => stores[k]!.matchMethod !== 'name_fuzzy' && stores[k]!.inStock !== false && !stores[k]!.old);
     const from = sure.length ? sure : all;
     const low = from.reduce<StoreKey | null>((a, k) => (a === null || stores[k]!.price! < stores[a]!.price! ? k : a), null);
     const high = from.length ? Math.max(...from.map((k) => stores[k]!.price!)) : null;
@@ -280,10 +312,11 @@ class Book {
       if (p > high[i]) high[i] = p;
     };
     STORE_KEYS.forEach((k, s) => {
+      if (this.off.has(k)) return;
       if (BY_HAND.includes(k)) {
         for (const id of manualKeys(k)) {
           const i = this.find(id);
-          if (i >= 0) put(i, Math.round(manualPrice(k, id)!.price * 100), s, true);
+          if (i >= 0) put(i, Math.round(manualPrice(k, id)!.price * 100), s, !isOld(manualPrice(k, id)!));
         }
         return;
       }
@@ -355,10 +388,24 @@ class Book {
 
   // --- the list as asked for -------------------------------------------------------------------------
   private norm: string[] = [];
+  private shopText: string[] = [];
   private byName: Int32Array | null = null;
   private answers = new Map<string, Int32Array>();
   private text(i: number): string {
     return (this.norm[i] ??= `${plain(this.names[i])} ${plain(this.brands[i])}`);
+  }
+  /** What a shop calls it, in Arabic and English: for a word his own name for it does not have. */
+  private shopsSay(i: number): string {
+    if (this.shopText[i] !== undefined) return this.shopText[i];
+    let said = '';
+    for (const k of ['niceone', 'whites', 'united', 'lemon', 'daralamirat'] as StoreKey[]) {
+      const at = this.links[k].at[i];
+      if (at < 0) continue;
+      const x = itemOf(this.shelves[k], at);
+      said = plain(`${x.n} ${x.a ?? ''} ${this.shelves[k].brands[this.shelves[k].brandOf[at]] ?? ''}`);
+      if (x.a) break; // both languages
+    }
+    return (this.shopText[i] = said);
   }
   /** `brandOf`: the brand of each item, when one is asked for. */
   select(query: Query, brandOf?: Int32Array): Int32Array {
@@ -373,14 +420,24 @@ class Book {
     const only = query.stock ? this.qty : null;
     let out = new Int32Array(this.n);
     let c = 0;
-    for (let i = 0; i < this.n; i++) {
+    const seek = (hit: (i: number) => boolean): void => { for (let i = 0; i < this.n; i++) {
       if (only && !(only[i] > 0)) continue;
       if (brand !== undefined && brandOf && brandOf[i] !== brand) continue;
       if (category && this.cats[i] !== category) continue;
       if (winner >= 0 && this.lowAt[i] !== winner) continue;
       if (status !== 'all' && !this.is(i, status)) continue;
-      if (number ? !this.ids[i].includes(number) && !this.text(i).includes(number) : words.length && !words.every((w) => this.text(i).includes(w)) && !this.ids[i].toLowerCase().includes(q)) continue;
-      out[c++] = i;
+      if (hit(i)) out[c++] = i;
+    } };
+    seek((i) => (number ? this.ids[i].includes(number) || this.text(i).includes(number) : !words.length || words.every((w) => this.text(i).includes(w)) || this.ids[i].toLowerCase().includes(q)));
+    if (!c && words.length && !number) {
+      // Nothing by his own names: with what the shops call it, then with one letter too many in each word
+      const bare = words.map((w) => (/^ال.{3,}/.test(w) ? w.slice(2) : w));
+      const all = (i: number): string => `${this.text(i)} ${this.shopsSay(i)}`;
+      seek((i) => { const t = all(i); return bare.every((w) => t.includes(w)); });
+      if (!c && bare.some((w) => w.length > 4)) {
+        const near = bare.map((w) => (w.length > 4 ? Array.from(w, (_, j) => w.slice(0, j) + w.slice(j + 1)) : [w]));
+        seek((i) => { const t = all(i); return near.every((ways) => ways.some((w) => t.includes(w))); });
+      }
     }
     out = out.slice(0, c);
     this.sort(out, query.sort || 'default');
@@ -492,12 +549,15 @@ export const nothing = (store: StoreKey, at: string): StorePriceResult => ({
 });
 /** A shop that lets no program in: its search page, and the price the user typed. */
 export function byHand(k: StoreKey, id: string, name: string): StorePriceResult {
-  const url = HAND_PAGE[k]!.replace('{q}', encodeURIComponent(tidy(name) || id));
+  const search = (q: string): string => HAND_PAGE[k]!.replace('{q}', encodeURIComponent(q));
+  const byName = search(tidy(name) || id);
+  // Amazon knows most barcodes; the others are better asked by name
+  const byCode = k === 'amazon' && /^\d{8,14}$/.test(id);
   const typed = manualPrice(k, id);
-  const none = { ...nothing(k, typed?.at ?? ''), engine: MANUAL, url };
-  return typed ? { ...none, found: true, price: typed.price, title: name || id, matchMethod: 'name_exact', confidence: 100 } : none;
+  const none = { ...nothing(k, typed?.at ?? ''), engine: MANUAL, url: typed?.url ?? (byCode ? search(id) : byName), other: typed?.url || byCode ? byName : search(id) };
+  return typed ? { ...none, found: true, price: typed.price, title: typed.title || name || id, matchMethod: 'name_exact', confidence: 100, ...(isOld(typed) ? { old: true } : {}) } : none;
 }
-const HAND_PAGE: Partial<Record<StoreKey, string>> = { dawaa: 'https://www.al-dawaa.com/ar/search?q={q}', sephora: 'https://www.sephora.me/sa-ar/search?q={q}' };
+const HAND_PAGE: Partial<Record<StoreKey, string>> = { dawaa: 'https://www.al-dawaa.com/ar/search?q={q}', sephora: 'https://www.sephora.me/sa-ar/search?q={q}', amazon: 'https://www.amazon.sa/s?k={q}', noon: 'https://www.noon.com/saudi-ar/search/?q={q}' };
 /** Carton notes such as 24*350مل confuse a shop's search. */
 const tidy = (n: string): string => n.replace(/\d+\s*[*×x]\s*(?=\d{2,})/gi, '').replace(/\s+[كخ]\s*\*\s*\d+/g, '').replace(/\.{2,}|…/g, ' ').replace(/[|&]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90);
 

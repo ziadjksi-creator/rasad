@@ -14,7 +14,7 @@ async function ev<T = any>(expression: string, timeout = 90): Promise<T> {
   const pid = sh(`adb shell pidof ${PKG}`).trim();
   sh(`adb forward tcp:9333 localabstract:webview_devtools_remote_${pid}`);
   const targets = (await fetch('http://127.0.0.1:9333/json').then((r) => r.json())) as any[];
-  const ws = new WebSocket(targets.find((t) => t.type === 'page').webSocketDebuggerUrl);
+  const ws = new WebSocket(targets.find((t) => t.type === 'page' && /localhost/.test(t.url)).webSocketDebuggerUrl);
   try {
     return await new Promise<T>((resolve, reject) => {
       setTimeout(() => reject(new Error('timeout: ' + expression.slice(0, 80))), timeout * 1000).unref();
@@ -179,6 +179,24 @@ try {
   await ev(`[...document.querySelectorAll('.menu button')].find(b=>b.innerText.includes('المتاجر')).click()`); await sleep(2); shot('6-stores');
   say('stores screen says: ' + await ev(`document.querySelector('.note').innerText`));
   sh('adb shell input keyevent 4'); await sleep(1);
+  // A shop's own page over the app: opened, read by one tap, closed. A shop that lets programs in stands for the others
+  const bounds = (text: string): [number, number] | null => {
+    sh('adb shell uiautomator dump /sdcard/ui.xml || true');
+    const m = sh('adb shell cat /sdcard/ui.xml').match(new RegExp(`text="${text}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`));
+    return m ? [(+m[1] + +m[3]) / 2, (+m[2] + +m[4]) / 2] : null;
+  };
+  const tapOn = async (text: string) => { for (let i = 0; i < 8; i++) { const b = bounds(text); if (b) { sh(`adb shell input tap ${b[0]} ${b[1]}`); return; } await sleep(2); } throw new Error(`no "${text}" on the screen`); };
+  const known = (await ask('/api/product?id=3610340673801')).record?.stores ?? (await ask('/api/lookup', { barcode: '3610340673801' })).record.stores;
+  const seen = Object.values<any>(known).find((x) => x.found && x.url && ['whites', 'daralamirat', 'careoutlet', 'niceone'].includes(x.store));
+  const openPage = () => ev(`(window.__got=null,window.Capacitor.Plugins.ShopPage.open({url:${JSON.stringify(seen.url)},other:${JSON.stringify(seen.url)},otherLabel:'ابحث بالاسم',take:'خذ السعر من هذه الصفحة',script:'('+window.__rasadRead+')()'}).then(r=>{window.__got=r}),true)`);
+  await openPage(); await sleep(20); shot('6b-shop-page');
+  await tapOn('خذ السعر من هذه الصفحة'); await sleep(4); shot('6c-shop-taken');
+  let got = await ev('window.__got');
+  say(`price from the page: ${JSON.stringify(got)}; the list says ${seen.price} in ${seen.store} (${seen.url})`);
+  if (!got) { await tapOn('رجوع'); await sleep(2); got = await ev('window.__got'); if (!got) throw new Error('the shop page did not close'); }
+  await openPage(); await sleep(8); sh('adb shell input keyevent 4'); await sleep(3);
+  if (!(await ev('window.__got'))) { sh('adb shell input keyevent 4'); await sleep(3); }
+  say(`back leaves the shop page: ${JSON.stringify(await ev('window.__got'))}, app still there: ${await ev(`!!document.querySelector('.nav')`)}`);
   sh(`adb shell pm grant ${PKG} android.permission.CAMERA`);
   await ev(`document.querySelector('.fab').click()`);
   await until(`!!document.querySelector('.scan-frame')`, 40, 'camera');

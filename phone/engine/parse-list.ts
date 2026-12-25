@@ -1,21 +1,23 @@
 /** Finds the barcodes, names, prices and stock in whatever file the user has. */
 import type { ProductItem } from '../types';
-import { barKey } from '../bar-key';
+import { barKey, checks } from '../bar-key';
 import type { OwnData } from './own';
 import { openWorkbook, type Cell } from './sheet';
 
-export interface Parsed { file: string; items: ProductItem[]; /** in stock, by place in `items`; null when the file does not say */ qty: number[] | null; own: OwnData | null; rows: number }
+export interface Parsed { file: string; items: ProductItem[]; /** in stock, by place in `items`; null when the file does not say */ qty: number[] | null; own: OwnData | null; rows: number; /** barcodes Excel had already cut short (6.28E+12): nothing can bring the digits back */ broken: number; /** the last digit does not fit the others: mistyped, or the user's own code */ odd: number }
 
 const latin = (s: string): string => s.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
 const money = (v: Cell | undefined): number => {
   const n = typeof v === 'number' ? v : Number(latin(String(v ?? '')).replace('٫', '.').replace(/[^\d.]/g, ''));
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
 };
+/** 6.28E+12 as text has lost its last digits; 6.281006438828E+12 has not. */
+const isCut = (s: string): boolean => { const m = /^(\d+)(?:\.(\d+))?e\+(\d+)$/i.exec(s); return Boolean(m && Number(m[3]) >= 7 && (m[2]?.length ?? 0) < Number(m[3])); };
 /** Written as a number, as text, or as 3.61034E+12. */
 export const codeOf = (v: Cell | undefined): string => {
   if (typeof v === 'number') return Number.isFinite(v) && v > 0 ? v.toFixed(0) : '';
   const s = latin(String(v ?? '')).trim().replace(/^["']|["']$/g, '').trim();
-  if (/^\d+(?:\.\d+)?e\+\d+$/i.test(s)) return Number(s).toFixed(0);
+  if (/^\d+(?:\.\d+)?e\+\d+$/i.test(s)) return isCut(s) ? '' : Number(s).toFixed(0);
   return s.replace(/\.0+$/, '');
 };
 const good = (id: string): boolean => id.length >= 4 && id.length <= 64 && /^[\w-]+$/.test(id) && /\d/.test(id);
@@ -27,8 +29,8 @@ const COLUMNS: Record<Field, RegExp[]> = {
   brand: [/ماركة|ماركه|علامة|براند|brand/i],
   category: [/^(?:ال)?قسم$|فئة|فئه|تصنيف|category|department/i],
   size: [/^(?:ال)?حجم$|^size$/i],
-  sale: [/سعر البيع الحالي/, /سعر البيع|sale price|selling price/i, /^(?:ال)?سعر(?:ي)?$|^price$/i],
-  cost: [/[اآ]خر تكلفة/, /تكلفة|تكلفه|cost/i],
+  sale: [/سعر البيع الحالي/, /سعر البيع|sale price|selling price/i, /سعر المستهلك|سعر الوحدة|retail price|unit price|\brsp\b|\brrp\b/i, /^(?:ال)?سعر(?:ي)?$|^price$/i],
+  cost: [/[اآ]خر تكلفة/, /تكلفة|تكلفه|cost/i, /سعر الشراء|purchase price|buying price/i],
   supplier: [/مورد|supplier|vendor/i],
   qty: [/^الكمية المتوفرة$|^الكمية المتاحة$/, /رصيد|مخزون|stock|qty|quantity|الكمية|الكميه/i],
 };
@@ -55,10 +57,12 @@ export function collector(file: string): { row(cells: Cell[]): void; done(): Par
   const rows: OwnData['rows'] = {};
   const suppliers = new Map<string, number>();
   let count = 0;
+  let broken = 0;
   const cell = (c: Cell[], f: Field): Cell | undefined => (cols![f] === undefined ? undefined : c[cols![f]!]);
   const take = (c: Cell[]): void => {
-    const id = codeOf(cell(c, 'code'));
-    if (!good(id)) return;
+    const raw = cell(c, 'code');
+    const id = codeOf(raw);
+    if (!good(id)) { if (!id && raw && isCut(latin(String(raw)).trim())) broken++; return; }
     count++;
     const stock = Math.round(Number(cell(c, 'qty')) || 0);
     const sale = money(cell(c, 'sale'));
@@ -107,7 +111,7 @@ export function collector(file: string): { row(cells: Cell[]): void; done(): Par
     done() {
       if (!cols) settle();
       const own = Object.keys(rows).length ? { file, at: new Date().toISOString(), rows, suppliers: [...suppliers.keys()] } : null;
-      return { file, items, qty: cols!.qty === undefined ? null : qty, own, rows: count };
+      return { file, items, qty: cols!.qty === undefined ? null : qty, own, rows: count, broken, odd: items.reduce((a, x) => a + +!checks(x.id), 0) };
     },
   };
 }

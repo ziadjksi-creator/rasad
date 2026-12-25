@@ -75,7 +75,7 @@ export function market(): Market {
     if (book.found[i] > 1) compared++;
     if (believable(i)) pool.push(i);
   }
-  const stores = READ.map((s): StoreStat => {
+  const stores = READ.filter((s) => !book.off.has(s)).map((s): StoreStat => {
     const shelf = book.shelves[s];
     const { at, sure } = book.links[s];
     let found = 0;

@@ -5,8 +5,8 @@ import type { Snapshot } from '../engine/api';
 import { toast } from '../toast';
 import { STORE_KEYS, STORES, type StoreKey } from '../types';
 import { APP_VERSION } from '../updates';
-import { api, buzz, exportExcel, num, type Row, sar, useChanged, useLayer, when } from './bridge';
-import { AlertTriangle, BarChart3, Check, FileSpreadsheet, ListChecks, Loader2, Package, RefreshCw, ScanBarcode, Search, SlidersHorizontal, Square, X } from './icons';
+import { api, buzz, changed, exportExcel, num, type Row, sar, useChanged, useLayer, when } from './bridge';
+import { AlertTriangle, BarChart3, Check, FileSpreadsheet, ListChecks, Loader2, Package, RefreshCw, ScanBarcode, Search, SlidersHorizontal, Square, Trash2, X } from './icons';
 
 export const Avatar = ({ store, small }: { store: StoreKey; small?: boolean }) => <i className="av" data-small={small || undefined} aria-hidden="true" style={{ background: STORES[store].color }}>{STORES[store].letter}</i>;
 
@@ -130,6 +130,7 @@ export function Home({ status, kpis, poke, stock, setStock, onOpen, onScan, onOw
   const [filters, setFilters] = useState(false);
   const [picked, setPicked] = useState<Set<string> | null>(null);
   const [busy, setBusy] = useState(false);
+  const [drop, setDrop] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const loading = useRef(false);
   const asked = useRef(0);
@@ -163,6 +164,11 @@ export function Home({ status, kpis, poke, stock, setStock, onOpen, onScan, onOw
     return () => io.disconnect();
   }, [load, total, rows.length]);
   useLayer(() => setPicked(null), picked !== null);
+  useEffect(() => { if (!picked?.size) setDrop(false); }, [picked]);
+  const remove = async (): Promise<void> => {
+    setBusy(true);
+    try { const r = await api<{ removed: number }>('/api/remove', { ids: [...picked!] }); toast(`تم حذف ${num(r.removed)} صنف من القائمة`); setPicked(null); changed(); poke(); } catch (e) { toast((e as Error).message); } finally { setBusy(false); }
+  };
 
   const update = (body: object, text: string): void => { buzz(); void api('/api/update', body).then(() => { toast(text); poke(); }).catch((e: Error) => toast(e.message)); };
   const excel = async (body: { ids?: string[]; query?: Query; name?: string }): Promise<void> => {
@@ -182,7 +188,7 @@ export function Home({ status, kpis, poke, stock, setStock, onOpen, onScan, onOw
     <>
       <header className="hd">
         <div className="hd-top">
-          <div><h1>رصد V2</h1><small>إصدار {APP_VERSION}</small></div>
+          <div><h1>رصد V2</h1><small>{status.lists > 1 && <>{status.project}، </>}إصدار {APP_VERSION}</small></div>
           <button type="button" className="hd-sync" aria-label="تحديث كل الأسعار" disabled={status.running} onClick={() => update({}, 'بدأ تحديث كل الأسعار')} style={{ '--p': `${share}%` } as CSSProperties} data-on={status.running || undefined}>
             {status.running ? <b>{share}%</b> : <><RefreshCw size={19} />تحديث الأسعار</>}
           </button>
@@ -211,12 +217,15 @@ export function Home({ status, kpis, poke, stock, setStock, onOpen, onScan, onOw
       <p className="count">{total === null ? '' : `${num(total)} صنف`}{query.status && query.status !== 'all' && <button type="button" onClick={() => setQuery((q) => ({ ...q, status: 'all' }))}>{tiles.find((t) => t[0] === query.status)?.[1]}<X size={14} /></button>}</p>
 
       <ul className="pcs">{rows.map((r) => <Card key={r.product.id} row={r} waiting={status.running} picked={picked ? picked.has(r.product.id) : null} onOpen={tap} />)}</ul>
-      {total === 0 && <div className="empty"><Search size={34} /><b>لا توجد أصناف هنا</b><p>غيّر البحث أو امسح الفلاتر.</p></div>}
+      {total === 0 && <div className="empty"><Search size={34} /><b>لا توجد أصناف هنا</b><p>غيّر البحث أو امسح الفلاتر.</p><button type="button" className="main" onClick={() => { buzz(6); setText(''); setBrandName(''); setStock(false); setQuery({ status: 'all' }); }}>اعرض كل القائمة</button></div>}
       <div ref={end} className="end">{total !== null && rows.length < total && <Loader2 size={22} className="spin" />}</div>
 
-      {picked && <div className="pickbar"><b>{num(picked.size)} محدد</b>
+      {picked && drop && <div className="pickbar sure" role="alertdialog" aria-label="تأكيد الحذف"><b>حذف {num(picked.size)} صنف من القائمة؟</b>
+        <button type="button" data-bad="" disabled={busy} onClick={() => void remove()}>{busy ? <Loader2 size={17} className="spin" /> : 'احذف'}</button><button type="button" disabled={busy} onClick={() => setDrop(false)}>رجوع</button></div>}
+      {picked && !drop && <div className="pickbar"><b>{num(picked.size)} محدد</b>
         <button type="button" disabled={!picked.size || status.running} onClick={() => { update({ ids: [...picked] }, `بدأ تحديث ${num(picked.size)} صنف`); setPicked(null); }}><RefreshCw size={17} />تحديث</button>
         <button type="button" disabled={!picked.size || busy} onClick={() => void excel({ ids: [...picked], name: `${num(picked.size)} صنف محدد` })}>{busy ? <Loader2 size={17} className="spin" /> : <FileSpreadsheet size={17} />}إكسيل</button>
+        <button type="button" aria-label="حذف المحدد من القائمة" disabled={!picked.size || busy} onClick={() => { buzz(); setDrop(true); }}><Trash2 size={17} /></button>
         <button type="button" aria-label="إلغاء التحديد" onClick={() => setPicked(null)}><X size={18} /></button></div>}
       {filters && <Filters query={query} brandName={brandName} onClose={() => setFilters(false)} onChange={(q, b) => { setQuery(q); if (b !== undefined) setBrandName(b); }} />}
     </>

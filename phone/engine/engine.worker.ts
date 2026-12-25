@@ -8,6 +8,7 @@ import type { ProductItem } from '../types';
 import { api, dueNow, update } from './api';
 import { autoNow, due, loadAuto, setAuto } from './auto';
 import { book, READ } from './book';
+import { loadProjects } from './projects';
 import { loadSync, namesLeft, state, unfinished } from './sync';
 import { loadWatch, reached } from './watch';
 
@@ -59,6 +60,7 @@ async function migrate(): Promise<void> {
 async function start(job: boolean): Promise<void> {
   await Promise.all([loadRejects(), loadManual(), loadWatch(), loadSync(), loadAuto()]);
   await book.load();
+  await loadProjects();
   await migrate();
   post({ t: 'ready' });
   if (job) return scheduled();

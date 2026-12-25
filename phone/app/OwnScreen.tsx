@@ -4,7 +4,8 @@ import type { OwnPage, Tab } from '../engine/own';
 import { toast } from '../toast';
 import { STORES } from '../types';
 import { FileBox } from './Add';
-import { api, buzz, day, exportExcel, num, pct, sar, useChanged, useLayer } from './bridge';
+import { ReportSheet } from './Report';
+import { api, buzz, day, num, pct, sar, useChanged, useLayer } from './bridge';
 import { BarChart3, FileSpreadsheet, Loader2, Package, Upload } from './icons';
 
 const TABS: [Tab, string][] = [['above', 'أنا أغلى'], ['under-cost', 'السوق تحت تكلفتي'], ['below', 'أنا أرخص'], ['near', 'نفس السعر'], ['suspect', 'فرق كبير، راجعه'], ['no-market', 'بدون سعر سوق'], ['no-own', 'بدون سعري']];
@@ -14,15 +15,11 @@ export function OwnScreen({ stock, setStock, hasStock, onClose, onOpen }: { stoc
   const [d, setD] = useState<OwnPage | null>(null);
   const [tab, setTab] = useState<Tab>('above');
   const [shown, setShown] = useState(SIZE);
-  const [busy, setBusy] = useState(false);
+  const [report, setReport] = useState(false);
   const load = useCallback(() => void api<OwnPage>(`/api/own?tab=${tab}&size=${shown}${stock ? '&stock=1' : ''}`).then(setD).catch((e: Error) => toast(e.message)), [tab, shown, stock]);
   useEffect(load, [load]);
   useChanged(load);
   const go = (t: Tab): void => { buzz(6); setTab(t); setShown(SIZE); };
-  const report = async (): Promise<void> => {
-    setBusy(true);
-    try { await exportExcel({ query: { stock: stock || undefined }, name: stock ? 'أصناف عندي رصيد منها' : undefined }); } catch (e) { toast(`تعذر عمل التقرير: ${(e as Error).message}`); } finally { setBusy(false); }
-  };
   return (
     <div className="screen" role="region" aria-label="أسعاري والسوق">
       <div className="top">أسعاري والسوق</div>
@@ -31,7 +28,8 @@ export function OwnScreen({ stock, setStock, hasStock, onClose, onOpen }: { stoc
         <FileBox mode="merge" onDone={load}>{(open, share) => <button type="button" className="main" disabled={share !== null} onClick={open}>{share !== null ? <Loader2 size={18} className="spin" /> : <Upload size={18} />}{share !== null ? `قراءة الملف ${Math.round(share * 100)}%` : 'اختر الملف'}</button>}</FileBox></div>}
       {d && d.count > 0 && <>
         <div className="tiles own-tiles">{TABS.slice(0, 4).map(([k, label]) => <button key={k} type="button" data-kind={k} aria-pressed={tab === k} onClick={() => go(k)}><b>{num(d.counts[k])}</b>{label}</button>)}</div>
-        <button type="button" className="main" disabled={busy} onClick={() => void report()}>{busy ? <Loader2 size={18} className="spin" /> : <FileSpreadsheet size={18} />}{busy ? 'يُكتب التقرير...' : 'تقرير إكسيل كامل'}</button>
+        <button type="button" className="main" onClick={() => { buzz(); setReport(true); }}><FileSpreadsheet size={18} />تقرير إكسيل كامل</button>
+        {report && <ReportSheet stock={stock} mine onClose={() => setReport(false)} />}
         {hasStock && <button type="button" className="switch" role="switch" aria-checked={stock} onClick={() => { buzz(6); setStock(!stock); }}><span><b><Package size={16} /> الأصناف التي عندي رصيد منها فقط</b></span><i /></button>}
         <button type="button" className="switch" role="switch" aria-checked={d.vat} onClick={() => { buzz(6); void api('/api/own', { vat: !d.vat }).then(load).catch((e: Error) => toast(e.message)); }}><span><b>أضف 15% ضريبة على التكلفة</b><small>شغّله إذا كانت التكلفة في ملفك قبل الضريبة</small></span><i /></button>
         <div className="chips">{TABS.slice(4).map(([k, label]) => <button key={k} type="button" data-on={tab === k || undefined} onClick={() => go(k)}>{label} <small>{num(d.counts[k])}</small></button>)}</div>

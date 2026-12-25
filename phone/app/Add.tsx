@@ -1,11 +1,14 @@
 /** Bringing items in: a file of any size, pasted lines, or one barcode. Also the first screen of a new phone. */
 import { type CSSProperties, type ReactNode, useRef, useState } from 'react';
+import { checks } from '../bar-key';
 import { toast } from '../toast';
-import { api, buzz, changed, digits, num, readFile, saveFile, useLayer } from './bridge';
+import { api, type Brought, buzz, changed, digits, num, readFile, saveFile, useLayer } from './bridge';
 import { BarChart3, ClipboardPaste, Download, FileSpreadsheet, Loader2, RotateCcw, ScanBarcode, Trash2, Upload } from './icons';
 
-export interface Brought { added: number; total: number; own: number; stock: number }
-const said = (r: Brought): string => [`${num(r.total)} صنف في القائمة${r.added !== r.total ? ` (${num(r.added)} جديد)` : ''}`, r.own ? 'ومعها أسعارك' : '', r.stock ? 'والرصيد' : ''].filter(Boolean).join(' ');
+export type { Brought };
+const said = (r: Brought): string => [`${num(r.total)} صنف في القائمة${r.added !== r.total ? ` (${num(r.added)} جديد)` : ''}`, r.own ? 'ومعها أسعارك' : '', r.stock ? 'والرصيد' : ''].filter(Boolean).join(' ')
+  + (r.broken ? `. تركنا ${num(r.broken)} باركود ناقص الأرقام (مكتوب مثل 6.28E+12)، اجعل العمود نصاً في إكسيل وارفعه من جديد` : '')
+  + (r.odd ? `. ${num(r.odd)} باركود رقمه الأخير غير صحيح، قد يكون كوداً داخلياً` : '');
 
 /** A hidden file box and what happens to the file. Children get the state. */
 export function FileBox({ mode, onDone, children }: { mode: 'merge' | 'replace'; onDone: () => void; children: (open: () => void, share: number | null) => ReactNode }) {
@@ -24,17 +27,22 @@ export function FileBox({ mode, onDone, children }: { mode: 'merge' | 'replace';
 }
 export function TypeCode({ onCode }: { onCode: (code: string) => void }) {
   const [code, setCode] = useState('');
+  const [odd, setOdd] = useState('');
   return (
     <form className="type" onSubmit={(e) => {
       e.preventDefault();
       const clean = digits(code).trim();
       if (!/^[\w-]{4,64}$/.test(clean)) return toast('اكتب باركوداً صحيحاً');
+      // One digit mistyped is another product, or none: said once, and he may know better
+      if (!checks(clean) && odd !== clean) return setOdd(clean);
+      setOdd('');
       (document.activeElement as HTMLElement | null)?.blur();
       setCode('');
       onCode(clean);
     }}>
       <input value={code} inputMode="numeric" enterKeyHint="search" autoComplete="off" placeholder="اكتب الباركود" aria-label="اكتب الباركود" onChange={(e) => setCode(e.target.value)} />
       <button type="submit">بحث</button>
+      {odd && <p role="alert">رقم من الباركود يبدو غلطاً. راجعه، أو اضغط "بحث" مرة ثانية للمتابعة.</p>}
     </form>
   );
 }

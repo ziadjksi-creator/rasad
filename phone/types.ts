@@ -1,7 +1,7 @@
-export type StoreKey = 'daralamirat' | 'niceone' | 'nahdi' | 'careoutlet' | 'whites' | 'united' | 'lemon' | 'boots' | 'dawaa' | 'sephora';
-export const STORE_KEYS: StoreKey[] = ['daralamirat', 'niceone', 'nahdi', 'careoutlet', 'whites', 'united', 'lemon', 'boots', 'dawaa', 'sephora'];
-/** These shops let no program in: the user reads the price on their page and types it. */
-export const BY_HAND: StoreKey[] = ['dawaa', 'sephora'];
+export type StoreKey = 'daralamirat' | 'niceone' | 'nahdi' | 'careoutlet' | 'whites' | 'united' | 'lemon' | 'boots' | 'dawaa' | 'sephora' | 'amazon' | 'noon';
+export const STORE_KEYS: StoreKey[] = ['daralamirat', 'niceone', 'nahdi', 'careoutlet', 'whites', 'united', 'lemon', 'boots', 'dawaa', 'sephora', 'amazon', 'noon'];
+/** These shops let no program in: the user opens their page himself and takes the price from it. New shops go last: saved changes keep a shop by its place. */
+export const BY_HAND: StoreKey[] = ['dawaa', 'sephora', 'amazon', 'noon'];
 export const STORES: Record<StoreKey, { name: string; color: string; letter: string; site: string }> = {
   daralamirat: { name: 'دار الأميرات', color: '#0D9488', letter: 'د', site: 'daralamirat.com.sa' },
   niceone: { name: 'نايس ون', color: '#1D4ED8', letter: 'ن', site: 'niceonesa.com' },
@@ -13,6 +13,8 @@ export const STORES: Record<StoreKey, { name: string; color: string; letter: str
   boots: { name: 'بوتس', color: '#1E3A8A', letter: 'ب', site: 'sa.boots.com' },
   dawaa: { name: 'الدواء', color: '#0E7490', letter: 'ص', site: 'al-dawaa.com' },
   sephora: { name: 'سيفورا', color: '#111827', letter: 'س', site: 'sephora.me' },
+  amazon: { name: 'أمازون', color: '#C2410C', letter: 'ز', site: 'amazon.sa' },
+  noon: { name: 'نون', color: '#854D0E', letter: 'و', site: 'noon.com' },
 };
 
 export interface ProductItem { /** barcode */ id: string; name: string; brand: string; category: string; size: string }
@@ -25,6 +27,8 @@ export interface StorePriceResult {
   title: string | null; url: string | null; imageUrl: string | null; inStock: boolean | null;
   matchMethod: MatchMethod; confidence: number; engine: string; scrapedAt: string; error?: string;
   /** on top of the price, such as "buy 2 for 1" */ offer?: string;
+  /** taken by hand too long ago to decide anything */ old?: boolean;
+  /** the shop's search for the same item in the other way: by name when `url` asks by barcode */ other?: string;
 }
 export interface ProductPriceRecord {
   productId: string; stores: Partial<Record<StoreKey, StorePriceResult>>;

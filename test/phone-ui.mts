@@ -12,7 +12,7 @@ const GATE = process.argv.includes('gate');
 const a = await openApp(town());
 const { page, ask, shot, back, shops } = a;
 const prices = (r: any): Record<string, number | null> => Object.fromEntries(Object.values(r.stores as Record<string, any>).map((s) => [s.store, s.found ? s.price : null]));
-const EXPECTED = { daralamirat: 13.57, niceone: 15, nahdi: 18.95, careoutlet: 13.8, whites: 24.27, united: 21.16, lemon: 22, boots: null, dawaa: null, sephora: null };
+const EXPECTED = { daralamirat: 13.57, niceone: 15, nahdi: 18.95, careoutlet: 13.8, whites: 24.27, united: 21.16, lemon: 22, boots: null, dawaa: null, sephora: null, amazon: null, noon: null };
 const noSideScroll = async (where: string): Promise<void> => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `sideways scroll: ${where}`);
 const done = async (): Promise<never> => {
   assert.deepEqual(a.errors, []);
@@ -106,14 +106,14 @@ await page.evaluate(() => scrollTo(0, 0));
 await page.locator('.pc button').first().tap();
 await page.locator('.shops b').first().waitFor();
 await shot('item');
-await page.getByRole('button', { name: 'المطابقة غلط: النهدي' }).tap();
+await page.getByRole('button', { name: 'راجع مطابقة النهدي' }).tap();
 await page.getByRole('button', { name: 'المنتج غلط، احذفه' }).tap();
 await page.getByRole('button', { name: 'تراجع' }).tap();
-await page.getByRole('button', { name: 'المطابقة غلط: النهدي' }).waitFor();
+await page.getByRole('button', { name: 'راجع مطابقة النهدي' }).waitFor();
 assert.equal(prices((await ask(`/api/product?id=${LOREAL.code}`)).record).nahdi, 9.95);
-await page.getByRole('button', { name: 'اكتب السعر' }).last().tap();
+await page.locator('.shops > div', { hasText: 'سيفورا' }).getByRole('button', { name: 'اكتب السعر' }).tap();
 await page.getByLabel('سعر سيفورا').fill('٨٫٥');
-await page.locator('.hand button').tap();
+await page.locator('.hand span button').tap();
 await page.waitForFunction(() => document.querySelector('.hero small')?.textContent?.includes('سيفورا'));
 await page.getByRole('button', { name: 'تابِع' }).tap();
 await page.locator('.goal input').fill('8');
@@ -140,10 +140,10 @@ await ask('/api/auto', { every: 'daily', at: '04:30', wifi: false });
 assert.match((await ask('/api/status')).status.nextAt, /T01:30/); // 04:30 in Riyadh
 
 // Typed and scanned barcodes; one that no list has
-shops.goods.daralamirat!.push({ i: '777', n: 'منتج جديد 50 مل', p: 5, b: ['6299999999990'] });
+shops.goods.daralamirat!.push({ i: '777', n: 'منتج جديد 50 مل', p: 5, b: ['6299999999998'] });
 await page.getByRole('button', { name: 'المزيد' }).tap();
 await page.locator('.menu').getByRole('button', { name: /إضافة أصناف/ }).tap();
-await page.getByLabel('اكتب الباركود').fill('6299999999990');
+await page.getByLabel('اكتب الباركود').fill('6299999999998');
 assert.equal(await page.locator('.nav').isVisible(), false, 'the bar leaves room for the keyboard');
 await page.keyboard.press('Enter');
 await page.locator('.hero b').waitFor();
@@ -162,6 +162,132 @@ assert.deepEqual(wb.SheetNames, ['الملخص', 'المقارنة', 'تغيرا
 const sheet = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets['المقارنة'], { range: 'B4:AB300' });
 const mine = sheet.find((r) => r['الباركود / Barcode'] === LOREAL.code)!;
 assert.deepEqual([mine['سعري / My price'], mine['أقل سعر / Lowest'], mine['المتجر / Store']], [19.95, 8.5, 'سيفورا']);
+
+// --- 2.0.14: what the trial with twenty kinds of users asked for
+const home = page.getByRole('searchbox', { name: 'بحث في القائمة' });
+const total = async (q: string): Promise<number> => (await ask('/api/list', { query: { q }, size: 1 })).total;
+assert.ok(await total('nivea mint') >= 4, 'an English word finds Arabic names');
+assert.ok(await total('شامبوو نيفيا') >= 10, 'one letter too many');
+assert.equal(await total('زززز'), 0);
+await home.fill('زززز');
+await page.getByRole('button', { name: 'اعرض كل القائمة' }).tap();
+
+await page.waitForFunction(() => document.querySelector('.count')?.textContent?.startsWith('242 '));
+
+// An approximate match he confirms counts, and survives a new reading of the names
+const soft = (await ask('/api/list', { query: { status: 'review' }, size: 1 })).rows[0];
+const softShop = Object.values(soft.record.stores as Record<string, any>).find((x) => x.matchMethod === 'name_fuzzy')!.store;
+const ok = await ask('/api/confirm', { id: soft.product.id, store: softShop });
+assert.equal(ok.record.stores[softShop].matchMethod, 'name_exact');
+
+// A shop left out takes no part, and comes back
+await ask('/api/shops', { off: ['sephora', 'nahdi'] });
+const without = (await ask(`/api/product?id=${LOREAL.code}`)).record;
+assert.deepEqual([without.stores.nahdi, without.lowestStore], [undefined, 'daralamirat']);
+await ask('/api/shops', { off: [] });
+
+// The price of the page he has open: Noon's and Amazon's own markup, a page of results, another currency
+const shopPage = async (html: string, href: string): Promise<any> => page.evaluate(([html, href]: string[]) => new Function(`return (${(window as any).__rasadRead})`)()(new DOMParser().parseFromString(html, 'text/html'), href), [html, href]);
+const ld = (o: unknown): string => `<script type="application/ld+json">${JSON.stringify(o)}</script>`;
+const noonUrl = 'https://www.noon.com/saudi-ar/x/N704V/p/';
+assert.deepEqual(await shopPage(ld([{ '@type': 'Product', name: 'شامبو', offers: { '@type': 'Offer', price: 599, priceCurrency: 'SAR', priceSpecification: { price: 749 } } }]), `${noonUrl}?o=1`), { price: 599, title: 'شامبو', url: noonUrl });
+assert.match((await shopPage('<h1>x</h1>', 'https://www.noon.com/saudi-ar/search/?q=1')).why, /صفحة المنتج/);
+assert.match((await shopPage(ld({ '@type': 'Product', name: 'x', offers: { price: 9, priceCurrency: 'AED' } }), noonUrl)).why, /AED/);
+const amazonHtml = '<span id="productTitle"> لوريال شامبو </span><div id="corePriceDisplay_mobile_feature_div"><span class="a-price a-text-price"><span class="a-offscreen">ريال 30.00</span></span><span class="a-price"><span class="a-offscreen">١٬٠٢٢٫٥٠ ريال</span></span></div>';
+assert.deepEqual(await shopPage(amazonHtml, 'https://www.amazon.sa/-/en/L/dp/B0ABCDEF12/ref=x?y=1'), { price: 1022.5, title: 'لوريال شامبو', url: 'https://www.amazon.sa/dp/B0ABCDEF12' });
+assert.match((await shopPage(amazonHtml, 'https://www.amazon.sa/s?k=1')).why, /صفحة المنتج/);
+// Kept with its page; a page of another site is not
+const kept = await ask('/api/manual', { id: LOREAL.code, store: 'noon', price: 12, url: noonUrl, title: 'شامبو' });
+assert.deepEqual([kept.record.stores.noon.url, kept.record.stores.noon.price], [noonUrl, 12]);
+assert.match((await ask('/api/manual', { id: LOREAL.code, store: 'noon', price: 12, url: 'https://noon.com.evil.example/p/' })).record.stores.noon.url, /^https:\/\/www\.noon\.com\/saudi-ar\/search/);
+await ask('/api/manual', { id: LOREAL.code, store: 'noon', price: null });
+
+// Names and items he puts right himself
+assert.equal((await ask('/api/rename', { id: TOWN[3].code, name: 'اسم جديد للصنف' })).product.name, 'اسم جديد للصنف');
+const beforeRemoval = (await ask(`/api/product?id=${TOWN[100].code}`)).record;
+assert.equal((await ask('/api/remove', { ids: [TOWN[5].code, TOWN[6].code] })).removed, 2);
+assert.deepEqual(prices((await ask(`/api/product?id=${TOWN[100].code}`)).record), prices(beforeRemoval), 'the others keep their own prices');
+
+// A mistyped barcode is questioned once
+await page.getByRole('button', { name: 'المزيد' }).tap();
+await page.locator('.menu').getByRole('button', { name: /إضافة أصناف/ }).tap();
+await page.getByLabel('اكتب الباركود').fill('3610340673802');
+await page.keyboard.press('Enter');
+await page.getByRole('alert').waitFor();
+await back();
+const cut = await ask('/api/import', { text: 'الباركود\tالاسم\n6.28E+12\tتالف\n3610340673801\tشامبو لوريال', mode: 'merge' });
+assert.deepEqual([cut.broken, cut.added], [1, 0]);
+await a.settled();
+
+// A report for a client: his name on it, a suggested price inside, and nothing of the cost when it is to be sent
+const report1 = async (hide: boolean): Promise<XLSX.WorkBook> => {
+  await page.getByRole('button', { name: 'أسعاري', exact: true }).tap();
+  await page.getByRole('button', { name: 'تقرير إكسيل كامل' }).tap();
+  await page.getByLabel('اسم العميل').fill('صيدلية النور');
+  await page.getByLabel('اسمك أو اسم شركتك').fill('زياد');
+  if ((await page.getByRole('switch', { name: /أخفِ التكلفة/ }).getAttribute('aria-checked')) !== String(hide)) await page.getByRole('switch', { name: /أخفِ التكلفة/ }).tap();
+  await shot(hide ? 'report-hide' : 'report');
+  const f = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'اعمل التقرير' }).tap();
+  const p = await (await f).path();
+  fs.copyFileSync(p, `${process.env.SHOTS || '/tmp/shots'}/${hide ? 'report-hide' : 'report'}.xlsx`);
+  await page.locator('.form').waitFor({ state: 'detached' });
+  await back();
+  return XLSX.read(fs.readFileSync(p));
+};
+const open = await report1(false);
+const cells = (w: XLSX.WorkBook): string => w.SheetNames.map((n) => XLSX.utils.sheet_to_csv(w.Sheets[n])).join('\n');
+assert.match(cells(open), /العميل: صيدلية النور.*إعداد: زياد/);
+const line = XLSX.utils.sheet_to_json<Record<string, unknown>>(open.Sheets['المقارنة'], { range: 'B4:AD300' }).find((r) => r['الباركود / Barcode'] === LOREAL.code)!;
+assert.equal(line['السعر المقترح / Suggested'], '', 'too far from the market to suggest anything');
+const near = XLSX.utils.sheet_to_json<Record<string, any>>(open.Sheets['المقارنة'], { range: 'B4:AD300' }).find((r) => Number(r['السعر المقترح / Suggested']) > 0)!;
+assert.ok(Math.abs(near['السعر المقترح / Suggested'] - Math.max(near['أقل سعر / Lowest'] * 0.99, near['التكلفة / Cost'] * 1.1)) < 0.0051);
+const hidden = cells(await report1(true));
+assert.equal(/التكلفة|تكلفت|المورد|مورد أ|السعر المقترح/.exec(hidden)?.[0], undefined, hidden.slice(0, 1500));
+
+// A list for another client, and back: nothing of one is seen in the other
+const mineNow = await ask('/api/home');
+await page.getByRole('button', { name: 'المزيد' }).tap();
+await page.locator('.menu').getByRole('button', { name: /القوائم والعملاء/ }).tap();
+await page.getByLabel('اسم العميل').fill('عميل تاني');
+await page.getByRole('button', { name: 'أضف', exact: true }).tap();
+await page.locator('.lists li').nth(1).waitFor();
+await page.waitForFunction(() => document.querySelector('.lists li:nth-child(2)[data-on]'));
+await shot('lists');
+assert.deepEqual([(await ask('/api/status')).status.total, (await ask('/api/own')).count, (await ask('/api/watch')).items.length], [0, 0, 0]);
+await ask('/api/lookup', { barcode: TOWN[10].code });
+await page.reload();
+await page.locator('.pc').first().waitFor();
+assert.equal((await ask('/api/status')).status.total, 1);
+const copy = await page.evaluate(async () => { const r = await (window as any).__rasadAsk('GET', '/api/backup'); (window as any).__copy = r.blob; return r.blob.size; });
+assert.ok(copy > 1000);
+await ask('/api/projects', { id: '1' });
+await a.settled();
+const again1 = await ask('/api/home');
+assert.deepEqual([again1.status.total, again1.kpis.found, again1.kpis.review], [mineNow.status.total, mineNow.kpis.found, mineNow.kpis.review]);
+assert.equal((await ask(`/api/product?id=${soft.product.id}`)).record.stores[softShop].matchMethod, 'name_exact');
+assert.equal((await ask('/api/watch')).items.length, 1);
+const back2 = await page.evaluate(async () => (await (window as any).__rasadAsk('POST', '/api/backup', (window as any).__copy)).body);
+assert.equal(back2.lists, 2);
+assert.equal((await ask('/api/projects')).list.length, 4);
+await page.evaluate(async () => (await (window as any).__rasadAsk('POST', '/api/backup', new Blob(['nonsense']))).status).then((s: number) => assert.equal(s, 400));
+const restored = (await ask('/api/projects')).list[2];
+await ask('/api/projects', { id: restored.id });
+await a.settled();
+assert.deepEqual([(await ask('/api/home')).kpis.found, (await ask('/api/own')).count > 200], [mineNow.kpis.found, true]);
+await ask('/api/projects', { id: '1' });
+await a.settled();
+
+// No network at all: said plainly, and the last real update stays the last one
+const lastReal = (await ask('/api/status')).status.last.t;
+for (const k of Object.keys(shops.goods)) shops.down.add(k as any);
+await ask('/api/update', {});
+await a.settled(120);
+await page.waitForFunction(() => /تعذر الوصول للمتاجر/.test(document.querySelector('.phone-toast')?.textContent ?? ''));
+assert.equal((await ask('/api/status')).status.last.t, lastReal);
+shops.down.clear();
+await page.reload();
+await page.locator('.pc').first().waitFor();
 
 // Everything of his is deleted after one question, and stays deleted
 await page.getByRole('button', { name: 'المزيد' }).tap();

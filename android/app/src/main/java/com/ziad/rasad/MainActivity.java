@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle state) {
         registerPlugin(PriceJobPlugin.class);
+        registerPlugin(ShopPagePlugin.class);
         // Two engines must never write the same prices: the one without a screen makes room
         PriceJobService.makeRoom();
         alive = this;

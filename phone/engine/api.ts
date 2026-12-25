@@ -1,23 +1,24 @@
 /** What the screens may ask the engine. Same addresses as a web service, answered inside the phone. */
-import { BY_HAND, type ProductItem, type StoreKey } from '../types';
+import { BY_HAND, STORE_KEYS, STORES, type ProductItem, type StoreKey } from '../types';
 import { SOURCES } from '../catalog/stores';
 import { Shop } from '../catalog/http';
 import { textAt } from '../catalog/pack';
 import { forgetManual, setManual } from '../manual';
-import { forgetRejects, rejectedStores, setReject } from '../rejects';
+import { forgetRejects, rejectedStores, setConfirmed, setReject } from '../rejects';
 import { catDelete, catGet, catSet, kvDelete, ownSet } from '../storage';
 import { autoNow, due, nextAt, setAuto, tried } from './auto';
-import { book, READ, type Query } from './book';
+import { backup, dropProject, forgetProjects, newProject, openProject, projects, renameProject, reportSet, restore, setReport } from './projects';
+import { book, BY_NAME, READ, VOUCHED, type Query } from './book';
 import { brandsNow, facets, market } from './market';
 import { dropNames, liveStatus, look, lookup, warm } from './one';
 import { compare, ownPage, ownStatus, setVat, type Tab } from './own';
 import { parseText, type Parsed } from './parse-list';
 import { itemOf } from './shelf';
-import { halt, idle, namesLeft, start, state, stop, unfinished, type Mode } from './sync';
+import { halt, hold, idle, namesLeft, start, state, stop, unfinished, type Mode } from './sync';
 import { changes, forgetHistory, forgetWatch, historyOf, latestChange, reached, setWatch, watched, watchList, type Direction } from './watch';
 
 const snapshot = () => ({
-  ...state, seq: book.seq, auto: autoNow(), nextAt: nextAt(), total: book.n, hasStock: Boolean(book.qty),
+  ...state, seq: book.seq, auto: autoNow(), nextAt: nextAt(), total: book.n, hasStock: Boolean(book.qty), off: [...book.off], project: projects().list.find((p) => p.id === projects().current)?.name ?? '', lists: projects().list.length,
   shelves: Object.fromEntries(READ.map((k) => { const s = book.shelves[k]; return [k, { n: s.n, at: s.at || null, priced: s.priced || null }]; })),
 });
 export type Snapshot = ReturnType<typeof snapshot>;
@@ -25,7 +26,7 @@ const pick = (q: Query): Int32Array => book.select(q, q.brand !== undefined ? br
 const card = async (i: number) => ({ product: book.product(i), record: book.record(i), own: book.own?.sale[i] ? book.own.sale[i] / 100 : null, qty: book.qty?.[i] ?? null });
 const view = (id: string) => {
   const i = book.find(id);
-  return { product: i < 0 ? null : book.product(i), record: i < 0 ? null : book.record(i), history: i < 0 ? [] : historyOf(i), watch: watched(id), rejected: rejectedStores(id) };
+  return { product: i < 0 ? null : book.product(i), record: i < 0 ? null : book.record(i), history: i < 0 ? [] : historyOf(i), watch: watched(id), rejected: rejectedStores(id), off: [...book.off] };
 };
 const at = (id: unknown): number => {
   const i = book.find(String(id ?? ''));
@@ -39,6 +40,12 @@ async function quiet(): Promise<void> {
   stop();
   await idle();
 }
+/** Items leave or lists change places: nothing else may be under way. */
+async function alone<T>(work: () => Promise<T>): Promise<T> {
+  if (hold.on) throw new Error('لحظة، ما زال التغيير السابق يُحفظ');
+  hold.on = true;
+  try { await quiet(); dropNames(); return await work(); } finally { hold.on = false; }
+}
 /** Prices for a new list: names have to be looked for even when every shop was just read. */
 export function update(mode: Mode = 'prices', light = false): void {
   tried();
@@ -46,7 +53,7 @@ export function update(mode: Mode = 'prices', light = false): void {
   start({ mode, light }).catch((e) => console.error('update failed', e));
 }
 
-async function bringIn(p: Parsed, mode: 'merge' | 'replace', keepOwn: boolean): Promise<{ added: number; total: number; own: number; stock: number }> {
+async function bringIn(p: Parsed, mode: 'merge' | 'replace', keepOwn: boolean): Promise<{ added: number; total: number; own: number; stock: number; broken: number; odd: number }> {
   await quiet();
   const before = book.n;
   if (mode === 'replace') book.replace(p.items);
@@ -58,7 +65,7 @@ async function bringIn(p: Parsed, mode: 'merge' | 'replace', keepOwn: boolean): 
     await book.loadOwn(true);
   }
   await catSet('last-list', { file: p.file, items: p.items, qty: p.qty });
-  return { added: mode === 'replace' ? book.n : book.n - before, total: book.n, own: p.own ? Object.keys(p.own.rows).length : 0, stock: p.qty?.filter((x) => x > 0).length ?? 0 };
+  return { added: mode === 'replace' ? book.n : book.n - before, total: book.n, own: p.own ? Object.keys(p.own.rows).length : 0, stock: p.qty?.filter((x) => x > 0).length ?? 0, broken: p.broken, odd: p.odd };
 }
 
 /** Three products a shop has for sure, asked now. */
@@ -149,10 +156,65 @@ export async function api(method: string, path: string, body: any): Promise<Answ
       const k = body?.store as StoreKey;
       const price = body?.price === null ? null : Math.round(Number(body?.price) * 100) / 100;
       if (!BY_HAND.includes(k) || (price !== null && !(price > 0 && price < 50_000))) throw new Error('اكتب سعراً صحيحاً');
-      await setManual(k, book.ids[i], price);
+      const site = STORES[k].site.split('.').slice(-2).join('.');
+      let url: string | undefined;
+      try { const u = new URL(String(body?.url ?? '')); if (u.protocol === 'https:' && (u.hostname === site || u.hostname.endsWith(`.${site}`))) url = u.href.slice(0, 600); } catch { /* typed, with no page */ }
+      const title = url && typeof body?.title === 'string' ? body.title.replace(/\s+/g, ' ').trim().slice(0, 300) || undefined : undefined;
+      await setManual(k, book.ids[i], price, { ...(url ? { url } : {}), ...(title ? { title } : {}) });
       book.count();
       return view(String(body.id));
     }
+    // An approximate match he looked at and found right
+    case 'POST /api/confirm': {
+      const i = at(body?.id);
+      const k = body?.store as StoreKey;
+      const now = BY_NAME.includes(k) ? book.result(i, k) : null;
+      if (!now?.found || now.matchMethod !== 'name_fuzzy') throw new Error('لا يوجد سعر تقريبي لهذا المتجر');
+      await setConfirmed(book.ids[i], k, now.url);
+      book.links[k].sure[i] = VOUCHED;
+      await book.saveLinks([k]);
+      book.count();
+      return view(String(body.id));
+    }
+    case 'POST /api/rename': {
+      const i = at(body?.id);
+      const name = String(body?.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 300);
+      if (name.length < 2) throw new Error('اكتب اسم الصنف');
+      book.rename(i, { name });
+      await book.saveList();
+      if (!state.running) await look(i, BY_NAME, true).catch(() => undefined); // another name finds other products
+      else book.count();
+      return view(String(body.id));
+    }
+    case 'POST /api/remove': return alone(async () => {
+      const gone = new Set<number>((Array.isArray(body?.ids) ? body.ids : []).map((id: string) => book.find(String(id))).filter((i: number) => i >= 0));
+      if (!gone.size) throw new Error('لم تحدد أصنافاً');
+      for (const i of gone) if (watched(book.ids[i])) setWatch(book.ids[i], false);
+      await book.remove(gone);
+      return { removed: gone.size, total: book.n };
+    });
+    case 'POST /api/shops': {
+      const off = (Array.isArray(body?.off) ? body.off : []).filter((k: StoreKey) => STORE_KEYS.includes(k)) as StoreKey[];
+      if (STORE_KEYS.length - new Set(off).size < 2) throw new Error('اترك متجرين على الأقل في المقارنة');
+      await book.setOff([...new Set(off)]);
+      return { status: snapshot(), kpis: book.kpis() };
+    }
+    // --- a list for each client, and the backup
+    case 'GET /api/projects': return projects();
+    case 'POST /api/projects': {
+      const id = String(body?.id ?? '');
+      if (body?.do === 'rename') await renameProject(id, body?.name);
+      else if (body?.do === 'drop') await dropProject(id);
+      else {
+        await alone(async () => openProject(body?.do === 'new' ? await newProject(body?.name) : id));
+        if (book.n) update('prices');
+      }
+      return projects();
+    }
+    case 'GET /api/report': return reportSet();
+    case 'POST /api/report': return setReport(body ?? {});
+    case 'GET /api/backup': return backup();
+    case 'POST /api/backup': return { lists: await restore(body as Blob) };
     // --- bringing items in, and out
     case 'POST /api/import': {
       const mode = body?.mode === 'replace' ? 'replace' : 'merge';
@@ -166,7 +228,7 @@ export async function api(method: string, path: string, body: any): Promise<Answ
     case 'POST /api/restore': {
       const last = await catGet<{ file: string; items: ProductItem[]; qty: number[] | null }>('last-list');
       if (!last?.items.length) throw new Error('لا توجد قائمة محفوظة');
-      const out = await bringIn({ ...last, own: null, rows: last.items.length }, 'replace', true);
+      const out = await bringIn({ ...last, own: null, rows: last.items.length, broken: 0, odd: 0 }, 'replace', true);
       update('prices');
       return out;
     }
@@ -191,7 +253,7 @@ export async function api(method: string, path: string, body: any): Promise<Answ
       await book.stock([], null);
       await Promise.all([
         book.saveList(), book.saveLinks(), catSet('logs', []), catDelete('last-list'), catDelete('incoming'), ownSet('prices', ''),
-        forgetWatch(), forgetManual(), forgetRejects(), kvDelete('file:data/custom-catalog.json'), kvDelete('file:src/data/catalog.json'),
+        forgetWatch(), forgetManual(), forgetRejects(), book.setOff([]), forgetProjects(), kvDelete('file:data/custom-catalog.json'), kvDelete('file:src/data/catalog.json'),
       ]);
       await book.loadOwn(true);
       book.count();
