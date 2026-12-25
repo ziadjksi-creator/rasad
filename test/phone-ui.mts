@@ -163,6 +163,26 @@ const sheet = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets['ال�
 const mine = sheet.find((r) => r['الباركود / Barcode'] === LOREAL.code)!;
 assert.deepEqual([mine['سعري / My price'], mine['أقل سعر / Lowest'], mine['المتجر / Store']], [19.95, 8.5, 'سيفورا']);
 
+// Everything of his is deleted after one question, and stays deleted
+await page.getByRole('button', { name: 'المزيد' }).tap();
+await shot('more');
+await page.getByRole('button', { name: 'حذف كل البيانات' }).tap();
+await shot('wipe');
+await page.getByRole('button', { name: 'رجوع' }).tap();
+assert.ok((await ask('/api/status')).status.total > 200, 'nothing goes before the second tap');
+await page.getByRole('button', { name: 'حذف كل البيانات' }).tap();
+await page.getByRole('button', { name: 'احذف الكل' }).tap();
+await page.locator('.start').waitFor();
+await page.waitForTimeout(500);
+await page.reload();
+await page.locator('.start').waitFor();
+const bare = await ask('/api/status');
+assert.deepEqual([bare.status.total, bare.status.hasStock, (await ask('/api/own')).count, (await ask('/api/watch')).items.length, (await ask('/api/changes')).total], [0, false, 0, 0, 0]);
+assert.ok(bare.status.shelves.nahdi.n > 200, 'what the shops sell is kept');
+await ask('/api/restore', {}).then(() => assert.fail('the last list is gone too'), () => undefined);
+await ask('/api/lookup', { barcode: LOREAL.code });
+assert.deepEqual(prices((await ask(`/api/product?id=${LOREAL.code}`)).record), { ...EXPECTED, nahdi: 9.95 });
+
 // On mobile data the first reading asks first
 await a.close();
 const mobile = await openApp(town(), async (ctx) => { await ctx.addInitScript(`Object.defineProperty(navigator, 'connection', { value: Object.assign(new EventTarget(), { type: 'cellular' }) });`); });

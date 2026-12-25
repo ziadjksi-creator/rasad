@@ -45,7 +45,7 @@ self.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
 let wifi = true;
 /** Lists made before 2.0.9 lived in one text file. */
 async function migrate(): Promise<void> {
-  if (await catGet('list')) return;
+  if ((await catGet('list')) !== undefined) return; // also a list he emptied himself
   const old = await kvGet<string>('file:data/custom-catalog.json') ?? await kvGet<string>('file:src/data/catalog.json');
   const items = old ? (JSON.parse(old) as ProductItem[]) : [];
   if (items.length) {

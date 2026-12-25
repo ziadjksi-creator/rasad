@@ -7,7 +7,7 @@ import { APP_VERSION } from '../updates';
 import { AddScreen, type Brought, Start } from './Add';
 import { api, buzz, changed, num, useChanged, useEngine, useLayer } from './bridge';
 import { FirstRead, Home } from './Home';
-import { BarChart3, Boxes, ChevronUp, FileSpreadsheet, Home as HomeIcon, ListPlus, Loader2, Menu, ScanBarcode, Star, Store } from './icons';
+import { BarChart3, Boxes, ChevronUp, FileSpreadsheet, Home as HomeIcon, ListPlus, Loader2, Menu, ScanBarcode, Star, Store, Trash2 } from './icons';
 import { MarketScreen } from './Market';
 import { OwnScreen } from './OwnScreen';
 import { ProductSheet } from './ProductSheet';
@@ -19,7 +19,32 @@ type Screen = 'home' | 'market' | 'watch' | 'own' | 'stores' | 'add';
 const kept = (k: string): string => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
 const keep = (k: string, v: string): void => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
 
-function More({ onClose, go }: { onClose: () => void; go: (s: Screen) => void }) {
+/** His whole data, gone after one question. */
+function Wipe({ total, onDone }: { total: number; onDone: () => void }) {
+  const [sure, setSure] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const wipe = async (): Promise<void> => {
+    buzz([20, 40, 20]);
+    setBusy(true);
+    try {
+      await api('/api/wipe', {});
+      for (const k of ['rasad.stock', 'rasad.seen']) keep(k, '');
+      toast('تم حذف كل بياناتك من الهاتف');
+      changed();
+      onDone();
+    } catch (e) { toast((e as Error).message); setBusy(false); }
+  };
+  if (!sure) return <button type="button" className="plain bad" onClick={() => { buzz(8); setSure(true); }}><Trash2 size={17} />حذف كل البيانات</button>;
+  return (
+    <div className="ask wipe" role="alertdialog" aria-label="تأكيد حذف كل البيانات">
+      <span><b>حذف كل بياناتك؟ لا يمكن الرجوع.</b>تُحذف القائمة{total > 0 && ` (${num(total)} صنف)`} وأسعارك والتكلفة والرصيد، والمتابعة، والأسعار التي كتبتها، وسجل التغيرات. ملفاتك الأصلية ومنتجات المتاجر لا تتأثر.</span>
+      <button type="button" disabled={busy} onClick={() => void wipe()}>{busy ? <Loader2 size={17} className="spin" /> : 'احذف الكل'}</button>
+      <button type="button" disabled={busy} onClick={() => setSure(false)}>رجوع</button>
+    </div>
+  );
+}
+
+function More({ onClose, go, total, onWiped }: { total: number; onWiped: () => void; onClose: () => void; go: (s: Screen) => void }) {
   useLayer(onClose);
   const items: [Screen, string, string, string, typeof Boxes][] = [
     ['own', 'أسعاري والسوق', 'من أغلى ومن أرخص، وتقرير إكسيل', '#e0344a', BarChart3],
@@ -31,6 +56,7 @@ function More({ onClose, go }: { onClose: () => void; go: (s: Screen) => void })
     <div className="sheet-wrap"><button type="button" className="dim" aria-label="إغلاق القائمة" onClick={onClose} />
       <section className="sheet menu" role="dialog" aria-label="المزيد">
         <ul>{items.map(([k, t, d, c, Icon]) => <li key={k}><button type="button" style={{ '--k': c } as CSSProperties} onClick={() => go(k)}><Icon size={24} /><b>{t}</b><span>{d}</span></button></li>)}</ul>
+        <Wipe total={total} onDone={onWiped} />
         <p>رصد V2، إصدار <bdi>{APP_VERSION}</bdi></p>
       </section>
     </div>
@@ -112,7 +138,7 @@ export function App() {
         <button type="button" data-on={screen === 'watch' || undefined} data-dot={(fresh && screen !== 'watch') || undefined} onClick={() => go('watch')}><Star size={22} />المتابعة</button>
         <button type="button" data-on={more || ['stores', 'add', 'market'].includes(screen) || undefined} onClick={() => { buzz(8); setMore(true); }}><Menu size={22} />المزيد</button>
       </nav>
-      {more && <More onClose={() => setMore(false)} go={go} />}
+      {more && <More onClose={() => setMore(false)} go={go} total={status.total} onWiped={() => { setMore(false); setScreen('home'); setStockState(false); setLatest(null); poke(); scrollTo(0, 0); }} />}
       {sheet && <ProductSheet key={`${sheet.id}${sheet.scanned}`} id={sheet.id} scanned={sheet.scanned} onClose={() => setSheet(null)} />}
       {scan && <Scanner onClose={() => setScan(false)} onCode={lookup} onMany={many} />}
     </div>

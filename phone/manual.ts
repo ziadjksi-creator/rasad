@@ -13,6 +13,7 @@ export async function loadManual(): Promise<void> {
 }
 export const manualPrice = (store: StoreKey, id: string): Typed | null => typed[store]?.[id] ?? null;
 export const manualKeys = (store: StoreKey): string[] => Object.keys(typed[store] ?? {});
+export async function forgetManual(): Promise<void> { typed = {}; await kvSet('manual', typed); }
 export async function setManual(store: StoreKey, id: string, price: number | null): Promise<void> {
   const mine = (typed[store] ??= {});
   if (price === null) delete mine[id];

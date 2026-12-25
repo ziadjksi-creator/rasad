@@ -100,6 +100,12 @@ export function historyOf(i: number): HistoryPoint[] {
   }
   return points;
 }
+export async function forgetWatch(): Promise<void> {
+  saved = {};
+  watch = [];
+  flat = null;
+  await kvSet('phone', { watch });
+}
 export function forgetHistory(): void {
   saved = { watch };
   for (const w of watch) w.startPrice = null;

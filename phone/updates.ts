@@ -54,7 +54,10 @@ async function readManifest(base: string): Promise<Manifest | null> {
   }
 }
 
-export function startUpdates(ready: Promise<void>, isScanning: () => Promise<boolean>): void {
+/** Choosing a file also sends the app to the background for a moment: not the time to start it anew. */
+let pickedAt = 0;
+
+export function startUpdates(ready: Promise<void>): void {
   if (!Capacitor.isNativePlatform()) return;
 
   // Only a bundle whose engine really started counts as healthy
@@ -66,6 +69,7 @@ export function startUpdates(ready: Promise<void>, isScanning: () => Promise<boo
   }).catch(() => undefined);
   if (MANIFEST_URLS.length === 0) return;
 
+  addEventListener('click', (e) => { if ((e.target as Element | null)?.matches?.('input[type=file]')) pickedAt = Date.now(); }, true);
   let busy = false;
   let lastCheck = 0;
   const launchedAt = Date.now();
@@ -102,7 +106,8 @@ export function startUpdates(ready: Promise<void>, isScanning: () => Promise<boo
       ls.set(PENDING_KEY, JSON.stringify({ id: bundle.id, build: m.build }));
       // Right after launch: switch now. Later on: never reload under the user's fingers.
       const fresh = Date.now() - launchedAt < 25_000;
-      if (fresh && !(await isScanning())) await applyPending();
+      // Reading shops and finding names carry on after it, so a running update is no reason to wait
+      if (fresh || document.visibilityState !== 'visible') await applyPending();
       else toast(`نزل الإصدار ${label(m.build)} وسيُطبَّق عند الفتح القادم`);
     } catch (e) {
       console.warn('update check failed', e);
@@ -117,6 +122,6 @@ export function startUpdates(ready: Promise<void>, isScanning: () => Promise<boo
   }, 20_000);
   void NativeApp.addListener('resume', () => void check());
   void NativeApp.addListener('pause', () => {
-    if (ls.get(PENDING_KEY)) void isScanning().then((s) => (s ? undefined : applyPending()));
+    if (ls.get(PENDING_KEY) && Date.now() - pickedAt > 5000) void applyPending();
   });
 }

@@ -3,9 +3,9 @@ import { BY_HAND, type ProductItem, type StoreKey } from '../types';
 import { SOURCES } from '../catalog/stores';
 import { Shop } from '../catalog/http';
 import { textAt } from '../catalog/pack';
-import { setManual } from '../manual';
-import { rejectedStores, setReject } from '../rejects';
-import { catGet, catSet, ownSet } from '../storage';
+import { forgetManual, setManual } from '../manual';
+import { forgetRejects, rejectedStores, setReject } from '../rejects';
+import { catDelete, catGet, catSet, kvDelete, ownSet } from '../storage';
 import { autoNow, due, nextAt, setAuto, tried } from './auto';
 import { book, READ, type Query } from './book';
 import { brandsNow, facets, market } from './market';
@@ -14,7 +14,7 @@ import { compare, ownPage, ownStatus, setVat, type Tab } from './own';
 import { parseText, type Parsed } from './parse-list';
 import { itemOf } from './shelf';
 import { halt, idle, namesLeft, start, state, stop, unfinished, type Mode } from './sync';
-import { changes, forgetHistory, historyOf, latestChange, reached, setWatch, watched, watchList, type Direction } from './watch';
+import { changes, forgetHistory, forgetWatch, historyOf, latestChange, reached, setWatch, watched, watchList, type Direction } from './watch';
 
 const snapshot = () => ({
   ...state, seq: book.seq, auto: autoNow(), nextAt: nextAt(), total: book.n, hasStock: Boolean(book.qty),
@@ -178,6 +178,23 @@ export async function api(method: string, path: string, body: any): Promise<Answ
       await Promise.all([book.saveList(), book.saveLinks()]);
       if (last) await catSet('last-list', last);
       if (body?.history) { forgetHistory(); book.logs = []; await catSet('logs', []); }
+      return { status: snapshot(), kpis: book.kpis() };
+    }
+    // Everything that is his. What the shops sell stays: it is not his data, and reading it again costs 55 MB
+    case 'POST /api/wipe': {
+      halt();
+      await idle();
+      dropNames();
+      book.replace([]);
+      book.logs = [];
+      book.asked.clear();
+      await book.stock([], null);
+      await Promise.all([
+        book.saveList(), book.saveLinks(), catSet('logs', []), catDelete('last-list'), catDelete('incoming'), ownSet('prices', ''),
+        forgetWatch(), forgetManual(), forgetRejects(), kvDelete('file:data/custom-catalog.json'), kvDelete('file:src/data/catalog.json'),
+      ]);
+      await book.loadOwn(true);
+      book.count();
       return { status: snapshot(), kpis: book.kpis() };
     }
     // --- following

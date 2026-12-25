@@ -13,6 +13,7 @@ export const isRejected = Object.assign(
 );
 export const rejectedStores = (id: string): StoreKey[] => Object.keys(rejects[id]?.stores || {}) as StoreKey[];
 
+export async function forgetRejects(): Promise<void> { rejects = {}; await kvSet('rejects', rejects); }
 export async function setReject(product: ProductItem, store: StoreKey, wrong: StorePriceResult | null): Promise<void> {
   const entry = (rejects[product.id] ??= { name: product.name, stores: {} });
   entry.name = product.name;
