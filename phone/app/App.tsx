@@ -45,7 +45,7 @@ function Wipe({ total, lists, onDone }: { total: number; lists: number; onDone: 
   );
 }
 
-function More({ onClose, go, total, lists, onWiped }: { total: number; lists: number; onWiped: () => void; onClose: () => void; go: (s: Screen) => void }) {
+function More({ onClose, go, total, lists, byName, onByName, onWiped }: { byName: boolean; onByName: (on: boolean) => void; total: number; lists: number; onWiped: () => void; onClose: () => void; go: (s: Screen) => void }) {
   useLayer(onClose);
   const items: [Screen, string, string, string, typeof Boxes][] = [
     ['own', 'أسعاري والسوق', 'من أغلى ومن أرخص، وتقرير إكسيل', '#e0344a', BarChart3],
@@ -58,6 +58,7 @@ function More({ onClose, go, total, lists, onWiped }: { total: number; lists: nu
     <div className="sheet-wrap"><button type="button" className="dim" aria-label="إغلاق القائمة" onClick={onClose} />
       <section className="sheet menu" role="dialog" aria-label="المزيد">
         <ul>{items.map(([k, t, d, c, Icon]) => <li key={k}><button type="button" style={{ '--k': c } as CSSProperties} onClick={() => go(k)}><Icon size={24} /><b>{t}</b><span>{d}</span></button></li>)}</ul>
+        <button type="button" className="switch" role="switch" aria-checked={byName} onClick={() => onByName(!byName)}><span><b>البحث بالاسم بعد الفحص</b><small>{byName ? 'يبحث في النهدي والمتحدة وليمون بعد كل باركود' : 'موقوف: الفحص أسرع، والمتاجر الثلاثة تبحث فيها بزر داخل الصنف'}</small></span><i /></button>
         <Wipe total={total} lists={lists} onDone={onWiped} />
         <p>رصد V2، إصدار <bdi>{APP_VERSION}</bdi></p>
       </section>
@@ -151,7 +152,7 @@ export function App() {
         <button type="button" data-on={screen === 'watch' || undefined} data-dot={(fresh && screen !== 'watch') || undefined} onClick={() => go('watch')}><Star size={22} />المتابعة</button>
         <button type="button" data-on={more || ['stores', 'add', 'market', 'lists'].includes(screen) || undefined} onClick={() => { buzz(8); setMore(true); }}><Menu size={22} />المزيد</button>
       </nav>
-      {more && <More onClose={() => setMore(false)} go={go} total={status.total} lists={status.lists} onWiped={() => { setMore(false); setScreen('home'); setStockState(false); setLatest(null); poke(); scrollTo(0, 0); }} />}
+      {more && <More onClose={() => setMore(false)} go={go} total={status.total} lists={status.lists} byName={status.byNameToo} onByName={(on) => { buzz(6); void api('/api/scan-names', { on }).then(poke).catch((e: Error) => toast(e.message)); }} onWiped={() => { setMore(false); setScreen('home'); setStockState(false); setLatest(null); poke(); scrollTo(0, 0); }} />}
       {sheet && <ProductSheet key={`${sheet.id}${sheet.scanned}`} id={sheet.id} scanned={sheet.scanned} next={after ? () => open(after, sheet.among) : undefined} onClose={() => setSheet(null)} />}
       {scan && <Scanner onClose={() => setScan(false)} onCode={lookup} onMany={many} />}
     </div>

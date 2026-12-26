@@ -139,6 +139,8 @@ table { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 13.
 
 .sheet header .code { display: inline; width: auto; height: auto; padding: 4px 0; background: none; font-size: 12.5px; color: var(--dim); } .sheet > footer .next { background: var(--navy); color: #fff; }
 
+.menu .switch { display: flex; align-items: center; gap: 14px; height: auto; margin: 12px 0; padding: 12px 16px; } .menu .switch b { display: block; } .sheet .seek { margin-top: 12px; background: #fff; }
+
 /* scanner */
 .scan { position: fixed; inset: 0; z-index: 80; background: #0b1220; color: #fff; } .scan video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .scan-top { position: absolute; z-index: 2; inset: 14px 14px auto; display: flex; align-items: center; justify-content: space-between; } .scan-top > button { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: rgb(11 18 32 / 0.65); } .scan-top > [data-on] { background: #fff; color: #0b1220; } .scan-top .seg { margin: 0; background: rgb(11 18 32 / 0.65); }

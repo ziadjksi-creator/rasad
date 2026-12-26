@@ -8,9 +8,9 @@ import { ago, api, buzz, changed, day, digits, pct, sar, shareText, useLayer } f
 import { PriceHistory } from './Chart';
 import { Avatar } from './Home';
 import { canOpenShop, openShop } from '../shop-page';
-import { Check, ExternalLink, Flag, Loader2, Pencil, RefreshCw, Share2, Star, Trash2, X, Zap } from './icons';
+import { Check, ExternalLink, Flag, Loader2, Pencil, RefreshCw, Search, Share2, Star, Trash2, X, Zap } from './icons';
 
-export interface ProductView { product: ProductItem | null; record: ProductPriceRecord | null; history: HistoryPoint[]; watch: WatchEntry | null; rejected: StoreKey[]; off: StoreKey[] }
+export interface ProductView { product: ProductItem | null; record: ProductPriceRecord | null; history: HistoryPoint[]; watch: WatchEntry | null; rejected: StoreKey[]; off: StoreKey[]; /** not looked in by name: he turned that off for scans */ unsought: StoreKey[] }
 
 export function summaryText(v: ProductView): string {
   const lines = STORE_KEYS.flatMap((k) => {
@@ -221,7 +221,7 @@ export function ProductSheet({ id, scanned = false, next, onClose }: { id: strin
                 <Avatar store={k} />
                 <span>{STORES[k].name}{ok && <small data-warn={s!.matchMethod === 'name_fuzzy' || s!.inStock === false || s!.old || undefined}>{byHand ? `${s!.old ? 'قديم، جدّده. ' : ''}أخذته ${day(s!.scrapedAt)}` : s!.matchMethod === 'name_fuzzy' ? 'تقريبي، راجعه' : s!.inStock === false ? 'نفدت الكمية' : s!.discountPct ? `خصم ${s!.discountPct}%` : s!.matchMethod === 'barcode' ? 'بالباركود' : 'بالاسم'}</small>}
                   {ok && s!.offer && <small className="offer"><Zap size={11} />{s!.offer}</small>}</span>
-                {ok ? <b key={s!.scrapedAt + s!.price}>{sar(s!.price!)}</b> : waiting(k) ? <Loader2 size={17} className="spin" /> : byHand ? (view?.product && !live.busy ? <button type="button" className="typeit" onClick={() => (canOpenShop() ? void fromPage(k) : openHand())}>{canOpenShop() ? 'هات السعر' : 'اكتب السعر'}</button> : <i />) : <small>{s?.matchMethod === 'error' ? 'تعذر الاتصال' : s ? 'غير متوفر' : 'لم يُفحص'}</small>}
+                {ok ? <b key={s!.scrapedAt + s!.price}>{sar(s!.price!)}</b> : waiting(k) ? <Loader2 size={17} className="spin" /> : byHand ? (view?.product && !live.busy ? <button type="button" className="typeit" onClick={() => (canOpenShop() ? void fromPage(k) : openHand())}>{canOpenShop() ? 'هات السعر' : 'اكتب السعر'}</button> : <i />) : <small>{s?.matchMethod === 'error' ? 'تعذر الاتصال' : !live.busy && view?.unsought.includes(k) ? 'لم نبحث بالاسم' : s ? 'غير متوفر' : 'لم يُفحص'}</small>}
                 {fixing === k ? <Loader2 size={16} className="spin" />
                   : byHand ? (ok && !live.busy ? <button type="button" aria-label={`تعديل سعر ${STORES[k].name}`} aria-expanded={asking === k} onClick={openHand}><Pencil size={16} /></button> : <i />)
                   : ok && !live.busy && view?.product ? <button type="button" aria-label={`راجع مطابقة ${STORES[k].name}`} aria-expanded={asking === k} onClick={() => setAsking(asking === k ? null : k)}><Flag size={16} /></button> : <i />}
@@ -234,6 +234,7 @@ export function ProductSheet({ id, scanned = false, next, onClose }: { id: strin
               </div>
             );
           })}</div>
+          {!live.busy && Boolean(view?.unsought.length) && view?.product && <button type="button" className="plain seek" onClick={() => { buzz(); void follow(api<ProductView>('/api/refresh', { id, stores: view.unsought })); }}><Search size={17} />ابحث بالاسم في {view.unsought.map((k) => STORES[k].name).join(' و')}</button>}
           {stamp && !live.busy && <p className="stamp">الأسعار مأخوذة {ago(stamp)}</p>}
           <label className="goal"><span>السعر المستهدف (ر.س)</span>
             <div><input inputMode="decimal" value={target} placeholder={low ? sar(low * 0.9) : '0.00'} onChange={(e) => setTarget(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void saveTarget()} /><button type="button" onClick={() => void saveTarget()}>حفظ</button></div>

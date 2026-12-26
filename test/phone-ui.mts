@@ -154,6 +154,31 @@ await page.locator('.product .hero b').waitFor({ timeout: 20_000 });
 assert.match(await page.locator('.product header small').innerText(), /3610340673801/);
 await back();
 
+// Looking by name after a scan can be turned off; the item then has a button for it
+const other = TOWN.find((t, i) => i % 5 === 2 && shops.goods.nahdi)!;
+await ask('/api/remove', { ids: [other.code] });
+await page.getByRole('button', { name: 'المزيد' }).tap();
+await page.getByRole('switch', { name: /البحث بالاسم بعد الفحص/ }).tap();
+await page.waitForFunction(() => document.querySelector('.menu .switch')?.getAttribute('aria-checked') === 'false');
+await shot('more-names');
+await page.locator('.menu').getByRole('button', { name: /إضافة أصناف/ }).tap();
+await page.getByLabel('اكتب الباركود').fill(other.code);
+await page.keyboard.press('Enter');
+await page.keyboard.press('Enter'); // these made-up codes have no true last digit
+const seek = page.getByRole('button', { name: /^ابحث بالاسم في/ });
+await seek.waitFor();
+const quick = await ask(`/api/product?id=${other.code}`);
+assert.deepEqual([quick.unsought.length, quick.record.stores.nahdi?.found ?? false], [3, false]);
+await shot('scan-quick');
+await seek.tap();
+await seek.waitFor({ state: 'detached' });
+assert.deepEqual((await ask(`/api/product?id=${other.code}`)).unsought, []);
+await back(); await back();
+await page.reload();
+await page.locator('.pc').first().waitFor();
+assert.equal((await ask('/api/status')).status.byNameToo, false, 'kept after closing');
+await ask('/api/scan-names', { on: true });
+
 // The Excel report
 const file = page.waitForEvent('download');
 await page.getByRole('button', { name: 'إكسيل', exact: true }).tap();

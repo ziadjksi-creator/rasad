@@ -59,6 +59,10 @@ class Book {
   /** products asked for on their own since their shop's last update */ asked = new Map<string, string>();
 
   /** shops he left out of the comparison; they are still kept up to date */ off = new Set<StoreKey>();
+  /** After a barcode: look in the shops without barcodes by name too. Off, a scan ends sooner. */ byNameToo = true;
+  async setByName(on: boolean): Promise<void> { this.byNameToo = on; await kvSet('scan-names', on); }
+  /** Shops nobody has looked in for this item by its name yet. */
+  unsought(i: number): StoreKey[] { return BY_NAME.filter((k) => !this.off.has(k) && this.shelves[k].n > 0 && this.links[k].at[i] < 0 && !this.links[k].tried[i]); }
   async setOff(list: StoreKey[]): Promise<void> {
     this.off = new Set(list);
     await kvSet('off', list);
@@ -91,6 +95,7 @@ class Book {
     }
     this.logs = (await catGet<Log[]>('logs')) ?? [];
     this.off = new Set(await kvGet<StoreKey[]>('off'));
+    this.byNameToo = (await kvGet<boolean>('scan-names')) !== false;
     this.qty = (await catGet<Int32Array>('qty')) ?? null;
     this.count();
   }

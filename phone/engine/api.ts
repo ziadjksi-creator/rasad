@@ -18,7 +18,7 @@ import { halt, hold, idle, namesLeft, start, state, stop, unfinished, type Mode 
 import { changes, forgetHistory, forgetWatch, historyOf, latestChange, reached, setWatch, watched, watchList, type Direction } from './watch';
 
 const snapshot = () => ({
-  ...state, seq: book.seq, auto: autoNow(), nextAt: nextAt(), total: book.n, hasStock: Boolean(book.qty), off: [...book.off], project: projects().list.find((p) => p.id === projects().current)?.name ?? '', lists: projects().list.length,
+  ...state, seq: book.seq, auto: autoNow(), nextAt: nextAt(), total: book.n, hasStock: Boolean(book.qty), off: [...book.off], byNameToo: book.byNameToo, project: projects().list.find((p) => p.id === projects().current)?.name ?? '', lists: projects().list.length,
   shelves: Object.fromEntries(READ.map((k) => { const s = book.shelves[k]; return [k, { n: s.n, at: s.at || null, priced: s.priced || null }]; })),
 });
 export type Snapshot = ReturnType<typeof snapshot>;
@@ -26,7 +26,7 @@ const pick = (q: Query): Int32Array => book.select(q, q.brand !== undefined ? br
 const card = async (i: number) => ({ product: book.product(i), record: book.record(i), own: book.own?.sale[i] ? book.own.sale[i] / 100 : null, qty: book.qty?.[i] ?? null });
 const view = (id: string) => {
   const i = book.find(id);
-  return { product: i < 0 ? null : book.product(i), record: i < 0 ? null : book.record(i), history: i < 0 ? [] : historyOf(i), watch: watched(id), rejected: rejectedStores(id), off: [...book.off] };
+  return { product: i < 0 ? null : book.product(i), record: i < 0 ? null : book.record(i), history: i < 0 ? [] : historyOf(i), watch: watched(id), rejected: rejectedStores(id), off: [...book.off], unsought: i < 0 ? [] : book.unsought(i) };
 };
 const at = (id: unknown): number => {
   const i = book.find(String(id ?? ''));
@@ -193,6 +193,7 @@ export async function api(method: string, path: string, body: any): Promise<Answ
       await book.remove(gone);
       return { removed: gone.size, total: book.n };
     });
+    case 'POST /api/scan-names': await book.setByName(body?.on !== false); return { status: snapshot() };
     case 'POST /api/shops': {
       const off = (Array.isArray(body?.off) ? body.off : []).filter((k: StoreKey) => STORE_KEYS.includes(k)) as StoreKey[];
       if (STORE_KEYS.length - new Set(off).size < 2) throw new Error('اترك متجرين على الأقل في المقارنة');

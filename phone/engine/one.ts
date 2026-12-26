@@ -28,7 +28,7 @@ function names(k: StoreKey): Promise<NameIndex> {
   return ix;
 }
 /** The camera is opening: be ready before the first barcode is read. */
-export function warm(): void { if (!state.running) for (const k of BY_NAME) if (book.shelves[k].n) void names(k).catch(() => undefined); }
+export function warm(): void { if (!state.running && book.byNameToo) for (const k of BY_NAME) if (book.shelves[k].n) void names(k).catch(() => undefined); }
 export const dropNames = (): void => { for (const t of tables.values()) clearTimeout(t.timer); tables.clear(); };
 
 async function byName(i: number, k: StoreKey, again: boolean): Promise<void> {
@@ -75,7 +75,7 @@ async function newHere(i: number, k: StoreKey): Promise<boolean> {
 }
 
 /** Asks the shops about item `i`. `again`: look for its name anew (after a wrong match was removed). */
-export async function look(i: number, stores: readonly StoreKey[] = READ, again = false): Promise<void> {
+export async function look(i: number, stores: readonly StoreKey[] = READ, again = false, /** false: only where it is known already, or by barcode */ seek = true): Promise<void> {
   const id = book.ids[i];
   const live: Live = { stores: Object.fromEntries(stores.map((k) => [k, null])) };
   running.set(id, live);
@@ -91,7 +91,7 @@ export async function look(i: number, stores: readonly StoreKey[] = READ, again 
         book.loose.set(id, { ...known, [k]: x ? { ...nothing(k, new Date().toISOString()), found: true, price: x.p, originalPrice: x.o ?? null, discountPct: x.o ? Math.round((1 - x.p / x.o) * 100) : null, title: x.n, url: x.u ? src.page + x.u : null, imageUrl: x.m ? src.image + x.m : null, inStock: x.x ? false : null, matchMethod: 'barcode', confidence: 100, engine: 'live' } : nothing(k, new Date().toISOString()) });
         return show(k);
       }
-      if (BY_NAME.includes(k)) {
+      if (BY_NAME.includes(k) && seek) {
         await first; // what the other shops call it helps to find it
         await byName(i, k, again);
       }
@@ -135,7 +135,7 @@ export async function lookup(id: string, name = ''): Promise<number> {
     book.add([{ id, name: name || `منتج باركود ${id}`, brand: '', category: '', size: '' }], true);
     i = book.find(id);
   }
-  await look(i);
+  await look(i, READ, false, book.byNameToo);
   await book.saveList();
   return i;
 }
