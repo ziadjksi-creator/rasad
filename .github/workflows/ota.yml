@@ -42,6 +42,10 @@ jobs:
               checksum:c.createHash("sha256").update(fs.readFileSync(`/tmp/ota/app-${n}.zip`)).digest("hex"),
               ...JSON.parse(fs.readFileSync("ota.json"))}))'
           cat /tmp/ota/latest.json; echo "### 📱 نزل للموبايل: رصد V2 (build $VITE_BUILD)" >> "$GITHUB_STEP_SUMMARY"
+          # The version before stays: GitHub may hand out the old manifest for some minutes yet
+          raw=https://raw.githubusercontent.com/${{ github.repository }}/ota-v2
+          old=$(curl -sf "$raw/latest.json" | grep -oE 'app-[0-9]+\.zip' | head -1 || true)
+          if [ -n "$old" ] && [ ! -f "/tmp/ota/$old" ]; then curl -sf "$raw/$old" -o "/tmp/ota/$old" || rm -f "/tmp/ota/$old"; fi
           cd /tmp/ota && git init -q -b ota-v2 && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "v2 build $VITE_BUILD"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ota-v2
