@@ -1,0 +1,42 @@
+published update: 2.0.16
+first launch: 2.0.0
+after self-update: 2.0.16
+network wifi, started by itself: true
+first reading: {"t":"2026-12-26T00:13:46.458Z","mode":"prices","seconds":74,"prices":209253,"down":0,"up":0,"fresh":0,"failed":[]}
+traffic before: eth0: 2985,wlan0: 198202712 after: eth0: 2985,wlan0: 224585791
+downloaded by app 10193: 58.0 MB (counted 10121: 46, 10130: 9, 10131: 13, 10132: 60, 10142: 35, 10193: 58, -1: 221)
+products kept: daralamirat 27874, niceone 13142, nahdi 82439, careoutlet 22683, whites 27979, united 18055, lemon 14424, boots 2657
+memory:  TOTAL PSS: 89457 TOTAL RSS: 149068 TOTAL SWAP PSS: 33790  | page:  222,044K: com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 (pid 3674) 222,044K: com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 (pid 3674) 
+barcode 3610340673801: {"name":"لوريال باريس - شامبو الفيف جليكوليك جلوس فائق اللمعان للشعر الباهت- 400 مل","total":911,"seen":{"daralamirat":17,"niceone":17,"careoutlet":17,"whites":17,"boots":17,"united":198,"lemon":198,"nahdi":332},"s":["daralamirat 13.57 barcode (لوريال باريس - شامبو الفيف جليكوليك جلوس فائق اللمعان للشعر الباهت- 400 مل)","niceone 15 barcode (لوريال باريس شامبو ايفليف جليكوليك جلوس - 400مل)","nahdi 12.95 name_exact (إلفيف جلايكوليك غلوس شامبو 400 مل)","careoutlet 13.8 barcode (شامبو شعر ايلفيف جليكوليك جلوس لتلميع الشعر من لوريال - 400مل)","whites 18.2 barcode (لوريال إلفيف شامبو للشعر الباهت)","united 21.16 name_fuzzy (لوريال إلفيف شامبو حمض الجلايكوليك 400 مل)","lemon 21 name_exact (لوريال باريس شامبو الفيف جليكوليك جلوس 400 مل)","boots 19 barcode (شامبو الفيف جليكوليك جلوس للمعان فائق من لوريال باريس - سعة 400 مل)"]}
+barcode 8700216684699: {"name":"شامبو مرمم للشعر بزيت الارغان المغربي من هيربل اسنسز - 400 مل","total":562,"seen":{"daralamirat":3,"careoutlet":3,"united":441},"s":["daralamirat 16.78 barcode (شامبو مرمم للشعر بزيت الارغان المغربي من هيربل اسنسز - 400 مل)","careoutlet 16.1 barcode (هيربل إيسنسز شامبو مرمم للشعر بزيت الارغان المغربي - 400 مل)","united 23.81 name_fuzzy (هيربال ايسنسز شامبو زيت الارجان المغربي 400مل)"]}
+barcode 6281006438828: {"name":"كلير شامبو ضد تساقط الشعر 700 مل","total":310,"seen":{"whites":6,"united":189,"lemon":189},"s":["whites 43.96 barcode (كلير شامبو ضد تساقط الشعر 700 مل)","united 37.95 name_fuzzy (كلير شامبو للرجال 2*1 حماية من تساقط الشعر 700 مل)","lemon 34.2 name_fuzzy (شامبو كلير ضد القشرة للرجال لحماية الشعر من التساقط 700 مل)"]}
+barcode 3610340670992: {"name":"لوريال باريس - شامبو الفيف هيالورون بيور منقي لفروة الرأس الدهنية والأطراف الجافة - 200 مل","total":224,"seen":{"daralamirat":41,"niceone":41,"nahdi":41,"careoutlet":41,"whites":41},"s":["daralamirat 10.72 barcode (لوريال باريس - شامبو الفيف هيالورون بيور منقي لفروة الرأس الدهنية والأطراف الجافة - 200 مل)","niceone 19 barcode (شامبو ايلفيف هيالورون بيور منقي للشعر الدهني من لوريال باريس - 200 مل)","nahdi 9.66 name_exact (إلفيف هيالورون بيور شامبو منقي للشعر الدهني 200 مل)","careoutlet 11.5 barcode (لوريال باريس شامبو شعر ايلفيف بحمض الهيالورونيك - 200 مل)","whites 15.3 barcode (لوريال إلفيف شامبو منقٍ بالهيالورونيك للشعر الدهني)"]}
+long list: {"added":12745,"total":12745,"own":0,"stock":0,"broken":0,"odd":171}
+long list priced and matched in 77 s: {"total":12745,"found":12628,"none":117,"waiting":0,"many":1706,"gaps":5531,"review":2148,"avgSpread":27.48624399887038,"wins":{"daralamirat":1303,"niceone":7996,"nahdi":479,"careoutlet":1761,"whites":975,"united":81,"lemon":22,"boots":11,"dawaa":0,"sephora":0,"amazon":0,"noon":0},"hits":{"daralamirat":3937,"niceone":12624,"nahdi":3558,"careoutlet":3358,"whites":4597,"united":1172,"lemon":981,"boots":570,"dawaa":0,"sephora":0,"amazon":0,"noon":0}}
+memory:  TOTAL PSS: 97141 TOTAL RSS: 160636 TOTAL SWAP PSS: 32191  | page:  291,760K: com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 (pid 3674) 291,760K: com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 (pid 3674) 
+second update: {"t":"2026-12-26T00:16:59.699Z","mode":"prices","seconds":32,"prices":46028,"down":0,"up":0,"fresh":0,"failed":[]} (38 s with waiting)
+list: 50 ms
+search: 187 ms
+market: 129 ms
+stays open: 6 of 6 starts
+relaunch: 2.0.16, 12745 items, last update 2026-12-26T00:16:59.699Z
+app closed: true
+planned:  max_num_persisted_job_work_items=100000 PERSISTED Minimum latency: +43s0ms 
+closed: done {"prices":46028,"down":0,"up":0,"reached":["ايسنس ماسكرا اي لوف اكستريم كريزي فوليوم - أسود"]} | told about 1 | next update in 1436 minutes
+notice about the awaited price: true
+downloaded: 7.3 MB
+closed: last update moved 2026-12-26T00:16:59.699Z -> 2026-12-26T00:20:00.796Z, prices 46028, failed 
+planned:  max_num_persisted_job_work_items=100000 PERSISTED Minimum latency: +1m6s999ms 
+behind: asking the open app | next update in 1439 minutes
+downloaded: 7.1 MB
+behind: last update moved 2026-12-26T00:20:00.796Z -> 2026-12-26T00:24:19.629Z, prices 46028, failed 
+back closes the item: true
+stores screen says: التحديث القادم غداً 12:24 ص. يعمل والتطبيق مغلق، والهاتف يختار أقرب وقت مناسب.
+price from the page: {"price":13.57,"title":"L'Oréal Paris - Elvive Glycolic Gloss Extra gloss Shampoo for Dull Hair - 400 ml","url":"https://daralamirat.com.sa/en/loreal-paris-elvive-glycolic-gloss-shampoo-400ml/p2081570413"}; the list says 13.57 in daralamirat (https://daralamirat.com.sa/en/loreal-paris-elvive-glycolic-gloss-shampoo-400ml/p2081570413)
+back leaves the shop page: {}, app still there: true
+back closes the scanner: true
+report shared: true
+smooth at rest: {"fps":60,"freezes":0,"worst":33}
+smooth while updating: {"fps":47,"freezes":2,"worst":217}
+installed side by side: package:com.ziad.rasad , package:com.ziad.rasad.v2
+DEVICE OK
