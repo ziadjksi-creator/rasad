@@ -10,7 +10,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     env:
       APP_BUILD: ${{ github.run_number }}
       VITE_OTA_MANIFESTS: https://raw.githubusercontent.com/ziadjksi-creator/rasad/ota-v2/latest.json
@@ -43,7 +43,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
-          script: npx tsx test/device.mts
+          script: npx tsx test/big.mts
       - name: Publish test results
         if: always()
         run: |
