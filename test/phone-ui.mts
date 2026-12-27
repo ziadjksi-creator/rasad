@@ -83,10 +83,14 @@ if (GATE) {
   assert.deepEqual(a.errors, []);
   await a.close();
   const b = await openApp(town());
+  // It arrives while the first update is under way and some shops are already done
+  b.shops.slow = 2500;
+  for (let s: any = {}; !(s.running && s.stores.whites?.state === 'done'); await b.page.waitForTimeout(50)) s = (await b.ask('/api/status')).status;
   const LONG = CSV.replace('list.csv', 'long.csv');
   fs.writeFileSync(LONG, `${fs.readFileSync(CSV, 'utf8')}\n${Array.from({ length: 1200 }, (_, i) => `${7000000000000 + i},صنف خاص رقم ${i},5,3,مورد أ,1`).join('\n')}`);
   await b.page.locator('input[type=file]').first().setInputFiles(LONG);
   await b.page.locator('.pc').first().waitFor();
+  b.shops.slow = 0;
   assert.deepEqual((await b.settled(120)).done.failed, []);
   assert.deepEqual(prices((await b.ask(`/api/product?id=${LOREAL.code}`)).record), EXPECTED);
   assert.ok(!(await b.ask('/api/status')).status.shelves.whites.asks);

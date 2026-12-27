@@ -76,8 +76,9 @@ export function start(wish: Wish = {}): Promise<void> {
   control = new AbortController();
   if (kept.halted && !wish.only) keep({ halted: null });
   const mode = wish.mode ?? 'prices';
+  // Carried on where it was; but the list may have changed meanwhile, and then a shop that was done is not
   const again = !wish.only && unfinished() && kept.open!.mode === mode ? kept.open! : null;
-  running = run({ ...wish, mode }, mode === 'names' ? [] : wanted(again?.left ?? ORDER), again?.at ?? new Date().toISOString(), control.signal).finally(() => {
+  running = run({ ...wish, mode }, mode === 'names' ? [] : wanted(again ? ORDER.filter((k) => again.left.includes(k) || !book.known(k)) : ORDER), again?.at ?? new Date().toISOString(), control.signal).finally(() => {
     running = null;
     control = null;
   });
