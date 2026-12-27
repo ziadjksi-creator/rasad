@@ -1,0 +1,16 @@
+real barcodes: 79073
+list: 80000
+2.0.22
+import: {"added":80000,"total":80000,"own":0,"stock":0,"broken":0,"odd":2114} 2 s
+FIRST: all 258 s, prices in after 87 s, 56.9 MB, {"t":"2026-12-27T12:59:12.351Z","mode":"prices","seconds":84,"prices":209308,"down":0,"up":0,"fresh":0,"failed":[]}, each {"careoutlet":51,"boots":4,"whites":18,"daralamirat":55,"lemon":6,"niceone":2,"united":4,"nahdi":15}
+memory:  TOTAL PSS: 107661 TOTAL RSS: 236388 TOTAL SWAP PSS: 163  | page:  300,732K: com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 (pid 5743) 300,732K: com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 (pid 5743) 
+result: {"total":80000,"found":79903,"none":97,"waiting":0,"many":4267,"gaps":19810,"review":12613,"avgSpread":17.68944117918577,"wins":{"daralamirat":21005,"niceone":19778,"nahdi":4290,"careoutlet":16720,"whites":16072,"united":473,"lemon":331,"boots":1234,"dawaa":0,"sephora":0,"amazon":0,"noon":0},"hits":{"daralamirat":31228,"niceone":27741,"nahdi":15443,"careoutlet":22841,"whites":32398,"united":7572,"lemon":6679,"boots":3033,"dawaa":0,"sephora":0,"amazon":0,"noon":0}}
+DAILY 1: all 35 s, prices in after ? s, 8.4 MB, {"t":"2026-12-27T13:03:36.992Z","mode":"prices","seconds":35,"prices":88448,"down":18,"up":0,"fresh":1,"failed":[]}, each {"careoutlet":35,"boots":1,"whites":14,"daralamirat":3,"lemon":1,"niceone":2,"united":1,"nahdi":1}
+memory:  TOTAL PSS: 128278 TOTAL RSS: 256608 TOTAL SWAP PSS: 78  | page:  429,980K: com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 (pid 5743) 429,980K: com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 (pid 5743) 
+DAILY 2: all 35 s, prices in after ? s, 9.2 MB, {"t":"2026-12-27T13:04:19.039Z","mode":"prices","seconds":36,"prices":88448,"down":0,"up":0,"fresh":0,"failed":[]}, each {"careoutlet":36,"boots":1,"whites":13,"daralamirat":3,"lemon":1,"niceone":2,"united":1,"nahdi":1}
+memory:  TOTAL PSS: 109528 TOTAL RSS: 229368 TOTAL SWAP PSS: 78  | page:  425,552K: com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 (pid 5743) 425,552K: com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 (pid 5743) 
+CATALOGUE: all 58 s, prices in after 58 s, 53.7 MB, {"t":"2026-12-27T13:05:01.329Z","mode":"full","seconds":58,"prices":209305,"down":18,"up":0,"fresh":7,"failed":[]}, each {"careoutlet":37,"boots":1,"whites":13,"daralamirat":39,"lemon":4,"niceone":3,"united":3,"nahdi":10}
+memory:  TOTAL PSS: 107527 TOTAL RSS: 227568 TOTAL SWAP PSS: 80  | page:  368,380K: com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 (pid 5743) 368,380K: com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 (pid 5743) 
+list: 51 ms
+search: 527 ms
+BIG OK
