@@ -179,6 +179,32 @@ await page.locator('.pc').first().waitFor();
 assert.equal((await ask('/api/status')).status.byNameToo, false, 'kept after closing');
 await ask('/api/scan-names', { on: true });
 
+// "Not found by name" offers the nearest, and what he picks counts from then on, whatever happens to the list
+const lone = TOWN[7];
+await ask('/api/rename', { id: lone.code, name: `${lone.ar} عبوة غريبة جدا مختلفة` });
+const nearest = await ask(`/api/near?id=${lone.code}&store=lemon`);
+assert.ok(nearest.items.length > 1 && nearest.items[0].url && nearest.items[0].price > 0);
+const chosen = nearest.items[1];
+const taken = await ask('/api/pick', { id: lone.code, store: 'lemon', at: chosen.at, url: chosen.url });
+assert.deepEqual([taken.record.stores.lemon.title, taken.record.stores.lemon.matchMethod], [chosen.title, 'name_exact']);
+await ask('/api/update', { mode: 'full' });
+await a.settled();
+assert.equal((await ask(`/api/product?id=${lone.code}`)).record.stores.lemon.title, chosen.title, 'kept after everything was read anew');
+await ask('/api/rename', { id: lone.code, name: lone.ar });
+
+// A shop he turns off is not asked anything, neither by a scan nor by an update
+const hits = (): number => shops.asked.nahdi ?? 0;
+await ask('/api/shops', { off: ['nahdi'] });
+const quiet0 = hits();
+await ask('/api/update', { mode: 'full' });
+await a.settled();
+await ask('/api/lookup', { barcode: LOREAL.code });
+assert.equal(hits(), quiet0, 'nobody asked Al-Nahdi');
+assert.equal((await ask(`/api/product?id=${LOREAL.code}`)).record.stores.nahdi, undefined);
+await ask('/api/shops', { off: [] });
+await ask('/api/lookup', { barcode: LOREAL.code });
+assert.ok(hits() > quiet0);
+
 // The Excel report
 const file = page.waitForEvent('download');
 await page.getByRole('button', { name: 'إكسيل', exact: true }).tap();

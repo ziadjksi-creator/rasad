@@ -23,22 +23,28 @@ export interface SyncState {
   /** finding names in the shops without barcodes */ names: { done: number; total: number } | null;
   /** the last update of the whole list */ last: Report | null;
   /** the last one of any size */ done: Report | null;
+  /** seconds each shop needed last time */ took: Partial<Record<StoreKey, number>>;
 }
-export const state: SyncState = { running: false, mode: 'prices', phase: null, startedAt: null, stores: {}, names: null, last: null, done: null };
-interface Kept { last: Report | null; /** an update that was cut short */ open: { mode: Mode; at: string; left: StoreKey[] } | null; /** names still to be found when the app was closed */ names?: boolean }
+export const state: SyncState = { running: false, mode: 'prices', phase: null, startedAt: null, stores: {}, names: null, last: null, done: null, took: {} };
+interface Kept { last: Report | null; /** an update that was cut short */ open: { mode: Mode; at: string; left: StoreKey[] } | null; /** names still to be found when the app was closed */ names?: boolean; /** seconds each shop needed last time */ took?: Partial<Record<StoreKey, number>> }
 let kept: Kept = { last: null, open: null };
 let saved: Promise<unknown> = Promise.resolve();
 const keep = (p: Partial<Kept>): void => {
   kept = { ...kept, ...p };
   state.last = kept.last;
+  state.took = kept.took ?? {};
   saved = catSet('sync', kept).catch((e) => console.error('update state not saved', e));
 };
 export async function loadSync(): Promise<void> {
   kept = (await catGet<Kept>('sync')) ?? kept;
+  if (book.rematch) kept = { ...kept, names: true };
   state.last = kept.last;
+  state.took = kept.took ?? {};
 }
-/** The longest reads first, so nothing waits for one slow shop at the end. */
-export const ORDER: StoreKey[] = ['careoutlet', 'nahdi', 'daralamirat', 'whites', 'united', 'niceone', 'lemon', 'boots'];
+/** The slowest keeps one of the two lanes to itself; in the other the quick ones come first, so prices show within seconds. */
+export const ORDER: StoreKey[] = ['careoutlet', 'boots', 'lemon', 'whites', 'daralamirat', 'niceone', 'united', 'nahdi'];
+/** Those he has turned on. */
+const wanted = (list: StoreKey[]): StoreKey[] => list.filter((k) => !book.off.has(k));
 /** A shop is read from end to end this often, to find what is new in it; in between only prices are asked. */
 const FULL_EVERY = 3;
 const SURE_PCT = Math.round(SURE * 100);
@@ -67,7 +73,7 @@ export function start(wish: Wish = {}): Promise<void> {
   control = new AbortController();
   const mode = wish.mode ?? 'prices';
   const again = !wish.only && unfinished() && kept.open!.mode === mode ? kept.open! : null;
-  running = run({ ...wish, mode }, mode === 'names' ? [] : again?.left ?? ORDER, again?.at ?? new Date().toISOString(), control.signal).finally(() => {
+  running = run({ ...wish, mode }, mode === 'names' ? [] : wanted(again?.left ?? ORDER), again?.at ?? new Date().toISOString(), control.signal).finally(() => {
     running = null;
     control = null;
   });
@@ -82,7 +88,7 @@ async function run(wish: Wish & { mode: Mode }, stores: StoreKey[], startedAt: s
   const left = new Set(stores);
   let prices = 0;
   let fresh = 0;
-  Object.assign(state, { running: true, mode, phase: 'prices', startedAt, names: null, stores: Object.fromEntries(ORDER.map((k) => [k, { state: left.has(k) ? 'waiting' : 'done', share: left.has(k) ? 0 : 1 }])) });
+  Object.assign(state, { running: true, mode, phase: 'prices', startedAt, names: null, stores: Object.fromEntries(wanted(ORDER).map((k) => [k, { state: left.has(k) ? 'waiting' : 'done', share: left.has(k) ? 0 : 1 }])) });
   const mark = (): void => void (only || !left.size || keep({ open: { mode, at: startedAt, left: [...left] } }));
   mark();
   book.seq++;
@@ -90,6 +96,7 @@ async function run(wish: Wish & { mode: Mode }, stores: StoreKey[], startedAt: s
   try {
     await each(stores, 2, async (k) => {
       if (signal.aborted) return;
+      const began = Date.now();
       const s = (state.stores[k] = { state: 'reading', share: 0 } as StoreSync);
       const progress = (share: number): void => void (s.share = Math.max(s.share, Math.min(1, share)));
       try {
@@ -98,11 +105,12 @@ async function run(wish: Wish & { mode: Mode }, stores: StoreKey[], startedAt: s
         prices += got.prices;
         fresh += got.fresh;
         Object.assign(s, { state: 'done', share: 1 });
+        if (!only) keep({ took: { ...kept.took, [k]: Math.round((Date.now() - began) / 1000) } });
         left.delete(k);
         mark();
         book.count();
         // Names can start as soon as the shops that name the barcodes are in
-        if (BY_CODE.every((c) => state.stores[c]?.state === 'done' || state.stores[c]?.state === 'failed')) names.begin();
+        if (BY_CODE.every((c) => !state.stores[c] || state.stores[c]?.state === 'done' || state.stores[c]?.state === 'failed')) names.begin();
       } catch (e) {
         if (e instanceof Stopped || signal.aborted) return;
         console.warn(`${k} not read`, e);
@@ -145,7 +153,7 @@ async function read(k: StoreKey, { mode, only, light }: Wish, now: string, signa
   const shelf = book.shelves[k];
   const shop = new Shop(k, src.parallel, signal, 60, 30_000, 5, calm);
   const old = !shelf.at || Date.parse(now) - Date.parse(shelf.at) > (src.everyDays ?? FULL_EVERY) * 86400_000;
-  const whole = !shelf.n || (!only && (mode === 'full' || (old && !light)));
+  const whole = !shelf.at || (!only && (mode === 'full' || (old && !light)));
   const { at } = book.links[k];
   const linked = [...new Set(only ? only.map((i) => at[i]) : at)].filter((a) => a >= 0 && !(shelf.flags[a] & LEFT));
   // A few: asked one by one where a shop has no way to ask for a thousand
@@ -159,6 +167,7 @@ async function read(k: StoreKey, { mode, only, light }: Wish, now: string, signa
     await book.saveShelf(k, false);
     return { ...moves, prices: linked.length, fresh: 0 };
   }
+  if (!shelf.at) return firstRead(k, shop, now, signal, progress);
   const w = new ShelfWriter(shelf);
   const since = whole ? null : shelf.since;
   const out = await src.read({ shop, since, take: w.take, known: w.known, alias: w.alias, progress });
@@ -167,8 +176,38 @@ async function read(k: StoreKey, { mode, only, light }: Wish, now: string, signa
   const { shelf: next, moves } = w.finish(out.whole && w.taken >= out.expected * 0.97, now, out.since ?? shelf.since);
   book.shelves[k] = next;
   book.linkCodes([k]);
+  book.linkVouched([k]);
   await book.saveShelf(k, true);
-  return { at: moves.at, was: moves.was, prices: w.taken, fresh: shelf.n ? moves.fresh : 0 };
+  return { at: moves.at, was: moves.was, prices: w.taken, fresh: moves.fresh };
+}
+/** The first time takes minutes in a big shop: what has come is kept every half minute, so closing the app loses little. */
+async function firstRead(k: StoreKey, shop: Shop, now: string, signal: AbortSignal, progress: (share: number) => void): Promise<{ at: number[]; was: number[]; prices: number; fresh: number }> {
+  const src = SOURCES[k]!;
+  let w = new ShelfWriter(book.shelves[k]);
+  const seen = new Set<string>();
+  let writing = Promise.resolve();
+  let kept = Date.now();
+  const store = (at: string, since: string | null): void => {
+    const next = w.finish(false, now, since).shelf;
+    next.at = at; // empty: not everything is here yet
+    book.shelves[k] = next;
+    book.linkCodes([k]);
+    w = new ShelfWriter(next);
+    writing = writing.then(() => book.saveShelf(k, true));
+  };
+  const out = await src.read({
+    shop, since: null, progress, known: (id) => w.known(id), alias: (id, name) => w.alias(id, name),
+    take: (items) => {
+      for (const x of items) seen.add(x.i);
+      w.take(items);
+      if (Date.now() - kept > 30_000) { kept = Date.now(); store('', null); }
+    },
+  }).catch(async (e: unknown) => { if (seen.size) store('', null); await writing; throw e; });
+  if (signal.aborted) { store('', null); await writing; throw new Stopped('stopped'); }
+  store(seen.size >= out.expected * 0.97 ? now : '', out.since ?? null);
+  book.linkVouched([k]);
+  await writing;
+  return { at: [], was: [], prices: seen.size, fresh: 0 };
 }
 
 // --- names ------------------------------------------------------------------------------------------------

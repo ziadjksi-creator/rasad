@@ -39,3 +39,20 @@ test('pasted lines: barcode and name in any order, twice counts once', () => {
   assert.deepEqual(p.items.map((x) => x.id), ['3610340673801', '6281006438828']);
   assert.match(p.items[0].name, /لوريال/);
 });
+
+test('Al-Nahdi "OOS" can be bought, and Dar Al Amirat goes by its status', async () => {
+  const was = globalThis.fetch;
+  const answer = (d: unknown): void => { globalThis.fetch = (async () => new Response(JSON.stringify(d))) as typeof fetch; };
+  try {
+    const { SOURCES } = await import('../phone/catalog/stores');
+    const { Shop } = await import('../phone/catalog/http');
+    const got: { i: string; x?: 1 }[] = [];
+    answer({ results: [{ objectID: '7', hidden_item: 'OOS', price: { SAR: { default: 23 } } }] });
+    await SOURCES.nahdi!.prices!(new Shop('t', 1, undefined, 0), ['7'], (l) => got.push(...l), () => undefined);
+    for (const [status, is_available] of [['sale', false], ['out', true], ['hidden', false]] as const) {
+      answer({ response: { results: [{ id: `${status}_ar`, price: 5, status, is_available }] } });
+      await SOURCES.daralamirat!.ask!(new Shop('t', 1, undefined, 0), [status], (l) => got.push(...l));
+    }
+    assert.deepEqual(got.map((x) => [x.i, x.x]), [['7', undefined], ['sale', undefined], ['out', 1], ['hidden', 1]]);
+  } finally { globalThis.fetch = was; }
+});

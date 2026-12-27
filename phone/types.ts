@@ -6,7 +6,7 @@ export const STORES: Record<StoreKey, { name: string; color: string; letter: str
   daralamirat: { name: 'دار الأميرات', color: '#0D9488', letter: 'د', site: 'daralamirat.com.sa' },
   niceone: { name: 'نايس ون', color: '#1D4ED8', letter: 'ن', site: 'niceonesa.com' },
   nahdi: { name: 'النهدي', color: '#16A34A', letter: 'ه', site: 'nahdionline.com' },
-  careoutlet: { name: 'أوت لت العناية', color: '#B45309', letter: 'أ', site: 'care-outlet.com' },
+  careoutlet: { name: 'كير أوت لت (العناية)', color: '#B45309', letter: 'أ', site: 'care-outlet.com' },
   whites: { name: 'وايتس', color: '#DB2777', letter: 'و', site: 'whites.sa' },
   united: { name: 'المتحدة', color: '#7C3AED', letter: 'م', site: 'unitedpharmacy.sa' },
   lemon: { name: 'ليمون', color: '#A16207', letter: 'ل', site: 'lemon.sa' },

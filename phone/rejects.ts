@@ -20,6 +20,8 @@ export const isConfirmed = Object.assign(
   (id: string, store: StoreKey, url: string | null): boolean => Boolean(url) && confirmed[id]?.[store] === url,
   { any: (id: string): boolean => id in confirmed }
 );
+/** Everything he confirmed in one shop: item and page. */
+export const confirmedIn = (store: StoreKey): [string, string][] => Object.entries(confirmed).flatMap(([id, e]) => (e[store] ? [[id, e[store]!] as [string, string]] : []));
 export async function setConfirmed(id: string, store: StoreKey, url: string | null): Promise<void> {
   const entry = (confirmed[id] ??= {});
   if (url) entry[store] = url;

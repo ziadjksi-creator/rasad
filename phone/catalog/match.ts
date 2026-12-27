@@ -353,11 +353,13 @@ const at = Object.fromEntries(FEATURES.map((k, i) => [k, i])) as Record<(typeof 
  */
 const NEVER = [at.sizeDiff, at.countDiff, at.doseDiff, at.codeDiff, at.packDiff, at.setDiff, at.whoDiff, at.kindDiff, at.partsDiff, at.colorDiff, at.withDiff];
 /**
- * Read by hand on his own list: from SURE up, 97 of 100 are the same product; from SHOW up, about 85 of 100,
- * so those are marked as approximate and never decide anything.
+ * Read by hand on his own list: from SURE up, 97 of 100 are the same product; from SHOW up, about 90 of 100
+ * (89, 94 and 96 on three shops whose barcodes tell), so those are marked as approximate and never decide anything.
  */
 export const SURE = 0.88;
-export const SHOW = 0.68;
+export const SHOW = 0.61;
+/** Raised whenever more is found than before: what was not found is then looked for once more. */
+export const MATCH_VERSION = 2;
 /** Logistic model over the features and a few of their products. */
 export function judge(f: number[]): number {
   for (const i of NEVER) if (f[i]) return 0.02;

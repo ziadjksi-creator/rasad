@@ -100,7 +100,8 @@ const nice: Source = {
 interface DarHit { id: string; name?: string; brand?: string; skus?: unknown[]; price?: number; sale_price?: number; is_sale?: boolean; is_available?: boolean; stock_quantity?: number; status?: string; url?: string; main_image?: string; updated_at?: string }
 const DAR = 'https://api.lableb.com/v2/projects/salla_1945128061/indices/index/search/default?apikey=jaLzW7576005--A-8-Us-kWgIHki2sYR7YC1S&q=*';
 const darPrice = (h: DarHit): number => money(h.sale_price) || money(h.price);
-const darOut = (h: DarHit): boolean => h.status === 'hidden' || h.is_available === false;
+/** Its page goes by the status alone: "sale" can be bought even with nothing counted in stock (9 of 9 pages, December 2026). */
+const darOut = (h: DarHit): boolean => (h.status ? h.status !== 'sale' : h.is_available === false);
 const darItem = (h: DarHit): Item => item({
   i: String(h.id).replace(/_\w+$/, ''), n: clean(h.name), g: clean(h.brand).split(' - ')[0], p: darPrice(h), o: money(h.price), x: darOut(h) ? 1 : undefined,
   b: codesOf(h.skus || []), u: after('https://daralamirat.com.sa/ar/', h.url), m: after('https://cdn.salla.sa/onqKZz/', h.main_image) });
@@ -155,10 +156,10 @@ const nahdi: Source = {
   async read({ shop, take, progress, known, alias }) {
     let expected = 0;
     const todo: string[] = [];
-    // On sale now, then what is out of stock
+    // Two halves of one shop. "OOS" does not mean what it says: 37 of 37 such pages offered the product for sale
     for (const [k, facet] of [[0, 'Regular'], [1, 'OOS']] as const) {
       const r = await readAll<MagentoHit>(shop, NAHDI, { by: 'price.SAR.default', cap: 4000, filters: `hidden_item:${facet}`, fields: ['name', 'sku', 'price', 'manufacturer', 'image_url'] }, (hits) => take(hits.map((h) => item({
-        i: h.objectID, n: clean(h.name), g: clean(h.manufacturer), p: money(h.price?.SAR?.default), o: money(h.price?.SAR?.default_original_formated), x: k ? 1 : undefined,
+        i: h.objectID, n: clean(h.name), g: clean(h.manufacturer), p: money(h.price?.SAR?.default), o: money(h.price?.SAR?.default_original_formated),
         u: String(h.sku), m: after('https://ecombe.nahdionline.com/media/catalog/product/', h.image_url?.split('?')[0]),
       })).filter((x) => good(x) && (known(x.i) || todo.push(x.i)))), (s) => progress((k + s) * 0.45));
       expected += r.expected;
@@ -169,7 +170,7 @@ const nahdi: Source = {
     }, (s) => progress(0.9 + s * 0.1));
     return { whole: true, expected };
   },
-  prices: byObjects<MagentoHit>(NAHDI, ['price', 'hidden_item'], (h) => asPrice(h.objectID, money(h.price?.SAR?.default), money(h.price?.SAR?.default_original_formated), h.hidden_item === 'OOS')),
+  prices: byObjects<MagentoHit>(NAHDI, ['price'], (h) => asPrice(h.objectID, money(h.price?.SAR?.default), money(h.price?.SAR?.default_original_formated), false)),
 };
 
 // --- United Pharmacy --------------------------------------------------------------------------------

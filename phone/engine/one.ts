@@ -6,7 +6,7 @@ import { SOURCES } from '../catalog/stores';
 import { textAt } from '../catalog/pack';
 import { book, BY_CODE, BY_NAME, isPlaceholder, nothing, READ } from './book';
 import { openNames } from './names';
-import { reprice, ShelfWriter } from './shelf';
+import { LEFT, reprice, ShelfWriter } from './shelf';
 import { apply, state } from './sync';
 
 // --- progress, store by store, for the sheet that is open ----------------------------------------------------
@@ -28,7 +28,7 @@ function names(k: StoreKey): Promise<NameIndex> {
   return ix;
 }
 /** The camera is opening: be ready before the first barcode is read. */
-export function warm(): void { if (!state.running && book.byNameToo) for (const k of BY_NAME) if (book.shelves[k].n) void names(k).catch(() => undefined); }
+export function warm(): void { if (!state.running && book.byNameToo) for (const k of BY_NAME) if (book.shelves[k].n && !book.off.has(k)) void names(k).catch(() => undefined); }
 export const dropNames = (): void => { for (const t of tables.values()) clearTimeout(t.timer); tables.clear(); };
 
 async function byName(i: number, k: StoreKey, again: boolean): Promise<void> {
@@ -37,6 +37,14 @@ async function byName(i: number, k: StoreKey, again: boolean): Promise<void> {
   if ((l.tried[i] && !again) || !titles.length) return;
   const hits = (await names(k)).candidates(titles, 4, book.usualPrice(i)).filter((x) => x.p >= SHOW);
   apply(k, { i, at: hits.map((x) => x.at), sure: hits.map((x) => Math.floor(x.p * 100)) }, titles.length, 0);
+}
+
+/** The nearest products of a shop without barcodes, for him to say which it is. */
+export async function near(i: number, k: StoreKey): Promise<{ at: number; p: number }[]> {
+  const titles = book.titles(i);
+  const s = book.shelves[k];
+  if (!BY_NAME.includes(k) || !s.n || !titles.length) return [];
+  return (await names(k)).candidates(titles, 12, book.usualPrice(i)).filter((x) => x.at < s.n && !(s.flags[x.at] & LEFT) && s.price[x.at] > 0 && !book.refused(i, k, x.at)).slice(0, 5).map(({ at, p }) => ({ at, p }));
 }
 
 /** Today's price of one product; what cannot be asked stays as it is. */
@@ -76,17 +84,19 @@ async function newHere(i: number, k: StoreKey): Promise<boolean> {
 
 /** Asks the shops about item `i`. `again`: look for its name anew (after a wrong match was removed). */
 export async function look(i: number, stores: readonly StoreKey[] = READ, again = false, /** false: only where it is known already, or by barcode */ seek = true): Promise<void> {
+  stores = stores.filter((k) => !book.off.has(k));
   const id = book.ids[i];
   const live: Live = { stores: Object.fromEntries(stores.map((k) => [k, null])) };
   running.set(id, live);
   const moves: { store: StoreKey; at: number[]; was: number[] }[] = [];
-  const show = (k: StoreKey): void => { live.stores[k] = book.result(i, k) ?? nothing(k, new Date().toISOString()); };
+  const show = (k: StoreKey): void => { live.stores[k] = book.result(i, k); };
   const one = async (k: StoreKey, first: Promise<unknown>): Promise<void> => {
     try {
       const s = book.shelves[k];
       if (!s.n) { // this shop was never read on this phone
         const src = SOURCES[k]!;
-        const x = src.find && book.code[i] ? await src.find(new Shop(k, 1, undefined, 0, 3000, 2), id) : null;
+        if (!src.find || !book.code[i]) return; // nobody was asked, so nothing is said
+        const x = await src.find(new Shop(k, 1, undefined, 0, 3000, 2), id);
         const known = book.loose.get(id) ?? {};
         book.loose.set(id, { ...known, [k]: x ? { ...nothing(k, new Date().toISOString()), found: true, price: x.p, originalPrice: x.o ?? null, discountPct: x.o ? Math.round((1 - x.p / x.o) * 100) : null, title: x.n, url: x.u ? src.page + x.u : null, imageUrl: x.m ? src.image + x.m : null, inStock: x.x ? false : null, matchMethod: 'barcode', confidence: 100, engine: 'live' } : nothing(k, new Date().toISOString()) });
         return show(k);

@@ -10,7 +10,7 @@ import { Avatar } from './Home';
 import { canOpenShop, openShop } from '../shop-page';
 import { Check, ExternalLink, Flag, Loader2, Pencil, RefreshCw, Search, Share2, Star, Trash2, X, Zap } from './icons';
 
-export interface ProductView { product: ProductItem | null; record: ProductPriceRecord | null; history: HistoryPoint[]; watch: WatchEntry | null; rejected: StoreKey[]; off: StoreKey[]; /** not looked in by name: he turned that off for scans */ unsought: StoreKey[] }
+export interface ProductView { product: ProductItem | null; record: ProductPriceRecord | null; history: HistoryPoint[]; watch: WatchEntry | null; rejected: StoreKey[]; off: StoreKey[]; /** not looked in by name: he turned that off for scans */ unsought: StoreKey[]; /** nobody knows what it is called */ nameless: boolean }
 
 export function summaryText(v: ProductView): string {
   const lines = STORE_KEYS.flatMap((k) => {
@@ -58,6 +58,9 @@ function Gauge({ prices, own }: { prices: [StoreKey, number][]; own: number | nu
   );
 }
 
+interface Near { at: number; title: string; price: number; url: string; pic: string | null }
+/** Shops whose products carry no barcode: "not found" there means the name was not certain, not that it is missing. */
+const NAMED: StoreKey[] = ['nahdi', 'united', 'lemon'];
 interface Live { busy: boolean; stores?: Partial<Record<StoreKey, StorePriceResult | null>> }
 
 /** `scanned`: opened by the camera or a typed barcode, the lookup is on its way and prices appear as each shop answers. */
@@ -72,6 +75,7 @@ export function ProductSheet({ id, scanned = false, next, onClose }: { id: strin
   const [page, setPage] = useState<{ url: string; title: string } | null>(null);
   const [name, setName] = useState<string | null>(null);
   const [gone, setGone] = useState(false);
+  const [near, setNear] = useState<{ store: StoreKey; items: Near[] | null } | null>(null);
   const [fixing, setFixing] = useState<StoreKey | null>(null);
   const answered = useRef(0);
   const alive = useRef(true);
@@ -152,6 +156,21 @@ export function ProductSheet({ id, scanned = false, next, onClose }: { id: strin
     buzz();
     try { show(await api<ProductView>('/api/confirm', { id, store })); toast('تمام، سعره يدخل في المقارنة من الآن'); changed(); } catch (e) { toast((e as Error).message); }
   };
+  const closest = async (store: StoreKey): Promise<void> => {
+    buzz(6);
+    if (near?.store === store) return setNear(null);
+    setNear({ store, items: null });
+    try {
+      const { items } = await api<{ items: Near[] }>(`/api/near?id=${encodeURIComponent(id)}&store=${store}`);
+      if (alive.current) setNear((n) => (n?.store === store ? { store, items } : n));
+    } catch (e) { setNear(null); toast((e as Error).message); }
+  };
+  const pick = async (store: StoreKey, x: Near): Promise<void> => {
+    setNear(null);
+    setFixing(store);
+    buzz();
+    try { show(await api<ProductView>('/api/pick', { id, store, at: x.at, url: x.url })); toast('تمام، حفظنا اختيارك وسعره يدخل في المقارنة'); changed(); } catch (e) { toast((e as Error).message); } finally { setFixing(null); }
+  };
   const rename = async (): Promise<void> => {
     if (name!.trim() === view?.product?.name) return setName(null);
     setFixing('nahdi');
@@ -221,11 +240,15 @@ export function ProductSheet({ id, scanned = false, next, onClose }: { id: strin
                 <Avatar store={k} />
                 <span>{STORES[k].name}{ok && <small data-warn={s!.matchMethod === 'name_fuzzy' || s!.inStock === false || s!.old || undefined}>{byHand ? `${s!.old ? 'قديم، جدّده. ' : ''}أخذته ${day(s!.scrapedAt)}` : s!.matchMethod === 'name_fuzzy' ? 'تقريبي، راجعه' : s!.inStock === false ? 'نفدت الكمية' : s!.discountPct ? `خصم ${s!.discountPct}%` : s!.matchMethod === 'barcode' ? 'بالباركود' : 'بالاسم'}</small>}
                   {ok && s!.offer && <small className="offer"><Zap size={11} />{s!.offer}</small>}</span>
-                {ok ? <b key={s!.scrapedAt + s!.price}>{sar(s!.price!)}</b> : waiting(k) ? <Loader2 size={17} className="spin" /> : byHand ? (view?.product && !live.busy ? <button type="button" className="typeit" onClick={() => (canOpenShop() ? void fromPage(k) : openHand())}>{canOpenShop() ? 'هات السعر' : 'اكتب السعر'}</button> : <i />) : <small>{s?.matchMethod === 'error' ? 'تعذر الاتصال' : !live.busy && view?.unsought.includes(k) ? 'لم نبحث بالاسم' : s ? 'غير متوفر' : 'لم يُفحص'}</small>}
+                {ok ? <b key={s!.scrapedAt + s!.price}>{sar(s!.price!)}</b> : waiting(k) ? <Loader2 size={17} className="spin" /> : byHand ? (view?.product && !live.busy ? <button type="button" className="typeit" onClick={() => (canOpenShop() ? void fromPage(k) : openHand())}>{canOpenShop() ? 'هات السعر' : 'اكتب السعر'}</button> : <i />) : NAMED.includes(k) && s && s.matchMethod !== 'error' && !live.busy && view?.product && !view.unsought.includes(k) ? <button type="button" className="typeit soft" aria-expanded={near?.store === k} aria-label={`أقرب منتجات ${STORES[k].name}`} onClick={() => void closest(k)}>غير مؤكد، اختر</button>
+                  : <small>{s?.matchMethod === 'error' ? 'تعذر الاتصال' : !live.busy && view?.unsought.includes(k) ? 'لم نبحث بالاسم' : s ? 'لا يوجد بهذا الباركود' : view?.nameless && NAMED.includes(k) ? 'يحتاج اسم الصنف' : 'لم يُفحص'}</small>}
                 {fixing === k ? <Loader2 size={16} className="spin" />
                   : byHand ? (ok && !live.busy ? <button type="button" aria-label={`تعديل سعر ${STORES[k].name}`} aria-expanded={asking === k} onClick={openHand}><Pencil size={16} /></button> : <i />)
                   : ok && !live.busy && view?.product ? <button type="button" aria-label={`راجع مطابقة ${STORES[k].name}`} aria-expanded={asking === k} onClick={() => setAsking(asking === k ? null : k)}><Flag size={16} /></button> : <i />}
                 {(ok || byHand) && s?.url ? <a href={s.url} target="_blank" rel="noreferrer" aria-label={`فتح ${STORES[k].name}`}><ExternalLink size={15} /></a> : <i />}
+                {near?.store === k && <div className="near">{near.items === null ? <Loader2 size={18} className="spin" /> : near.items.length ? <>
+                  <p>لم نجد تطابقاً مؤكداً. إذا كان أحد هذه نفس الصنف اضغط عليه:</p>
+                  {near.items.map((x) => <button key={x.at} type="button" onClick={() => void pick(k, x)}>{x.pic ? <img src={x.pic} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <i />}<span>{x.title}</span><b>{sar(x.price)}</b></button>)}</> : <p>لا يوجد منتج قريب من هذا الاسم.</p>}</div>}
                 {asking === k && byHand && <p className="hand">{page ? <>من صفحتهم: <b>{page.title}</b><br />تأكد أنه نفس الصنف والحجم، ثم احفظ.</> : canOpenShop() ? <button type="button" className="again" onClick={() => void fromPage(k)}>افتح صفحتهم وخذ السعر الحالي</button> : 'افتح موقعهم من السهم، وشاهد السعر، واكتبه هنا.'}
                   {low !== null && Number(digits(hand)) > 0 && (Number(digits(hand)) > low * 2 || Number(digits(hand)) < low / 2) && <em data-warn="">بعيد عن باقي المتاجر ({sar(low)})، راجع الحجم أو عدد القطع.</em>}
                   <span><input inputMode="decimal" aria-label={`سعر ${STORES[k].name}`} value={hand} placeholder="0.00" onChange={(e) => setHand(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void saveHand(k)} /><button type="button" onClick={() => void saveHand(k)}>حفظ</button></span></p>}

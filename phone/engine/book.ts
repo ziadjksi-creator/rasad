@@ -3,13 +3,14 @@
  * 80,000 items: numbers live in flat arrays, a screen gets only the page it shows.
  */
 import { BY_HAND, STORE_KEYS, type ProductItem, type ProductPriceRecord, type StoreKey, type StorePriceResult } from '../types';
-import { SURE } from '../catalog/match';
+import { MATCH_VERSION, SURE } from '../catalog/match';
+import { textAt } from '../catalog/pack';
 import { SOURCES } from '../catalog/stores';
 import { plain } from '../catalog/text';
 import { isOld, MANUAL, manualKeys, manualPrice } from '../manual';
 import { barKey } from '../bar-key';
 import { catGet, catWrite, kvGet, kvSet, ownGet } from '../storage';
-import { isConfirmed, isRejected } from '../rejects';
+import { confirmedIn, isConfirmed, isRejected } from '../rejects';
 import { digits, emptyShelf, itemOf, LEFT, OUT, placeOf, type Shelf } from './shelf';
 import type { OwnData } from './own';
 
@@ -58,11 +59,12 @@ class Book {
   /** answers for shops this phone has not read yet, asked one barcode at a time */ loose = new Map<string, Partial<Record<StoreKey, StorePriceResult>>>();
   /** products asked for on their own since their shop's last update */ asked = new Map<string, string>();
 
-  /** shops he left out of the comparison; they are still kept up to date */ off = new Set<StoreKey>();
+  /** names are to be looked for anew, since more is found now */ rematch = false;
+  /** shops he turned off: not read, not searched, not compared */ off = new Set<StoreKey>();
   /** After a barcode: look in the shops without barcodes by name too. Off, a scan ends sooner. */ byNameToo = true;
   async setByName(on: boolean): Promise<void> { this.byNameToo = on; await kvSet('scan-names', on); }
   /** Shops nobody has looked in for this item by its name yet. */
-  unsought(i: number): StoreKey[] { return BY_NAME.filter((k) => !this.off.has(k) && this.shelves[k].n > 0 && this.links[k].at[i] < 0 && !this.links[k].tried[i]); }
+  unsought(i: number): StoreKey[] { return BY_NAME.filter((k) => !this.off.has(k) && this.shelves[k].n > 0 && this.links[k].at[i] < 0 && !this.links[k].tried[i] && !this.nameless(i)); }
   async setOff(list: StoreKey[]): Promise<void> {
     this.off = new Set(list);
     await kvSet('off', list);
@@ -92,6 +94,13 @@ class Book {
       // Prices are written far more often than names; a pair that does not fit is as good as none
       this.shelves[k] = text && num && num.price?.length === text.n ? ({ ...text, ...num } as Shelf) : emptyShelf(k);
       this.links[k] = this.fit(link);
+    }
+    // Until 2.0.17 half of Al-Nahdi was taken for out of stock
+    this.shelves.nahdi.flags.forEach((f, a, all) => { if (f & OUT) all[a] = f & ~OUT; });
+    if ((await catGet<number>('match')) !== MATCH_VERSION) {
+      for (const k of BY_NAME) { const l = this.links[k]; for (let i = 0; i < this.n; i++) if (l.at[i] < 0) l.tried[i] = 0; }
+      await catWrite([['match', MATCH_VERSION], ...BY_NAME.map((k): [string, unknown] => [`link:${k}`, this.links[k]])]);
+      this.rematch = this.n > 0;
     }
     this.logs = (await catGet<Log[]>('logs')) ?? [];
     this.off = new Set(await kvGet<StoreKey[]>('off'));
@@ -159,6 +168,7 @@ class Book {
     this.byName = null;
     if (this.qty && added) this.qty = longer(this.qty, this.n);
     this.linkCodes(BY_CODE, from);
+    this.linkVouched();
     this.count();
     return added;
   }
@@ -229,6 +239,25 @@ class Book {
       }
     }
   }
+  /** What he picked himself stands, wherever the list or the shelf comes from. */
+  linkVouched(keys: readonly StoreKey[] = BY_NAME): void {
+    for (const k of keys) {
+      const s = this.shelves[k];
+      const want = new Map<string, number[]>();
+      for (const [id, url] of confirmedIn(k)) {
+        const i = this.find(id);
+        if (i >= 0 && this.links[k].sure[i] !== VOUCHED) want.set(url, [...(want.get(url) ?? []), i]);
+      }
+      if (!want.size || !s?.n) continue;
+      const base = SOURCES[k]!.page;
+      for (let a = 0; a < s.n && want.size; a++) {
+        const u = textAt(s.pages, a);
+        const mine = want.get(u.startsWith('https://') ? u : base + u);
+        if (!mine || s.flags[a] & LEFT) continue;
+        for (const i of mine) { this.links[k].at[i] = a; this.links[k].sure[i] = VOUCHED; this.links[k].tried[i] = 10; }
+      }
+    }
+  }
   refused(i: number, k: StoreKey, at: number): boolean {
     if (!isRejected.any(this.ids[i])) return false;
     const x = itemOf(this.shelves[k], at);
@@ -249,6 +278,7 @@ class Book {
     }
     return [...new Set(out)].slice(0, 9);
   }
+  nameless(i: number): boolean { return isPlaceholder(this.names[i], this.ids[i]) && !BY_CODE.some((k) => this.links[k].at[i] >= 0); }
   /** What it costs in the shops that are sure of it, for telling a bottle from a carton. */
   usualPrice(i: number): number {
     const all: number[] = [];
@@ -267,8 +297,9 @@ class Book {
     const s = this.shelves[k];
     const l = this.links[k];
     if (!s?.n) return this.loose.get(id)?.[k] ?? null;
-    if (!l.tried[i] && l.at[i] < 0) return null; // not looked for yet
     const at = l.at[i];
+    // Not looked for yet, a shop read only in part, or no name to look with: none of these is "not there"
+    if (at < 0 && (!l.tried[i] || !s.at || (!SOURCES[k]!.codes && this.nameless(i)))) return null;
     if (at < 0 || s.flags[at] & LEFT || !s.price[at]) return nothing(k, s.priced);
     const r = resultOf(s, at, l.sure[i]);
     r.scrapedAt = this.asked.get(`${k}:${at}`) ?? r.scrapedAt;

@@ -10,7 +10,7 @@ import { autoNow, due, nextAt, setAuto, tried } from './auto';
 import { backup, dropProject, forgetProjects, newProject, openProject, projects, renameProject, reportSet, restore, setReport } from './projects';
 import { book, BY_NAME, READ, VOUCHED, type Query } from './book';
 import { brandsNow, facets, market } from './market';
-import { dropNames, liveStatus, look, lookup, warm } from './one';
+import { dropNames, liveStatus, look, lookup, near, warm } from './one';
 import { compare, ownPage, ownStatus, setVat, type Tab } from './own';
 import { parseText, type Parsed } from './parse-list';
 import { itemOf } from './shelf';
@@ -26,7 +26,7 @@ const pick = (q: Query): Int32Array => book.select(q, q.brand !== undefined ? br
 const card = async (i: number) => ({ product: book.product(i), record: book.record(i), own: book.own?.sale[i] ? book.own.sale[i] / 100 : null, qty: book.qty?.[i] ?? null });
 const view = (id: string) => {
   const i = book.find(id);
-  return { product: i < 0 ? null : book.product(i), record: i < 0 ? null : book.record(i), history: i < 0 ? [] : historyOf(i), watch: watched(id), rejected: rejectedStores(id), off: [...book.off], unsought: i < 0 ? [] : book.unsought(i) };
+  return { product: i < 0 ? null : book.product(i), record: i < 0 ? null : book.record(i), history: i < 0 ? [] : historyOf(i), watch: watched(id), rejected: rejectedStores(id), off: [...book.off], unsought: i < 0 ? [] : book.unsought(i), nameless: i >= 0 && book.nameless(i) };
 };
 const at = (id: unknown): number => {
   const i = book.find(String(id ?? ''));
@@ -148,6 +148,7 @@ export async function api(method: string, path: string, body: any): Promise<Answ
       if (!READ.includes(k)) throw new Error('لا يوجد سعر لهذا المتجر');
       if (body?.on !== false && !now?.found) throw new Error('لا يوجد سعر لهذا المتجر');
       await setReject(book.product(i), k, body?.on === false ? null : now);
+      if (body?.on !== false) await setConfirmed(book.ids[i], k, null);
       await look(i, [k], true);
       return view(String(body.id));
     }
@@ -176,6 +177,26 @@ export async function api(method: string, path: string, body: any): Promise<Answ
       book.count();
       return view(String(body.id));
     }
+    // "Not found by name": the nearest products there, and the one he picks
+    case 'GET /api/near': {
+      const i = at(p.get('id'));
+      const k = p.get('store') as StoreKey;
+      return { items: (await near(i, k)).map(({ at: a }) => { const x = itemOf(book.shelves[k], a); return { at: a, title: x.n, price: x.p, url: x.url, pic: x.pic }; }) };
+    }
+    case 'POST /api/pick': {
+      const i = at(body?.id);
+      const k = body?.store as StoreKey;
+      const s = BY_NAME.includes(k) ? book.shelves[k] : null;
+      const a = Number(body?.at);
+      const url = s && a >= 0 && a < s.n ? itemOf(s, a).url : null;
+      if (!url || url !== body?.url) throw new Error('المنتج لم يعد موجوداً، افتح القائمة مرة أخرى');
+      await setConfirmed(book.ids[i], k, url);
+      Object.assign(book.links[k].at, { [i]: a });
+      book.links[k].sure[i] = VOUCHED;
+      book.links[k].tried[i] = 10;
+      await look(i, [k], false, false);
+      return view(String(body.id));
+    }
     case 'POST /api/rename': {
       const i = at(body?.id);
       const name = String(body?.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 300);
@@ -197,7 +218,10 @@ export async function api(method: string, path: string, body: any): Promise<Answ
     case 'POST /api/shops': {
       const off = (Array.isArray(body?.off) ? body.off : []).filter((k: StoreKey) => STORE_KEYS.includes(k)) as StoreKey[];
       if (STORE_KEYS.length - new Set(off).size < 2) throw new Error('اترك متجرين على الأقل في المقارنة');
+      const back = READ.filter((k) => book.off.has(k) && !off.includes(k));
       await book.setOff([...new Set(off)]);
+      // One that comes back after a day away brings its prices with it
+      if (!state.running && back.some((k) => Date.now() - (Date.parse(book.shelves[k].priced) || 0) > 86400_000)) update('prices');
       return { status: snapshot(), kpis: book.kpis() };
     }
     // --- a list for each client, and the backup

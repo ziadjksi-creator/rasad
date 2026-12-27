@@ -24,7 +24,7 @@ export function UpdateCard({ status, poke }: { status: Snapshot; poke: () => voi
   return (
     <section className="card up-card" aria-label="تقدم التحديث">
       <header>
-        <b>{status.phase === 'names' ? 'البحث بالاسم في النهدي والمتحدة وليمون' : first ? 'تجهيز المتاجر لأول مرة' : 'جارٍ تحديث الأسعار'}</b>
+        <b>{status.phase === 'names' ? 'البحث بالاسم في المتاجر التي بلا باركود' : first ? 'تجهيز المتاجر لأول مرة' : 'جارٍ تحديث الأسعار'}</b>
         <button type="button" onClick={() => void api('/api/update', { stop: true }).then(poke)}><Square size={13} fill="currentColor" />إيقاف</button>
       </header>
       <div className="bar"><i style={{ width: `${Math.round(shareOf(status) * 100)}%` }} /></div>

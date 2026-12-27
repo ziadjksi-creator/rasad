@@ -4,6 +4,8 @@
  */
 import { gunzipSync, gzipSync, strFromU8, strToU8 } from 'fflate';
 import type { ProductItem, StoreKey } from '../types';
+import { MATCH_VERSION } from '../catalog/match';
+import { SOURCES } from '../catalog/stores';
 import { loadManual } from '../manual';
 import { loadRejects } from '../rejects';
 import { catDelete, catGet, catSet, kvGet, kvSet, ownGet, ownSet } from '../storage';
@@ -27,7 +29,7 @@ export async function setReport(p: Partial<ReportSet>): Promise<ReportSet> {
 /** Everything that belongs to one list and is not the shops'. */
 interface Bundle {
   items: ProductItem[]; qty: number[] | null; own: string; vat: boolean; phone: unknown; manual: unknown; rejects: unknown; confirmed: unknown; off: StoreKey[]; report: Partial<ReportSet>;
-  /** by place on the shops' shelves, so good on this phone alone */ links?: Record<string, Link>; logs?: Log[]; added?: number[];
+  /** by place on the shops' shelves, so good on this phone alone */ links?: Record<string, Link>; /** what the names were looked for with */ match?: number; logs?: Log[]; added?: number[];
 }
 export interface Project { id: string; name: string; total: number; at: string }
 interface Saved { current: string; list: Project[]; /** cut short while opening `current`: done again at the next start */ opening?: boolean }
@@ -44,7 +46,7 @@ async function pack(whole: boolean): Promise<Bundle> {
   const [own, vat, phone, manual, rejects, confirmed, off, report] = await Promise.all([ownGet<string>('prices'), ownGet<boolean>('vat'), kvGet('phone'), kvGet('manual'), kvGet('rejects'), kvGet('confirmed'), kvGet<StoreKey[]>('off'), kvGet<Partial<ReportSet>>('report')]);
   return {
     items: Array.from({ length: book.n }, (_, i) => book.product(i)), qty: book.qty ? [...book.qty] : null, own: own ?? '', vat: Boolean(vat), phone, manual, rejects, confirmed, off: off ?? [], report: report ?? {},
-    ...(whole ? { links: { ...book.links }, logs: book.logs, added: [...book.added] } : {}),
+    ...(whole ? { match: MATCH_VERSION, links: { ...book.links }, logs: book.logs, added: [...book.added] } : {}),
   };
 }
 async function unpack(b: Bundle): Promise<void> {
@@ -57,7 +59,10 @@ async function unpack(b: Bundle): Promise<void> {
   for (const k of READ) {
     const l = b.links?.[k];
     // A shelf read anew from nothing meanwhile has other places
-    if (l && l.at.length === book.n && l.at.every((a) => a < book.shelves[k].n)) book.links[k] = l;
+    if (l && l.at.length === book.n && l.at.every((a) => a < book.shelves[k].n)) {
+      if (b.match !== MATCH_VERSION && !SOURCES[k]!.codes) l.at.forEach((a, i) => { if (a < 0) l.tried[i] = 0; });
+      book.links[k] = l;
+    }
   }
   book.logs = b.logs ?? [];
   await book.stock(b.items, b.qty);

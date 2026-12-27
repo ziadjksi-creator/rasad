@@ -58,8 +58,9 @@ async function migrate(): Promise<void> {
   if (settings?.autoScanEnabled === false) await setAuto({ every: 'off' });
 }
 async function start(job: boolean): Promise<void> {
-  await Promise.all([loadRejects(), loadManual(), loadWatch(), loadSync(), loadAuto()]);
+  await Promise.all([loadRejects(), loadManual(), loadWatch(), loadAuto()]);
   await book.load();
+  await loadSync(); // after the list: it says whether names are to be looked for anew
   await loadProjects();
   await migrate();
   post({ t: 'ready' });
@@ -67,7 +68,7 @@ async function start(job: boolean): Promise<void> {
   setTimeout(look, book.n ? 6000 : 1200); // the screen first
   setInterval(look, 60_000);
 }
-const empty = (): boolean => READ.some((k) => !book.shelves[k].n);
+const empty = (): boolean => READ.some((k) => !book.off.has(k) && !book.shelves[k].at);
 /** An update that is due, one that was cut short, or the very first reading of the shops. */
 function look(): void {
   if (!state.running && namesLeft() && !unfinished() && !due()) return update('names'); // needs no network
