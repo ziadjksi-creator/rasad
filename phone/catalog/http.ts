@@ -54,7 +54,18 @@ export class Shop {
     else this.busy--;
   }
 
-  async text(url: string, init: RequestInit = {}, timeout = 25_000): Promise<string> {
+  /** "Stop" is obeyed at once: whatever is on its way or being waited for is left behind. */
+  text(url: string, init: RequestInit = {}, timeout = 25_000): Promise<string> {
+    const { signal } = this;
+    if (!signal) return this.asking(url, init, timeout);
+    return new Promise((ok, no) => {
+      const stop = (): void => no(new Stopped('stopped'));
+      if (signal.aborted) return stop();
+      signal.addEventListener('abort', stop, { once: true });
+      this.asking(url, init, timeout).then(ok, no).finally(() => signal.removeEventListener('abort', stop));
+    });
+  }
+  private async asking(url: string, init: RequestInit, timeout: number): Promise<string> {
     for (let attempt = 0; ; attempt++) {
       if (this.signal?.aborted) throw new Stopped('stopped');
       await this.before?.();

@@ -1,6 +1,6 @@
 /** When prices are brought up to date by themselves. */
 import { catGet, catSet } from '../storage';
-import { state } from './sync';
+import { halted, state } from './sync';
 
 export interface Auto { every: 'off' | 'daily' | '12h' | '6h'; /** the hour of the daily update, "06:00" */ at: string; wifi: boolean }
 let auto: Auto = { every: 'daily', at: '06:00', wifi: true };
@@ -31,7 +31,8 @@ export function due(now = new Date()): boolean {
   if (auto.every === 'off') return false;
   const last = state.last ? Date.parse(state.last.t) : 0;
   // Offline or a shop down: another try in a quarter of an hour, not every minute
-  return last < slot(now) && now.getTime() - triedAt > 15 * 60_000;
+  // Stopped by him after that moment: this one is over
+  return last < slot(now) && halted() < slot(now) && now.getTime() - triedAt > 15 * 60_000;
 }
 export const tried = (): void => { triedAt = Date.now(); };
 export function nextAt(now = new Date()): string | null {

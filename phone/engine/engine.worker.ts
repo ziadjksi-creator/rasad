@@ -9,7 +9,7 @@ import { api, dueNow, update } from './api';
 import { autoNow, due, loadAuto, setAuto } from './auto';
 import { book, READ } from './book';
 import { loadProjects } from './projects';
-import { loadSync, namesLeft, state, unfinished } from './sync';
+import { halted, loadSync, namesLeft, state, unfinished } from './sync';
 import { loadWatch, reached } from './watch';
 
 const post = (msg: FromWorker): void => (self as unknown as Worker).postMessage(msg);
@@ -73,6 +73,7 @@ const empty = (): boolean => READ.some((k) => !book.off.has(k) && !book.shelves[
 function look(): void {
   if (!state.running && namesLeft() && !unfinished() && !due()) return update('names'); // needs no network
   if (state.running || (!wifi && autoNow().wifi)) return;
+  if (halted() && !due()) return; // he said stop
   if (unfinished() || due() || (wifi && empty() && triedFirst++ < 3)) update('prices', !wifi);
 }
 let triedFirst = 0;

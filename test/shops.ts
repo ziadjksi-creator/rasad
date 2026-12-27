@@ -19,6 +19,7 @@ const RAW: Record<string, { store: StoreKey; by: string; of(x: Item, i: number):
 export class Shops {
   readonly asked: Record<string, number> = {};
   /** shops that are down right now */ readonly down = new Set<StoreKey>();
+  /** milliseconds each answer takes */ slow = 0;
   private ids = new Map<StoreKey, Map<string, Item>>();
   constructor(readonly goods: Goods, readonly english: Record<string, string> = {}) {}
   private list = (k: StoreKey): Item[] => this.goods[k] ?? [];

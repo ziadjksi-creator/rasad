@@ -20,12 +20,13 @@ export function shareOf(s: Snapshot): number {
 }
 
 export function UpdateCard({ status, poke }: { status: Snapshot; poke: () => void }) {
+  const [ending, setEnding] = useState(false);
   const first = Object.values(status.shelves).every((x) => !x.at);
   return (
     <section className="card up-card" aria-label="تقدم التحديث">
       <header>
         <b>{status.phase === 'names' ? 'البحث بالاسم في المتاجر التي بلا باركود' : first ? 'تجهيز المتاجر لأول مرة' : 'جارٍ تحديث الأسعار'}</b>
-        <button type="button" onClick={() => void api('/api/update', { stop: true }).then(poke)}><Square size={13} fill="currentColor" />إيقاف</button>
+        <button type="button" disabled={ending} onClick={() => { buzz(); setEnding(true); void api('/api/update', { stop: true }).then(() => { toast('توقف التحديث، والأسعار التي وصلت محفوظة'); poke(); }).catch((e: Error) => { setEnding(false); toast(e.message); }); }}>{ending ? <Loader2 size={14} className="spin" /> : <Square size={13} fill="currentColor" />}{ending ? 'يتوقف' : 'إيقاف'}</button>
       </header>
       <div className="bar"><i style={{ width: `${Math.round(shareOf(status) * 100)}%` }} /></div>
       {status.names && <p>{num(status.names.done)} من {num(status.names.total)} صنف</p>}

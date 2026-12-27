@@ -205,6 +205,42 @@ await ask('/api/shops', { off: [] });
 await ask('/api/lookup', { barcode: LOREAL.code });
 assert.ok(hits() > quiet0);
 
+// "Stop" stops at once, though the shops take their time, and nothing starts it again behind his back
+shops.slow = 6000;
+await ask('/api/update', { mode: 'full' });
+await page.locator('.up-card').waitFor();
+await page.waitForTimeout(700);
+const pressed = Date.now();
+await page.getByRole('button', { name: 'إيقاف' }).tap();
+await page.locator('.up-card').waitFor({ state: 'detached' });
+assert.ok(Date.now() - pressed < 2500, `stopped in ${Date.now() - pressed} ms`);
+shops.slow = 0;
+await page.reload();
+await page.locator('.pc').first().waitFor();
+await page.waitForTimeout(8500); // the engine looks for work six seconds after the start
+assert.equal((await ask('/api/status')).status.running, false, 'still stopped after opening the app again');
+await ask('/api/update', {});
+await a.settled();
+assert.deepEqual((await ask('/api/status')).status.last.failed, []);
+
+// The menu on a small screen: nothing squeezed, and the end of it within reach
+const size0 = page.viewportSize()!;
+await page.setViewportSize({ width: 360, height: 620 });
+await page.getByRole('button', { name: 'المزيد' }).tap();
+await page.locator('.menu').getByRole('button', { name: 'حذف كل البيانات' }).tap();
+const squeezed = await page.evaluate(() => [...document.querySelectorAll('.menu > *, .menu button')].filter((e) => e.scrollHeight > e.clientHeight + 1).map((e) => e.className || e.tagName));
+assert.deepEqual(squeezed, []);
+await page.locator('.menu > p').scrollIntoViewIfNeeded();
+assert.ok((await page.locator('.menu > p').boundingBox())!.y < 620);
+await shot('menu-end');
+await back();
+await page.setViewportSize({ width: 390, height: 770 });
+await page.getByRole('button', { name: 'المزيد' }).tap();
+await page.waitForTimeout(400);
+await shot('menu');
+await back();
+await page.setViewportSize(size0);
+
 // The Excel report
 const file = page.waitForEvent('download');
 await page.getByRole('button', { name: 'إكسيل', exact: true }).tap();

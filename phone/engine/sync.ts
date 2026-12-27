@@ -26,7 +26,7 @@ export interface SyncState {
   /** seconds each shop needed last time */ took: Partial<Record<StoreKey, number>>;
 }
 export const state: SyncState = { running: false, mode: 'prices', phase: null, startedAt: null, stores: {}, names: null, last: null, done: null, took: {} };
-interface Kept { last: Report | null; /** an update that was cut short */ open: { mode: Mode; at: string; left: StoreKey[] } | null; /** names still to be found when the app was closed */ names?: boolean; /** seconds each shop needed last time */ took?: Partial<Record<StoreKey, number>> }
+interface Kept { last: Report | null; /** an update that was cut short */ open: { mode: Mode; at: string; left: StoreKey[] } | null; /** names still to be found when the app was closed */ names?: boolean; /** when he last said stop, until something is begun again */ halted?: string | null; /** seconds each shop needed last time */ took?: Partial<Record<StoreKey, number>> }
 let kept: Kept = { last: null, open: null };
 let saved: Promise<unknown> = Promise.resolve();
 const keep = (p: Partial<Kept>): void => {
@@ -57,8 +57,9 @@ export const idle = (): Promise<void> => running ?? Promise.resolve();
 export const unfinished = (): boolean => Boolean(kept.open && Date.now() - Date.parse(kept.open.at) < 6 * 3600_000);
 
 export const namesLeft = (): boolean => Boolean(kept.names);
-/** He said stop: names wait for the next update. */
-export const halt = (): void => { stop(); if (kept.names) keep({ names: false }); };
+/** He said stop: nothing begins by itself until the next hour set for it, or until he asks. What was read stays read. */
+export const halt = (): void => { stop(); keep({ names: false, halted: new Date().toISOString() }); };
+export const halted = (): number => (kept.halted ? Date.parse(kept.halted) : 0);
 
 export interface Wish {
   /** `full` reads every shop from end to end; `prices` only those not read for three days */ mode?: Mode;
@@ -71,6 +72,7 @@ export function start(wish: Wish = {}): Promise<void> {
   if (hold.on) return Promise.resolve();
   if (running) return running;
   control = new AbortController();
+  if (kept.halted && !wish.only) keep({ halted: null });
   const mode = wish.mode ?? 'prices';
   const again = !wish.only && unfinished() && kept.open!.mode === mode ? kept.open! : null;
   running = run({ ...wish, mode }, mode === 'names' ? [] : wanted(again?.left ?? ORDER), again?.at ?? new Date().toISOString(), control.signal).finally(() => {
@@ -318,7 +320,9 @@ async function one(k: StoreKey, signal: AbortSignal): Promise<void> {
         if (!out) resolve();
       };
       w.onerror = (e) => reject(new Error(e.message));
+      signal.addEventListener('abort', () => resolve(), { once: true });
       w.onmessage = (ev: MessageEvent<FromMatcher>) => {
+        if (signal.aborted) return;
         const m = ev.data;
         if (m.t === 'failed') reject(new Error(m.error));
         else if (m.t === 'ready') void more();

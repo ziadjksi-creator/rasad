@@ -14,7 +14,7 @@ import { dropNames, liveStatus, look, lookup, near, warm } from './one';
 import { compare, ownPage, ownStatus, setVat, type Tab } from './own';
 import { parseText, type Parsed } from './parse-list';
 import { itemOf } from './shelf';
-import { halt, hold, idle, namesLeft, start, state, stop, unfinished, type Mode } from './sync';
+import { halt, halted, hold, idle, namesLeft, start, state, stop, unfinished, type Mode } from './sync';
 import { changes, forgetHistory, forgetWatch, historyOf, latestChange, reached, setWatch, watched, watchList, type Direction } from './watch';
 
 const snapshot = () => ({

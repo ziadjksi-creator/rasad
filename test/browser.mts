@@ -20,10 +20,11 @@ export async function openApp(shops: Shops, before?: (ctx: any) => Promise<void>
   const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, acceptDownloads: true, permissions: ['camera'], timezoneId: 'Asia/Riyadh', locale: 'ar-SA' });
   const errors: string[] = [];
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
-  await ctx.route((u: URL) => u.port !== String(PORT), (route: any) => {
+  await ctx.route((u: URL) => u.port !== String(PORT), async (route: any) => {
     const rq = route.request();
     if (rq.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     const a = shops.answer(rq.url(), rq.postData());
+    if (shops.slow) await new Promise((r) => setTimeout(r, shops.slow));
     return a ? route.fulfill({ status: a.status, contentType: 'application/json', body: a.body, headers: cors }) : route.abort();
   });
   const page = await ctx.newPage();
