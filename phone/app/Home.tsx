@@ -21,7 +21,7 @@ export function shareOf(s: Snapshot): number {
 
 export function UpdateCard({ status, poke }: { status: Snapshot; poke: () => void }) {
   const [ending, setEnding] = useState(false);
-  const first = Object.values(status.shelves).every((x) => !x.at);
+  const first = STORE_KEYS.some((k) => status.stores[k] && status.shelves[k] && !status.shelves[k].asks) && Object.values(status.shelves).every((x) => !x.at);
   return (
     <section className="card up-card" aria-label="تقدم التحديث">
       <header>
@@ -48,7 +48,7 @@ export function FirstRead({ status, poke }: { status: Snapshot; poke: () => void
   return (
     <section className="card first" aria-label="أول قراءة للمتاجر">
       <b>أسعار المتاجر لم تنزل على هاتفك بعد</b>
-      <p>تنزل وحدها على الواي فاي. على بيانات الجوال اضغط الزر، وأول مرة تستهلك حوالي 55 ميجا.</p>
+      <p>تنزل وحدها على الواي فاي. على بيانات الجوال اضغط الزر، وأول مرة قد تستهلك حتى 55 ميجا.</p>
       <button type="button" className="main" onClick={() => { buzz(); void api('/api/update', {}).then(poke).catch((e: Error) => toast(e.message)); }}><RefreshCw size={18} />نزّل الأسعار الآن</button>
     </section>
   );
@@ -204,7 +204,8 @@ export function Home({ status, kpis, poke, stock, setStock, onOpen, onScan, onOw
 
       {status.running && <UpdateCard status={status} poke={poke} />}
       <FirstRead status={status} poke={poke} />
-      {!status.running && Boolean(last?.failed.length) && <p className="warn"><AlertTriangle size={16} />تعذر تحديث {last!.failed.map((k) => STORES[k].name).join(' و')}. الأسعار المعروضة لها قديمة.<button type="button" onClick={() => update({}, 'بدأ التحديث')}>إعادة</button></p>}
+      {!status.running && status.expired.length > 0 && <p className="warn"><AlertTriangle size={16} />أسعار {status.expired.map((k) => STORES[k].name).join(' و')} مر عليها يومان، فلا تُعرض حتى تتحدث.<button type="button" onClick={() => update({}, 'بدأ التحديث')}>حدّث</button></p>}
+      {!status.running && !status.expired.length && Boolean(last?.failed.length) && <p className="warn"><AlertTriangle size={16} />تعذر تحديث {last!.failed.map((k) => STORES[k].name).join(' و')}. الأسعار المعروضة لها قديمة.<button type="button" onClick={() => update({}, 'بدأ التحديث')}>إعادة</button></p>}
 
       <div className="tiles">{tiles.map(([k, label, n, color]) => (
         <button key={k} type="button" aria-pressed={query.status === k} style={{ '--k': color } as CSSProperties} onClick={() => { buzz(6); setQuery((q) => ({ ...q, status: q.status === k ? 'all' : k })); }}><b>{num(n)}</b>{label}</button>

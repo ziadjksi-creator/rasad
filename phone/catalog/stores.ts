@@ -36,10 +36,20 @@ export interface Outcome {
   expected: number;
   since?: string;
 }
-export interface Source { codes: boolean; parallel: number; page: string; image: string; everyDays?: number; read(run: Run): Promise<Outcome>;
+export interface Source { codes: boolean; parallel: number; page: string; image: string; read(run: Run): Promise<Outcome>;
   /** prices alone, for these products only: a thousand a request */ prices?(shop: Shop, ids: string[], take: (list: Price[]) => void, progress: (share: number) => void): Promise<void>;
   /** the same for a handful, where `prices` cannot */ ask?(shop: Shop, ids: string[], take: (list: Price[]) => void): Promise<void>;
-  /** one barcode, asked of the shop itself: for a phone that has not read the shop yet */ find?(shop: Shop, code: string): Promise<Item | null> }
+  /** one barcode, asked of the shop itself: for a phone that has not read the shop yet */ find?(shop: Shop, code: string): Promise<Item | null>;
+  /** many barcodes at once: a short list needs no catalogue. `take` gets the barcodes that were asked, and what carries them */ seek?(shop: Shop, codes: string[], take: (codes: string[], items: Item[]) => void, progress: (share: number) => void): Promise<void>;
+  /** how many requests at a time for such small questions, when not `parallel` */ quick?: number }
+/** Barcodes in parts, a request or more for each part. */
+const inParts = async (codes: string[], size: number, n: number, one: (part: string[]) => Promise<Item[]>, take: (codes: string[], items: Item[]) => void, progress: (share: number) => void): Promise<void> => {
+  const parts = Array.from({ length: Math.ceil(codes.length / size) }, (_, i) => codes.slice(i * size, (i + 1) * size));
+  let done = 0;
+  await each(parts, n, async (part) => { take(part, (await one(part)).filter(good)); progress(++done / parts.length); });
+};
+/** As written, and with the zero some shops put before twelve digits or leave out. */
+const spellings = (codes: string[]): string[] => [...new Set(codes.flatMap((c) => { const bare = c.replace(/^0+/, ''); return bare.length === 13 ? [bare] : [c, bare, bare.padStart(13, '0')]; }))].filter(isCode);
 
 const money = (v: unknown): number => {
   const n = Math.round(Number(typeof v === 'string' ? v.replace(/<[^>]*>/g, ' ').replace(/[^\d.]/g, '') : v) * 100) / 100;
@@ -105,12 +115,11 @@ const darOut = (h: DarHit): boolean => (h.status ? h.status !== 'sale' : h.is_av
 const darItem = (h: DarHit): Item => item({
   i: String(h.id).replace(/_\w+$/, ''), n: clean(h.name), g: clean(h.brand).split(' - ')[0], p: darPrice(h), o: money(h.price), x: darOut(h) ? 1 : undefined,
   b: codesOf(h.skus || []), u: after('https://daralamirat.com.sa/ar/', h.url), m: after('https://cdn.salla.sa/onqKZz/', h.main_image) });
-const darAsk = async (shop: Shop, filter: string): Promise<DarHit[]> =>
-  (await shop.json<{ response?: { results?: DarHit[] } }>(`${DAR}&limit=4&filter=${filter}`, { headers: { Accept: 'application/json' } }, 8000)).response?.results ?? [];
+const darAsk = async (shop: Shop, filter: string, limit = 4): Promise<DarHit[]> =>
+  (await shop.json<{ response?: { results?: DarHit[] } }>(`${DAR}&limit=${limit}&filter=${filter}`, { headers: { Accept: 'application/json' } }, limit > 4 ? 20_000 : 8000)).response?.results ?? [];
 const sameCode = (b: string[] | undefined, code: string): boolean => Boolean(b?.some((x) => x.replace(/^0+/, '') === code.replace(/^0+/, '')));
 const dar: Source = {
-  // Its answers are heavy (32 MB for all of it), and it tells what changed: from end to end every ten days is enough
-  codes: true, parallel: 4, everyDays: 10, page: 'https://daralamirat.com.sa/ar/', image: 'https://cdn.salla.sa/onqKZz/',
+  codes: true, parallel: 4, page: 'https://daralamirat.com.sa/ar/', image: 'https://cdn.salla.sa/onqKZz/',
   async read({ shop, since, take, progress }) {
     const page = async (skip: number): Promise<{ hits: DarHit[]; found: number }> => {
       const d = await shop.json<{ response?: { results?: DarHit[]; found_documents?: number } }>(`${DAR}&limit=100&filter=lang:ar&sort=updated_at%20desc&skip=${skip}`, { headers: { Accept: 'application/json' } }, 30_000);
@@ -136,11 +145,12 @@ const dar: Source = {
     return { whole: !stop, expected: stop ? 0 : first.found, since: newest };
   },
   async ask(shop, ids, take) {
-    await each(ids, 4, async (i) => {
-      const h = (await darAsk(shop, `id:${encodeURIComponent(i)}_ar`))[0];
-      take([h ? asPrice(i, darPrice(h), money(h.price), darOut(h)) : { i, p: 0 }]);
+    await each(Array.from({ length: Math.ceil(ids.length / 50) }, (_, n) => ids.slice(n * 50, n * 50 + 50)), 4, async (part) => {
+      const got = new Map((await darAsk(shop, encodeURIComponent(`id:(${part.map((i) => `${i}_ar`).join(' ')})`), 100)).map((h) => [String(h.id), h]));
+      take(part.map((i) => { const h = got.get(`${i}_ar`); return h ? asPrice(i, darPrice(h), money(h.price), darOut(h)) : { i, p: 0 }; }));
     });
   },
+  seek: (shop, codes, take, progress) => inParts(codes, 25, 4, async (part) => (await darAsk(shop, `${encodeURIComponent(`skus:(${spellings(part).join(' ')})`)}&filter=lang:ar`, 100)).map(darItem), take, progress),
   async find(shop, code) {
     const h = (await darAsk(shop, `skus:${code}`)).find((x) => String(x.id).endsWith('_ar'));
     const x = h && darItem(h);
@@ -218,6 +228,10 @@ const whites: Source = {
     const d = await shop.json<{ hits?: WhitesHit[] }>(`https://${WHITES.app.toLowerCase()}-dsn.algolia.net/1/indexes/${WHITES.index}/query`, algoliaInit(WHITES, { query: code, hitsPerPage: 5, typoTolerance: false, attributesToRetrieve: WHITES_FIELDS, attributesToHighlight: [] }), 8000);
     return (d.hits || []).map(whitesItem).find((x) => good(x) && sameCode(x.b, code)) ?? null;
   },
+  seek: (shop, codes, take, progress) => inParts(codes, 16, 4, async (part) => { // fifty questions a request at most, and a barcode may be written three ways
+    const d = await shop.json<{ results?: { hits?: WhitesHit[] }[] }>(`https://${WHITES.app.toLowerCase()}-dsn.algolia.net/1/indexes/*/queries`, algoliaInit(WHITES, { requests: spellings(part).map((query) => ({ indexName: WHITES.index, query, hitsPerPage: 5, typoTolerance: false, attributesToRetrieve: WHITES_FIELDS, attributesToHighlight: [] })) }), 20_000);
+    return (d.results || []).flatMap((r) => (r.hits || []).map(whitesItem));
+  }, take, progress),
 };
 
 // --- Care Outlet (Zid): its published interface for shopping agents, https://ucp.dev -----------------
@@ -257,13 +271,15 @@ const care: Source = {
   async ask(shop, ids, take) {
     // Ten a request is what the shop allows here
     await each(Array.from({ length: Math.ceil(ids.length / 10) }, (_, i) => ids.slice(i * 10, i * 10 + 10)), 3, async (part) => {
-      const got = new Map(careItems((await shop.json<UcpAnswer>(`${UCP}/lookup`, ucpInit({ ids: part }), 12_000)).products || []).map((x) => [x.i, x]));
+      const got = new Map(careItems((await shop.json<UcpAnswer>(`${UCP}/lookup`, ucpInit({ ids: part }), 20_000)).products || []).map((x) => [x.i, x]));
       take(part.map((i) => { const x = got.get(i); return x ? asPrice(i, x.p, x.o ?? 0, Boolean(x.x)) : { i, p: 0 }; }));
     });
   },
   async find(shop, code) {
     return careItems((await shop.json<UcpAnswer>(CARE, ucpInit({ query: code, pagination: { limit: 5 } }), 9000)).products || []).find((x) => sameCode(x.b, code)) ?? null;
   },
+  quick: 8,
+  seek: (shop, codes, take, progress) => inParts(codes, 1, 8, async ([code]) => careItems((await shop.json<UcpAnswer>(CARE, ucpInit({ query: code, pagination: { limit: 5 } }), 15_000)).products || []), take, progress),
 };
 
 // --- Lemon Pharmacy ---------------------------------------------------------------------------------
@@ -297,16 +313,25 @@ const lemon: Source = {
 // --- Boots ------------------------------------------------------------------------------------------
 export const BOOTS: Index = { app: 'LQE0C6VCY3', key: 'f12de14eaa992a4ae3a13f40b61c3978', index: 'bp_prod_sa_ar' };
 interface BootsHit { sku?: string; title?: string; attr_aims_barcode?: string; attr_brand_full_name?: string; final_price?: number; original_price?: number; in_stock?: number; url?: string; media?: { url?: string }[] }
+const BOOTS_FIELDS = ['sku', 'title', 'attr_aims_barcode', 'attr_brand_full_name', 'final_price', 'original_price', 'in_stock', 'url', 'media'];
+const bootsItem = (h: BootsHit): Item => item({
+  i: String(h.sku), n: clean(h.title), a: slug(h.url).replace(/^buy /, ''), g: clean(h.attr_brand_full_name), p: money(h.final_price), o: money(h.original_price), x: h.in_stock === 0 ? 1 : undefined,
+  b: codesOf(h.attr_aims_barcode), u: h.url?.replace(/^\/ar\//, ''), m: after('https://media.alshaya.com/', h.media?.[0]?.url?.split('?')[0]) });
 const boots: Source = {
   codes: true, parallel: 3, page: 'https://sa.boots.com/ar/', image: 'https://media.alshaya.com/',
   async read({ shop, take, progress }) {
-    const r = await readAll<BootsHit>(shop, BOOTS, { by: 'final_price', cap: 2000, ladder: [0, 40, 100, 1e7], fields: ['sku', 'title', 'attr_aims_barcode', 'attr_brand_full_name', 'final_price', 'original_price', 'in_stock', 'url', 'media'] }, (hits) => take(hits.map((h) => item({
-      i: String(h.sku), n: clean(h.title), a: slug(h.url).replace(/^buy /, ''), g: clean(h.attr_brand_full_name), p: money(h.final_price), o: money(h.original_price), x: h.in_stock === 0 ? 1 : undefined,
-      b: codesOf(h.attr_aims_barcode), u: h.url?.replace(/^\/ar\//, ''), m: after('https://media.alshaya.com/', h.media?.[0]?.url?.split('?')[0]),
-    })).filter(good)), progress);
+    const r = await readAll<BootsHit>(shop, BOOTS, { by: 'final_price', cap: 2000, ladder: [0, 40, 100, 1e7], fields: BOOTS_FIELDS }, (hits) => take(hits.map(bootsItem).filter(good)), progress);
     return { whole: true, expected: r.expected };
   },
   prices: byObjects<BootsHit & { objectID: string }>(BOOTS, ['final_price', 'original_price', 'in_stock'], (h) => asPrice(h.objectID, money(h.final_price), money(h.original_price), h.in_stock === 0)),
+  async find(shop, code) {
+    let x: Item | null = null;
+    await boots.seek!(shop, [code], (_, items) => { x = items[0] ?? null; }, () => undefined);
+    return x;
+  },
+  // The barcode is a number there: found by filter, not by words
+  seek: (shop, codes, take, progress) => inParts(codes, 50, 3, async (part) => (await shop.json<{ hits?: BootsHit[] }>(`https://${BOOTS.app.toLowerCase()}-dsn.algolia.net/1/indexes/${BOOTS.index}/query`,
+    algoliaInit(BOOTS, { query: '', filters: part.map((c) => `attr_aims_barcode=${Number(c)}`).join(' OR '), hitsPerPage: 200, attributesToRetrieve: BOOTS_FIELDS, attributesToHighlight: [] }), 20_000)).hits?.map(bootsItem) ?? [], take, progress),
 };
 
 export const SOURCES: Partial<Record<StoreKey, Source>> = { daralamirat: dar, niceone: nice, nahdi, careoutlet: care, whites, united, lemon, boots };

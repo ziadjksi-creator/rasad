@@ -48,6 +48,15 @@ for (const { product, record } of rows.slice(1)) {
   }
 }
 assert.ok(sure > 500, `only ${sure} sure prices`);
+// A list this short asks for its own items: no shop with barcodes is read whole, and what a shop lacks is said to be absent
+{
+  const { shelves } = (await ask('/api/status')).status;
+  for (const k of ['daralamirat', 'careoutlet', 'whites', 'boots']) assert.ok(shelves[k].asks && shelves[k].n <= shops.goods[k as 'boots']!.length, k);
+  assert.ok(!shelves.nahdi.asks);
+  assert.equal(view.record.stores.boots.found, false);
+  const goods = Object.fromEntries((['daralamirat', 'careoutlet', 'whites', 'boots'] as const).map((k) => [k, new Set(shops.goods[k]!.map((x) => x.b![0]))]));
+  for (const { product, record } of rows) for (const k of ['daralamirat', 'careoutlet', 'whites', 'boots'] as const) assert.equal(record.stores[k]?.found, goods[k].has(product.id), `${product.id} in ${k}`);
+}
 
 // The next update asks for the prices alone, and sees what moved
 for (const x of shops.goods.nahdi!) if (x.i === '100009001') x.p = 9.95;
@@ -69,7 +78,23 @@ assert.equal(JSON.stringify(shops.asked), asked);
 assert.match(await page.locator('.pc').first().innerText(), /9\.95[\s\S]*النهدي/);
 await noSideScroll('home');
 await shot('home');
-if (GATE) await done();
+if (GATE) {
+  // The same in a list too long for that: the shops are read whole, and answer the same
+  assert.deepEqual(a.errors, []);
+  await a.close();
+  const b = await openApp(town());
+  const LONG = CSV.replace('list.csv', 'long.csv');
+  fs.writeFileSync(LONG, `${fs.readFileSync(CSV, 'utf8')}\n${Array.from({ length: 1200 }, (_, i) => `${7000000000000 + i},صنف خاص رقم ${i},5,3,مورد أ,1`).join('\n')}`);
+  await b.page.locator('input[type=file]').first().setInputFiles(LONG);
+  await b.page.locator('.pc').first().waitFor();
+  assert.deepEqual((await b.settled(120)).done.failed, []);
+  assert.deepEqual(prices((await b.ask(`/api/product?id=${LOREAL.code}`)).record), EXPECTED);
+  assert.ok(!(await b.ask('/api/status')).status.shelves.whites.asks);
+  assert.deepEqual(b.errors, []);
+  await b.close();
+  console.log('gate OK');
+  process.exit(0);
+}
 
 // A shop that refuses keeps its old prices, says so, and is asked again
 shops.down.add('whites');
@@ -417,7 +442,32 @@ await mobile.shot('mobile-data');
 await mobile.page.locator('.first .main').tap();
 await mobile.settled();
 await mobile.page.locator('.first').waitFor({ state: 'detached' });
-assert.equal(Object.keys(mobile.shops.asked).length, 8);
+// Without a list only the shops that cannot be asked for a barcode are read
+assert.deepEqual(Object.keys(mobile.shops.asked).sort(), ['lemon', 'nahdi', 'niceone', 'united']);
+// His case: three shops, a short list, 5G. A handful of requests, and the second time fewer
+await mobile.ask('/api/shops', { off: ['nahdi', 'united', 'lemon', 'niceone', 'boots'] });
+await mobile.ask('/api/import', { text: fs.readFileSync(CSV, 'utf8').split('\n').slice(1).map((l) => l.split(',').slice(0, 2).join(' ')).join('\n'), mode: 'merge' });
+await mobile.ask('/api/update', {});
+await mobile.settled();
+const once = { ...mobile.shops.asked };
+assert.ok(once.daralamirat <= 10 && once.whites <= 18 && once.careoutlet <= 241, JSON.stringify(once));
+await mobile.ask('/api/update', {});
+await mobile.settled();
+const twice = { ...mobile.shops.asked };
+assert.ok(twice.daralamirat - once.daralamirat <= 4 && twice.whites - once.whites <= 2 && twice.careoutlet - once.careoutlet <= 13, JSON.stringify([once, twice]));
+assert.equal((await mobile.ask('/api/home')).kpis.waiting, 0);
+// Prices two days old are not shown, until they are asked for again
+await mobile.page.evaluate(() => new Promise<void>((ok) => { const q = indexedDB.open('rasad-cat'); q.onsuccess = () => { const s = q.result.transaction('kv', 'readwrite').objectStore('kv'); const g = s.get('price:whites'); g.onsuccess = () => { s.put({ ...g.result, priced: new Date(Date.now() - 49 * 3600_000).toISOString() }, 'price:whites').onsuccess = () => ok(); }; }; }));
+await mobile.page.reload();
+await mobile.page.locator('.warn').waitFor();
+assert.match(await mobile.page.locator('.warn').innerText(), /وايتس/);
+await mobile.shot('expired');
+const old = (await mobile.ask(`/api/product?id=${LOREAL.code}`)).record.stores;
+assert.ok(!old.whites && old.daralamirat.price === 13.57);
+await mobile.page.locator('.warn button').tap();
+await mobile.settled();
+await mobile.page.locator('.warn').waitFor({ state: 'detached' });
+assert.equal((await mobile.ask(`/api/product?id=${LOREAL.code}`)).record.stores.whites.price, 24.27);
 await mobile.close();
 
 // The phone's clock with the app closed: the same pages without a screen, asked by PriceJobService
@@ -429,9 +479,9 @@ const night = await openApp(town(), async (ctx) => {
 });
 const report = JSON.parse(await night.page.evaluate(() => (window as any).__report));
 assert.ok(report && !report.error, JSON.stringify(report));
-assert.ok(Object.keys(night.shops.asked).length === 8);
+assert.equal(Object.keys(night.shops.asked).length, 4);
 const nightly = await night.page.evaluate(() => new Promise<any>((ok) => { const q = indexedDB.open('rasad-cat'); q.onsuccess = () => { const g = q.result.transaction('kv').objectStore('kv').get('sync'); g.onsuccess = () => ok(g.result); }; }));
-assert.ok(nightly.last.prices > 1000 && nightly.open === null, JSON.stringify(nightly));
+assert.ok(nightly.last.prices > 500 && nightly.open === null, JSON.stringify(nightly));
 assert.equal(await night.page.evaluate(() => document.querySelectorAll('.nav').length), 0, 'no screen is drawn');
 assert.deepEqual(night.errors, []);
 await night.close();

@@ -68,9 +68,10 @@ async function start(job: boolean): Promise<void> {
   setTimeout(look, book.n ? 6000 : 1200); // the screen first
   setInterval(look, 60_000);
 }
-const empty = (): boolean => READ.some((k) => !book.off.has(k) && !book.shelves[k].at);
+const empty = (): boolean => READ.some((k) => !book.off.has(k) && !book.known(k));
 /** An update that is due, one that was cut short, or the very first reading of the shops. */
 function look(): void {
+  if (!state.running && book.expire()) book.count();
   if (!state.running && namesLeft() && !unfinished() && !due()) return update('names'); // needs no network
   if (state.running || (!wifi && autoNow().wifi)) return;
   if (halted() && !due()) return; // he said stop

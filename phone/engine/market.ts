@@ -85,7 +85,7 @@ export function market(): Market {
     let n = 0;
     for (let i = 0; i < book.n; i++) {
       const a = at[i];
-      if (a < 0 || shelf.flags[a] & LEFT || !shelf.price[a]) continue;
+      if (a < 0 || shelf.flags[a] & LEFT || !shelf.price[a] || book.gone(s, a)) continue;
       found++;
       if (shelf.old[a] > shelf.price[a]) discounted++;
       if (shelf.flags[a] & OUT) { out++; continue; }

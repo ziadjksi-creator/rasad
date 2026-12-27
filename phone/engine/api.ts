@@ -18,8 +18,8 @@ import { halt, halted, hold, idle, namesLeft, start, state, stop, unfinished, ty
 import { changes, forgetHistory, forgetWatch, historyOf, latestChange, reached, setWatch, watched, watchList, type Direction } from './watch';
 
 const snapshot = () => ({
-  ...state, seq: book.seq, auto: autoNow(), nextAt: nextAt(), total: book.n, hasStock: Boolean(book.qty), off: [...book.off], byNameToo: book.byNameToo, project: projects().list.find((p) => p.id === projects().current)?.name ?? '', lists: projects().list.length,
-  shelves: Object.fromEntries(READ.map((k) => { const s = book.shelves[k]; return [k, { n: s.n, at: s.at || null, priced: s.priced || null }]; })),
+  ...state, seq: book.seq, auto: autoNow(), nextAt: nextAt(), total: book.n, hasStock: Boolean(book.qty), off: [...book.off], expired: [...book.expired].filter((k) => !book.off.has(k)), byNameToo: book.byNameToo, project: projects().list.find((p) => p.id === projects().current)?.name ?? '', lists: projects().list.length,
+  shelves: Object.fromEntries(READ.map((k) => { const s = book.shelves[k]; return [k, { n: s.n, at: s.at || (book.asksOnly(k) && s.priced) || null, priced: s.priced || null, /** only asked about his items */ asks: book.asksOnly(k) }]; })),
 });
 export type Snapshot = ReturnType<typeof snapshot>;
 const pick = (q: Query): Int32Array => book.select(q, q.brand !== undefined ? brandsNow().of : undefined);

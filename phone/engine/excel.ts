@@ -34,7 +34,7 @@ function rowOf(i: number, vat: number, shops: StoreKey[]): Row {
     else {
       const s = book.shelves[k];
       const a = book.links[k].at[i];
-      if (a < 0 || s.flags[a] & LEFT || !s.price[a]) return 0;
+      if (a < 0 || s.flags[a] & LEFT || !s.price[a] || book.gone(k, a)) return 0;
       if (s.offers[a]) notes.push(`${STORES[k].name}: ${s.offers[a]}`);
       if (book.links[k].sure[i] < SURE_PCT) { notes.push(`${STORES[k].name} تقريبي ${(s.price[a] / 100).toFixed(2)}`); return 0; }
       if (s.flags[a] & OUT) { notes.push(`${STORES[k].name} نفد ${(s.price[a] / 100).toFixed(2)}`); return 0; }

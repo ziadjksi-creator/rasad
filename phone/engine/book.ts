@@ -18,6 +18,12 @@ export const READ = STORE_KEYS.filter((k) => SOURCES[k]);
 export const BY_CODE = READ.filter((k) => SOURCES[k]!.codes);
 export const BY_NAME = READ.filter((k) => !SOURCES[k]!.codes);
 const CHUNK = 4000;
+/** Up to here a shop is asked about his items themselves; above it reading the whole shop is quicker. */
+const SHORT = 1000;
+/** A price is shown for this long. */
+const GOOD_FOR = 48 * 3600_000;
+/** `tried` of an item whose barcode was asked of the shop itself, and is not there. */
+export const ASKED = 2;
 const BARCODE = 100;
 /** As sure as he is: he looked at it and said so. */
 export const VOUCHED = 99;
@@ -69,6 +75,27 @@ class Book {
     this.off = new Set(list);
     await kvSet('off', list);
     this.count();
+  }
+
+  /** This shop is only asked about the items of the list, its catalogue is not read. */
+  asksOnly(k: StoreKey): boolean { return this.n <= SHORT && Boolean(SOURCES[k]?.seek); }
+  /** Not linked, and nobody asked the shop yet. */
+  private open(i: number, k: StoreKey): boolean { return this.links[k].tried[i] !== ASKED && !this.shelves[k].at && Boolean(SOURCES[k]!.codes); }
+  /** Shops whose prices are two days old: better none than those, until they are asked again. */ expired = new Set<StoreKey>();
+  /** Looked at by the clock. True when something changed. */
+  expire(): boolean {
+    const now = new Set(READ.filter((k) => this.shelves[k].n > 0 && this.shelves[k].priced && Date.now() - Date.parse(this.shelves[k].priced) > GOOD_FOR));
+    const same = now.size === this.expired.size && [...now].every((k) => this.expired.has(k));
+    this.expired = now;
+    return !same;
+  }
+  gone(k: StoreKey, at: number): boolean { return this.expired.has(k) && !this.asked.has(`${k}:${at}`); }
+  /** Everything there is to know for this list is here. */
+  known(k: StoreKey): boolean {
+    if (this.shelves[k].at) return true;
+    if (!this.asksOnly(k)) return false;
+    for (let i = 0; i < this.n; i++) if (this.links[k].at[i] < 0 && this.open(i, k)) return false;
+    return true;
   }
 
   get n(): number { return this.ids.length; }
@@ -235,7 +262,7 @@ class Book {
         const ok = at >= 0 && !this.refused(i, k, at);
         l.at[i] = ok ? at : -1;
         l.sure[i] = ok ? BARCODE : 0;
-        l.tried[i] = 1;
+        if (ok || l.tried[i] !== ASKED) l.tried[i] = 1;
       }
     }
   }
@@ -296,10 +323,11 @@ class Book {
     if (BY_HAND.includes(k)) return byHand(k, id, isPlaceholder(this.names[i], id) ? this.titles(i)[0] ?? '' : this.names[i]);
     const s = this.shelves[k];
     const l = this.links[k];
-    if (!s?.n) return this.loose.get(id)?.[k] ?? null;
+    if (!s?.n) return this.loose.get(id)?.[k] ?? (l.tried[i] === ASKED && SOURCES[k]!.codes ? nothing(k, s.priced) : null);
     const at = l.at[i];
     // Not looked for yet, a shop read only in part, or no name to look with: none of these is "not there"
-    if (at < 0 && (!l.tried[i] || !s.at || (!SOURCES[k]!.codes && this.nameless(i)))) return null;
+    if (at < 0 && (!l.tried[i] || (SOURCES[k]!.codes ? this.open(i, k) : !s.at) || (!SOURCES[k]!.codes && this.nameless(i)))) return null;
+    if (at >= 0 && this.gone(k, at)) return null;
     if (at < 0 || s.flags[at] & LEFT || !s.price[at]) return nothing(k, s.priced);
     const r = resultOf(s, at, l.sure[i]);
     r.scrapedAt = this.asked.get(`${k}:${at}`) ?? r.scrapedAt;
@@ -330,6 +358,7 @@ class Book {
   low = new Int32Array(0); high = new Int32Array(0); lowAt = new Uint8Array(0); found = new Uint8Array(0);
   /** 1: decided by sure, buyable prices; 2: has an approximate match; 4: not looked for everywhere yet */ marks = new Uint8Array(0);
   count(): void {
+    this.expire();
     const n = this.n;
     const low = new Int32Array(n);
     const high = new Int32Array(n);
@@ -359,7 +388,7 @@ class Book {
       const shelf = this.shelves[k];
       const { at, sure, tried } = this.links[k];
       if (!shelf.n) {
-        for (let i = 0; i < n; i++) marks[i] |= 4;
+        for (let i = 0; i < n; i++) if (!SOURCES[k]!.codes || this.open(i, k)) marks[i] |= 4;
         for (const [id, got] of this.loose) {
           const i = got[k]?.found ? this.find(id) : -1;
           if (i >= 0) put(i, Math.round(got[k]!.price! * 100), s, true);
@@ -368,7 +397,8 @@ class Book {
       }
       for (let i = 0; i < n; i++) {
         const a = at[i];
-        if (a < 0) { if (!tried[i]) marks[i] |= 4; continue; }
+        if (a < 0) { if (!tried[i] || (SOURCES[k]!.codes && this.open(i, k))) marks[i] |= 4; continue; }
+        if (this.gone(k, a)) { marks[i] |= 4; continue; }
         const p = shelf.price[a];
         if (!p || shelf.flags[a] & LEFT) continue;
         const certain = sure[i] >= SURE_PCT;

@@ -49,8 +49,11 @@ export class Shops {
         const all = this.list(kind.store);
         return ok({ hits: all.slice(from, from + 1000).map(hit), nbHits: all.length, ...(from + 1000 < all.length ? { cursor: String(from + 1000) } : {}) });
       }
+      if (path === 'query' && d.filters) return ok({ hits: this.list(kind.store).filter((x) => x.b?.some((c) => d.filters.split(' OR ').includes(`attr_aims_barcode=${Number(c)}`))).map(hit) });
       if (path === 'query') return ok({ nbHits: this.list(kind.store).length, hits: d.hitsPerPage ? this.list(kind.store).filter((x) => x.b?.includes(d.query)).map(hit) : [] });
-      return ok({ results: d.requests.map((r: { params: string }) => {
+      if (d.requests.length > 50) return { status: 400, body: 'Too many queries' };
+      return ok({ results: d.requests.map((r: { params: string; query?: string }) => {
+        if (r.query) return { hits: this.list(kind.store).filter((x) => x.b?.includes(r.query!)).map(hit) };
         const p = new URLSearchParams(r.params);
         const [lo, hi] = (JSON.parse(p.get('numericFilters') || '[]') as string[]).map((f) => Number(f.split(/[<>]=?/)[1]));
         const f = p.get('filters');
@@ -63,7 +66,8 @@ export class Shops {
       if (!enter('daralamirat')) return closed;
       const f = url.searchParams.get('filter') || '';
       const all = this.list('daralamirat');
-      const got = f.startsWith('id:') ? all.filter((x) => `${x.i}_ar` === f.slice(3)) : f.startsWith('skus:') ? all.filter((x) => x.b?.includes(f.slice(5))) : all;
+      const many = new Set(f.slice(f.indexOf(':') + 1).replace(/[()]/g, '').split(' '));
+      const got = f.startsWith('id:') ? all.filter((x) => many.has(`${x.i}_ar`)) : f.startsWith('skus:') ? all.filter((x) => x.b?.some((c) => many.has(c))) : all;
       const skip = Number(url.searchParams.get('skip') || 0);
       return ok({ response: { found_documents: got.length, results: got.slice(skip, skip + Number(url.searchParams.get('limit'))).map((x) => ({ id: `${x.i}_ar`, name: x.n, brand: x.g, skus: x.b, price: x.o ?? x.p, sale_price: x.o ? x.p : 0, is_available: !x.x, url: `https://daralamirat.com.sa/ar/${x.u ?? ''}`, updated_at: DAY })) } });
     }

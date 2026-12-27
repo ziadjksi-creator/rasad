@@ -75,6 +75,26 @@ try {
   await sleep(5); shot('2-after-update');
   say(`after self-update: ${await version()}`);
 
+  // A short list and three shops, from nothing: 304 barcodes that Whites and Nice One sell
+  await ask('/api/shops', { off: ['nahdi', 'united', 'lemon', 'niceone', 'boots', 'dawaa', 'sephora', 'amazon', 'noon'] });
+  const few: any[] = [];
+  for (let from = 1500; from < 90_000 && few.length < 304; from += 7500) {
+    const d: any = await fetch('https://e49bsrdt7i-dsn.algolia.net/1/indexes/*/queries', { method: 'POST', headers: { 'X-Algolia-Application-Id': 'E49BSRDT7I', 'X-Algolia-API-Key': 'cd880ab2b70d0c7d0dc6c334a106ccde' },
+      body: JSON.stringify({ requests: [{ indexName: 'prod_products_data_web_replica', params: `query=&hitsPerPage=300&attributesToRetrieve=barcodes,ar.name&attributesToHighlight=&numericFilters=${encodeURIComponent(JSON.stringify([`product_id>=${from}`, `product_id<${from + 1500}`]))}` }] }) }).then((r) => r.json());
+    few.push(...(d.results?.[0]?.hits ?? []).filter((h: any) => /^\d{12,13}$/.test(h.barcodes?.[0]) && h.ar?.name).slice(0, Math.min(60, 304 - few.length)));
+  }
+  const smooth = `(async(s)=>{const f=[];let last=performance.now();const end=last+s*1000;await new Promise(d=>{const g=t=>{f.push(t-last);last=t;t<end?requestAnimationFrame(g):d()};requestAnimationFrame(g)});return {fps:Math.round(f.length/s),freezes:f.filter(x=>x>100).length,worst:Math.round(Math.max(...f))}})`;
+  say(`short list: ${JSON.stringify(await ask('/api/import', { text: few.map((h) => `${h.barcodes[0]}\t${String(h.ar.name).replace(/\s+/g, ' ')}`).join('\n'), mode: 'replace' }))}`);
+  await settled(300, 'short list');
+  for (const mode of ['full', 'prices']) {
+    await ask('/api/update', { mode });
+    const flow = await ev(smooth + '(4)');
+    const s = await settled(300, 'short update');
+    say(`short list ${mode}: ${JSON.stringify(s.done)}, each shop ${JSON.stringify(s.took)}, screen meanwhile ${JSON.stringify(flow)}`);
+  }
+  say(`short list result: ${JSON.stringify((await ask('/api/home')).kpis)}`); shot('2a-short');
+  await ask('/api/shops', { off: [] });
+  await sleep(5);
   // Every shop, from end to end, for the first time. Right after boot the emulator is on mobile data: then it waits for a word
   await sleep(45);
   const kind = await ev('navigator.connection&&navigator.connection.type');

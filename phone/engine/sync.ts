@@ -6,10 +6,10 @@ import type { StoreKey } from '../types';
 import { each, Shop, Stopped } from '../catalog/http';
 import { SURE } from '../catalog/match';
 import { calm } from './calm';
-import { SOURCES, type Price } from '../catalog/stores';
+import { isCode, SOURCES, type Item, type Price } from '../catalog/stores';
 import { textAt } from '../catalog/pack';
 import { catGet, catSet } from '../storage';
-import { book, BY_CODE, BY_NAME, isPlaceholder, VOUCHED } from './book';
+import { ASKED, book, BY_CODE, BY_NAME, isPlaceholder, VOUCHED } from './book';
 import type { FromMatcher, Hit, Job, ToMatcher } from './match.worker';
 import { LEFT, reprice, ShelfWriter } from './shelf';
 
@@ -26,7 +26,7 @@ export interface SyncState {
   /** seconds each shop needed last time */ took: Partial<Record<StoreKey, number>>;
 }
 export const state: SyncState = { running: false, mode: 'prices', phase: null, startedAt: null, stores: {}, names: null, last: null, done: null, took: {} };
-interface Kept { last: Report | null; /** an update that was cut short */ open: { mode: Mode; at: string; left: StoreKey[] } | null; /** names still to be found when the app was closed */ names?: boolean; /** when he last said stop, until something is begun again */ halted?: string | null; /** seconds each shop needed last time */ took?: Partial<Record<StoreKey, number>> }
+interface Kept { last: Report | null; /** an update that was cut short */ open: { mode: Mode; at: string; left: StoreKey[] } | null; /** names still to be found when the app was closed */ names?: boolean; /** when he last said stop, until something is begun again */ halted?: string | null; /** seconds each shop needed last time */ took?: Partial<Record<StoreKey, number>>; /** when each shop was last asked for the barcodes it did not have */ sought?: Partial<Record<StoreKey, string>> }
 let kept: Kept = { last: null, open: null };
 let saved: Promise<unknown> = Promise.resolve();
 const keep = (p: Partial<Kept>): void => {
@@ -46,7 +46,9 @@ export const ORDER: StoreKey[] = ['careoutlet', 'boots', 'lemon', 'whites', 'dar
 /** Those he has turned on. */
 const wanted = (list: StoreKey[]): StoreKey[] => list.filter((k) => !book.off.has(k));
 /** A shop is read from end to end this often, to find what is new in it; in between only prices are asked. */
-const FULL_EVERY = 3;
+const FULL_EVERY = 2;
+/** Barcodes a shop did not have are asked again after this many hours. */
+const AGAIN = 20;
 const SURE_PCT = Math.round(SURE * 100);
 
 let control: AbortController | null = null;
@@ -152,14 +154,15 @@ async function run(wish: Wish & { mode: Mode }, stores: StoreKey[], startedAt: s
 /** One shop. Answers which prices moved. */
 async function read(k: StoreKey, { mode, only, light }: Wish, now: string, signal: AbortSignal, progress: (share: number) => void): Promise<{ at: ArrayLike<number>; was: ArrayLike<number>; prices: number; fresh: number }> {
   const src = SOURCES[k]!;
+  if (book.asksOnly(k)) return askOnly(k, { mode, only }, now, signal, progress);
   const shelf = book.shelves[k];
   const shop = new Shop(k, src.parallel, signal, 60, 30_000, 5, calm);
-  const old = !shelf.at || Date.parse(now) - Date.parse(shelf.at) > (src.everyDays ?? FULL_EVERY) * 86400_000;
+  const old = !shelf.at || Date.parse(now) - Date.parse(shelf.at) > FULL_EVERY * 86400_000;
   const whole = !shelf.at || (!only && (mode === 'full' || (old && !light)));
   const { at } = book.links[k];
   const linked = [...new Set(only ? only.map((i) => at[i]) : at)].filter((a) => a >= 0 && !(shelf.flags[a] & LEFT));
   // A few: asked one by one where a shop has no way to ask for a thousand
-  const ask = src.prices ?? (only && src.ask && linked.length <= 600 ? src.ask : null);
+  const ask = src.prices ?? (only && src.ask && linked.length <= 2000 ? src.ask : null);
   if (!whole && ask) {
     const places = new Map(linked.map((a) => [textAt(shelf.ids, a), a]));
     const moves = { at: [] as number[], was: [] as number[] };
@@ -181,6 +184,54 @@ async function read(k: StoreKey, { mode, only, light }: Wish, now: string, signa
   book.linkVouched([k]);
   await book.saveShelf(k, true);
   return { at: moves.at, was: moves.was, prices: w.taken, fresh: moves.fresh };
+}
+/** A short list: today's price of what is linked, and the other barcodes asked of the shop itself. Its catalogue is never read. */
+async function askOnly(k: StoreKey, { mode, only }: Pick<Wish, 'mode' | 'only'>, now: string, signal: AbortSignal, progress: (share: number) => void): Promise<{ at: ArrayLike<number>; was: ArrayLike<number>; prices: number; fresh: number }> {
+  const src = SOURCES[k]!;
+  const shop = new Shop(k, src.quick ?? src.parallel, signal, 0, 30_000, 4);
+  const shelf = book.shelves[k];
+  const l = book.links[k];
+  const mine = only ?? Array.from({ length: book.n }, (_, i) => i);
+  const here = (i: number): boolean => l.at[i] >= 0 && !(shelf.flags[l.at[i]] & LEFT);
+  const linked = [...new Set(mine.filter(here).map((i) => l.at[i]))];
+  const places = new Map(linked.map((a) => [textAt(shelf.ids, a), a]));
+  const moves = { at: [] as number[], was: [] as number[] };
+  const again = Boolean(only) || mode === 'full' || !(Date.now() - Date.parse(kept.sought?.[k] ?? '') < AGAIN * 3600_000);
+  const lost = mine.filter((i) => !here(i) && (again || l.tried[i] !== ASKED));
+  const byCode = new Map<string, number[]>();
+  for (const i of lost) { const c = book.ids[i].trim(); if (isCode(c)) byCode.set(c, [...(byCode.get(c) ?? []), i]); else l.tried[i] = ASKED; }
+  const all = linked.length + byCode.size || 1;
+  const found: Item[] = [];
+  const gone: number[] = [];
+  try {
+    let done = 0;
+    const take = (list: Price[]): void => { reprice(shelf, places, list, moves); progress((done += list.length) / all); };
+    if (places.size) await (src.prices ? src.prices(shop, [...places.keys()], take, () => undefined) : src.ask!(shop, [...places.keys()], take));
+    // One that left the shop may be there under a new number
+    for (const a of linked) if (shelf.flags[a] & LEFT) for (const i of mine) if (l.at[i] === a && isCode(book.ids[i])) byCode.set(book.ids[i], [...(byCode.get(book.ids[i]) ?? []), i]);
+    if (byCode.size) await src.seek!(shop, [...byCode.keys()], (codes, items) => {
+      found.push(...items);
+      for (const c of codes) gone.push(...byCode.get(c)!);
+    }, (s) => progress((linked.length + s * byCode.size) / all));
+    if (!only) keep({ sought: again ? { ...kept.sought, [k]: now } : kept.sought });
+  } finally {
+    // Stopped or cut off half way: what came is kept, and the rest is asked next time
+    if (state.running && l === book.links[k]) {
+      const wanted = new Set([...byCode.keys()].map((c) => Number(c)));
+      const items = [...new Map(found.filter((x) => x.b?.some((c) => wanted.has(Number(c)))).map((x) => [x.i, x])).values()];
+      if (items.length) {
+        const w = new ShelfWriter(shelf);
+        w.take(items);
+        book.shelves[k] = w.finish(false, now, shelf.since).shelf;
+      } else if (!only) shelf.priced = now;
+      if (only) for (const a of linked) book.asked.set(`${k}:${a}`, now);
+      for (const i of gone) l.tried[i] = ASKED;
+      book.linkCodes([k]);
+      await book.saveShelf(k, items.length > 0 || !shelf.at);
+    }
+  }
+  if (signal.aborted) throw new Stopped('stopped');
+  return { ...moves, prices: linked.length + found.length, fresh: 0 };
 }
 /** The first time takes minutes in a big shop: what has come is kept every half minute, so closing the app loses little. */
 async function firstRead(k: StoreKey, shop: Shop, now: string, signal: AbortSignal, progress: (share: number) => void): Promise<{ at: number[]; was: number[]; prices: number; fresh: number }> {

@@ -41,7 +41,7 @@ export function StoresScreen({ status, kpis, poke, onClose, background }: { stat
           const t = tests?.find((x) => x.store === k);
           return (
             <li key={k} data-off={status.off.includes(k) || undefined}><Avatar store={k} /><span><b>{STORES[k].name}</b>
-              <small>{status.off.includes(k) ? 'متوقف' : BY_HAND.includes(k) ? 'موقعهم لا يسمح بالقراءة الآلية، تأخذ سعره بيدك من صفحة الصنف' : s?.at ? `${num(s.n)} منتج، آخر سعر ${s.priced && Date.now() - Date.parse(s.priced) < 86400_000 ? clock(s.priced) : when(s.priced ?? s.at)}${status.took[k] ? `، أخذ ${num(status.took[k]!)} ث` : ''}` : s?.n ? `قُرئ جزء منه (${num(s.n)} منتج)، ويكمل في التحديث القادم` : 'لم يُقرأ بعد'}</small>
+              <small>{status.off.includes(k) ? 'متوقف' : BY_HAND.includes(k) ? 'موقعهم لا يسمح بالقراءة الآلية، تأخذ سعره بيدك من صفحة الصنف' : s?.at ? `${s.asks ? 'يسأل المتجر عن أصنافك فقط' : `${num(s.n)} منتج`}، آخر سعر ${s.priced && Date.now() - Date.parse(s.priced) < 86400_000 ? clock(s.priced) : when(s.priced ?? s.at)}${status.took[k] ? `، أخذ ${num(status.took[k]!)} ث` : ''}` : s?.n ? `قُرئ جزء منه (${num(s.n)} منتج)، ويكمل في التحديث القادم` : 'لم يُقرأ بعد'}</small>
               {t && <small data-dir={t.ok ? 'down' : 'up'}>{t.ok ? <><Check size={12} /> {t.message} خلال {num(t.ms)} مللي ثانية{t.price ? `، ${sar(t.price)} ر.س` : ''}</> : t.message}</small>}</span>
               <em>{num(kpis.hits[k])}<small>من أصنافك</small></em>
               <button type="button" className="tick" role="switch" aria-checked={!status.off.includes(k)} aria-label={`${STORES[k].name} يعمل`} onClick={() => count(k)}><Check size={16} /></button></li>

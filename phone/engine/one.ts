@@ -4,7 +4,7 @@ import { SHOW, type NameIndex } from '../catalog/match';
 import { Shop } from '../catalog/http';
 import { SOURCES } from '../catalog/stores';
 import { textAt } from '../catalog/pack';
-import { book, BY_CODE, BY_NAME, isPlaceholder, nothing, READ } from './book';
+import { ASKED, book, BY_CODE, BY_NAME, isPlaceholder, nothing, READ } from './book';
 import { openNames } from './names';
 import { LEFT, reprice, ShelfWriter } from './shelf';
 import { apply, state } from './sync';
@@ -72,11 +72,12 @@ async function newHere(i: number, k: StoreKey): Promise<boolean> {
   const { find } = SOURCES[k]!;
   if (!find || !book.code[i] || state.running) return false;
   const x = await find(new Shop(k, 1, undefined, 0, 3000, 1), book.ids[i]);
+  if (!x && !state.running) book.links[k].tried[i] = ASKED;
   if (!x || state.running) return false;
   const s = book.shelves[k];
   const w = new ShelfWriter(s);
   w.take([x]);
-  book.shelves[k] = w.finish(false, s.priced, s.since).shelf;
+  book.shelves[k] = w.finish(false, s.priced || new Date().toISOString(), s.since).shelf;
   book.linkCodes([k], i, i + 1);
   await book.saveShelf(k, true);
   return book.links[k].at[i] >= 0;
@@ -93,7 +94,7 @@ export async function look(i: number, stores: readonly StoreKey[] = READ, again 
   const one = async (k: StoreKey, first: Promise<unknown>): Promise<void> => {
     try {
       const s = book.shelves[k];
-      if (!s.n) { // this shop was never read on this phone
+      if (!s.n && (state.running || !book.asksOnly(k))) { // this shop was never read on this phone
         const src = SOURCES[k]!;
         if (!src.find || !book.code[i]) return; // nobody was asked, so nothing is said
         const x = await src.find(new Shop(k, 1, undefined, 0, 3000, 2), id);
