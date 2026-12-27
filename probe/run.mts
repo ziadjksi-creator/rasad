@@ -1,34 +1,14 @@
-import fs from 'node:fs';
-import { SOURCES, type Item, type Price } from './cat/stores.ts';
 import { Shop } from './cat/http.ts';
-import { algoliaInit } from './cat/algolia.ts';
-const all: Record<string, Item[]> = {};
-const pick=<T,>(a:T[],n:number)=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b.slice(0,n)};
-for (const [k, src] of Object.entries(SOURCES) as any) {
-  const t=Date.now(); const got=new Map<string,Item>(); let raw=0;
-  try {
-    const out=await src.read({shop:new Shop(k,src.parallel),since:null,take:(l:Item[])=>{raw+=l.length;for(const x of l)got.set(x.i,x)},known:()=>true,alias:()=>{},progress:()=>{}});
-    all[k]=[...got.values()];
-    console.log('READ',k,'expected',out.expected,'taken',raw,'distinct',got.size,'withcode',all[k].filter(x=>x.b?.length).length,'out',all[k].filter(x=>x.x).length,Math.round((Date.now()-t)/1000)+'s');
-    fs.writeFileSync(`out/${k}.dump`,JSON.stringify(all[k]));
-  } catch(e){console.log('READ',k,'FAILED',String(e).slice(0,300));all[k]=[...got.values()];continue}
-  const ask=src.prices??src.ask; const ids=pick(all[k],src.prices?1000:60).map(x=>x.i); const res:Price[]=[];
-  try{ await ask(new Shop(k,2),ids,(l:Price[])=>res.push(...l),()=>{});
-    const gone=res.filter(x=>!(x.p>0)); const diff=res.filter(x=>x.p>0&&Math.abs(x.p-got.get(x.i)!.p)>0.011); const xx=res.filter(x=>x.p>0&&!!x.x!==!!got.get(x.i)!.x);
-    console.log('PRICES',k,'asked',ids.length,'answered',res.length,'GONE',gone.length,'differ',diff.length,'stock differs',xx.length,JSON.stringify(gone.slice(0,3)),JSON.stringify(diff.slice(0,3).map(d=>[d,got.get(d.i)!.p])));
-  }catch(e){console.log('PRICES',k,'FAILED',String(e).slice(0,300))}
-}
-// barcodes other shops sell and this one is said not to have: asked of the shop's own search
-const bare=(s:string)=>s.replace(/^0+/,'');
-const cs=['daralamirat','niceone','careoutlet','whites','boots'];
-const has:any={};for(const k of cs)has[k]=new Set((all[k]||[]).flatMap(x=>x.b||[]).map(bare));
-const S:any=await import('./cat/stores.ts');
-const NICE={app:'E49BSRDT7I',key:'cd880ab2b70d0c7d0dc6c334a106ccde',index:'prod_products_data_web_replica'};
-for(const k of cs){
-  const miss=pick([...new Set(cs.filter(c=>c!==k).flatMap(c=>(all[c]||[]).flatMap(x=>x.b||[])))].filter(c=>c.length>=12&&!has[k].has(bare(c))),120); let n=0,err=0;const ex:any[]=[];
-  for(const c of miss){try{ let x:any=null;
-    if((SOURCES as any)[k].find) x=await (SOURCES as any)[k].find(new Shop(k,1,undefined,0,3000,2),c);
-    else {const a=k==='niceone'?NICE:S.BOOTS; const d:any=await new Shop(k,1,undefined,0,3000,2).json(`https://${a.app.toLowerCase()}-dsn.algolia.net/1/indexes/${a.index}/query`,algoliaInit(a,{query:c,hitsPerPage:3,typoTolerance:false})); const h=(d.hits||[]).find((h:any)=>JSON.stringify(h).includes(bare(c))); if(h)x={i:h.product_id??h.sku,n:h.ar?.name??h.title,p:h.price??h.final_price}}
-    if(x){n++;if(ex.length<4)ex.push([c,x.i,x.n,x.p,(all[k]||[]).some(y=>y.i===String(x.i))])} }catch(e){err++; if(err<3)console.log('  err',k,String(e).slice(0,160))}}
-  console.log('MISSED',k,'asked',miss.length,'really there',n,'errors',err,JSON.stringify(ex));
-}
+import { algoliaInit, type Index } from './cat/algolia.ts';
+import { NAHDI } from './cat/stores.ts';
+const DAR='https://api.lableb.com/v2/projects/salla_1945128061/indices/index/search/default?apikey=jaLzW7576005--A-8-Us-kWgIHki2sYR7YC1S&q=*';
+const sh=new Shop('dar',2); const page=async(u:string)=>{try{const r=await fetch(u,{headers:{'User-Agent':'RasadPriceApp/2.0 (personal price comparison)'},signal:AbortSignal.timeout(20000)});const t=await r.text();return {s:r.status,av:[...new Set([...t.matchAll(/schema\.org\/(InStock|OutOfStock|SoldOut|PreOrder|Discontinued)|"availability":\s*"([^"]+)"/g)].map(m=>m[1]??m[2]))].join(','),t}}catch(e){return{s:0,av:String(e).slice(0,60),t:''}}};
+const tally:any={};
+for(let skip=0;skip<27000;skip+=900){const d:any=await sh.json(`${DAR}&limit=100&filter=lang:ar&sort=updated_at%20desc&skip=${skip}`,{},30000);for(const h of d.response.results){const k=[h.status,h.is_available,h.stock_quantity===null?'null':h.stock_quantity===undefined?'undef':h.stock_quantity>0?'>0':h.stock_quantity].join('|');(tally[k]??=[]).push(h)}}
+console.log('DAR tally',JSON.stringify(Object.fromEntries(Object.entries(tally).map(([k,v]:any)=>[k,v.length]))));
+const first:any=Object.values(tally)[0];console.log('fields',Object.keys(first[0]).join(' '));
+for(const [k,v] of Object.entries(tally) as any)for(const h of v.filter((_:any,i:number)=>i%Math.max(1,Math.floor(v.length/9))===0).slice(0,9)){const p=await page(h.url);console.log('DAR',k,'| page',p.s,p.av,'| upd',h.updated_at,/نفدت الكمية|نفذت الكمية|out of stock/i.test(p.t),h.url.slice(0,110));await new Promise(r=>setTimeout(r,700))}
+for(const f of ['OOS','Regular']){const d:any=await new Shop('n',1).json(`https://${NAHDI.app.toLowerCase()}-dsn.algolia.net/1/indexes/${NAHDI.index}/query`,algoliaInit(NAHDI,{query:'شامبو',filters:`hidden_item:${f}`,hitsPerPage:12}));
+ if(f==='OOS')console.log('NAHDI fields',JSON.stringify(d.hits[0]).slice(0,2500));
+ for(const h of d.hits){const p=await page('https://www.nahdionline.com/ar-sa/pdp/'+h.sku);console.log('NAHDI',f,'in_stock',h.in_stock,'| page',p.s,p.av,p.t.length,h.name.slice(0,50));await new Promise(r=>setTimeout(r,900))}
+ const c:any=await new Shop('n',1).json(`https://${NAHDI.app.toLowerCase()}-dsn.algolia.net/1/indexes/${NAHDI.index}/query`,algoliaInit(NAHDI,{query:'',hitsPerPage:0,facets:['*'],maxValuesPerFacet:6}));if(f==='OOS')console.log('FACETS',JSON.stringify(c.facets).slice(0,2500));}
