@@ -113,6 +113,13 @@ export async function exportExcel(body: { ids?: string[]; query?: unknown; name?
   await saveFile(`rasad-${new Date().toLocaleDateString('en-CA')}.xlsx`, r.blob);
 }
 
+/** One shop's whole catalogue. A shop that was only asked about his items is read from end to end first. */
+export async function exportShop(store: string): Promise<void> {
+  const r = await ask('POST', '/api/shop-export', { store });
+  if (!r.blob) throw new Error((r.body as { error?: string })?.error || 'تعذر عمل الملف');
+  await saveFile(`rasad-${store}-${new Date().toLocaleDateString('en-CA')}.xlsx`, r.blob);
+}
+
 export interface Brought { added: number; total: number; own: number; stock: number; broken: number; odd: number }
 /** Reading a file of any size happens in a thread of its own; the engine takes the result from the phone's storage. */
 export function readFile(file: File, mode: 'merge' | 'replace', progress: (share: number) => void): Promise<Brought> {

@@ -5,9 +5,9 @@ import type { Auto } from '../engine/auto';
 import type { Kpis } from '../engine/book';
 import { toast } from '../toast';
 import { BY_HAND, STORE_KEYS, STORES, type StoreKey } from '../types';
-import { api, buzz, changed, clock, num, sar, useLayer, when } from './bridge';
+import { api, buzz, changed, clock, exportShop, num, sar, useLayer, when } from './bridge';
 import { Avatar, UpdateCard } from './Home';
-import { Check, Clock, Loader2, RefreshCw, Zap } from './icons';
+import { Check, Clock, FileSpreadsheet, Loader2, RefreshCw, Zap } from './icons';
 
 interface Test { store: StoreKey; ok: boolean; ms: number; title: string | null; price: number | null; message: string }
 const EVERY: [Auto['every'], string][] = [['daily', 'كل يوم'], ['12h', 'كل 12 ساعة'], ['6h', 'كل 6 ساعات'], ['off', 'يدوي فقط']];
@@ -15,6 +15,7 @@ export function StoresScreen({ status, kpis, poke, onClose, background }: { stat
   useLayer(onClose);
   const [tests, setTests] = useState<Test[] | null>(null);
   const [testing, setTesting] = useState(false);
+  const [saving, setSaving] = useState<StoreKey | null>(null);
   const { auto } = status;
   const set = (p: Partial<Auto>): void => { buzz(6); void api('/api/auto', p).then(() => { poke(); dispatchEvent(new Event('rasad:auto')); }).catch((e: Error) => toast(e.message)); };
   const count = (k: StoreKey): void => {
@@ -27,6 +28,12 @@ export function StoresScreen({ status, kpis, poke, onClose, background }: { stat
   const test = async (): Promise<void> => {
     setTesting(true);
     try { setTests((await api<{ results: Test[] }>('/api/test', {})).results); } catch (e) { toast((e as Error).message); } finally { setTesting(false); }
+  };
+  const download = async (k: StoreKey): Promise<void> => {
+    buzz(6);
+    setSaving(k);
+    if (!status.shelves[k]?.at || status.shelves[k]?.asks) toast(`بيقرا كتالوج ${STORES[k].name} كله، ممكن ياخد دقايق`);
+    try { await exportShop(k); } catch (e) { toast((e as Error).message); } finally { setSaving(null); }
   };
   return (
     <div className="screen" role="region" aria-label="المتاجر والتحديث">
@@ -49,7 +56,13 @@ export function StoresScreen({ status, kpis, poke, onClose, background }: { stat
         })}</ul>
         <button type="button" className="plain" disabled={testing} onClick={() => void test()}>{testing ? <Loader2 size={17} className="spin" /> : <Zap size={17} />}اختبار الاتصال</button>
         <button type="button" className="plain" disabled={status.running} onClick={() => update('full')}><RefreshCw size={17} />اقرأ كل المتاجر من جديد</button>
-        <p className="note">بالباركود: دار الأميرات، نايس ون، أوت لت، وايتس، بوتس. وبالاسم: النهدي والمتحدة وليمون، لأنها لا تعرض الباركود.</p>
+        <p className="note">بالباركود: دار الأميرات، نايس ون، أوت لت، وايتس، بوتس، بدر العالمية. وبالاسم: النهدي والمتحدة وليمون، لأنها لا تعرض الباركود.</p>
+      </section>
+      <section className="card">
+        <h3><FileSpreadsheet size={17} /> تحميل كل أصناف متجر Excel</h3>
+        <p>كل المنتجات اللي المتجر بيبيعها: الباركود والاسم والماركة والسعر والخصم والتوفر ورابط المنتج.</p>
+        <div className="chips">{STORE_KEYS.filter((k) => !BY_HAND.includes(k) && status.shelves[k]).map((k) => (
+          <button key={k} type="button" disabled={saving !== null} aria-label={`تحميل أصناف ${STORES[k].name} Excel`} onClick={() => void download(k)}>{saving === k ? <Loader2 size={15} className="spin" /> : <FileSpreadsheet size={15} />} {STORES[k].name}</button>))}</div>
       </section>
       <section className="card">
         <h3><Clock size={17} /> التحديث التلقائي</h3>

@@ -279,6 +279,24 @@ const sheet = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets['ال�
 const mine = sheet.find((r) => r['الباركود / Barcode'] === LOREAL.code)!;
 assert.deepEqual([mine['سعري / My price'], mine['أقل سعر / Lowest'], mine['المتجر / Store']], [19.95, 8.5, 'سيفورا']);
 
+// One shop's whole catalogue as Excel, from the stores screen: every product it sells, not only his items
+{
+  await page.getByRole('button', { name: 'المزيد' }).tap();
+  await page.locator('.menu').getByRole('button', { name: /المتاجر والتحديث/ }).tap();
+  const got = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'تحميل أصناف بدر العالمية Excel' }).tap();
+  const book2 = XLSX.read(fs.readFileSync(await (await got).path()));
+  assert.deepEqual(book2.SheetNames, ['بدر العالمية']);
+  const list = XLSX.utils.sheet_to_json<Record<string, unknown>>(book2.Sheets['بدر العالمية'], { range: 'B5:J2000' }).filter((r) => r['المنتج / Product']);
+  const all = shops.goods.bader!;
+  assert.equal(list.length, all.length);
+  const one = all[3];
+  const row = list.find((r) => r['الباركود / Barcode'] === one.b![0])!;
+  assert.deepEqual([row['المنتج / Product'], row['السعر / Price'], row['متوفر / In stock'], row['رابط المنتج / Product page']], [one.n, one.p, one.x ? 'لا' : 'نعم', `https://bader-intl.com/ar/p${one.i}`]);
+  assert.equal(list.filter((r) => r['متوفر / In stock'] === 'لا').length, all.filter((x) => x.x).length);
+  await back();
+}
+
 // --- 2.0.14: what the trial with twenty kinds of users asked for
 const home = page.getByRole('searchbox', { name: 'بحث في القائمة' });
 const total = async (q: string): Promise<number> => (await ask('/api/list', { query: { q }, size: 1 })).total;

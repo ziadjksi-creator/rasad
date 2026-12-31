@@ -297,6 +297,12 @@ export async function api(method: string, path: string, body: any): Promise<Answ
     case 'GET /api/own': return ownPage((p.get('tab') || 'above') as Tab, Number(p.get('from')) || 0, Math.min(200, Number(p.get('size')) || 60), p.get('stock') === '1');
     case 'GET /api/own/item': { const i = book.find(p.get('id') || ''); return { ...(await ownStatus()), row: i < 0 || !(await book.loadOwn()) ? null : await compare(i) }; }
     case 'POST /api/own': if (typeof body?.vat === 'boolean') await setVat(body.vat); return ownStatus();
+    case 'POST /api/shop-export': {
+      const k = body?.store as StoreKey;
+      if (!READ.includes(k)) throw new Error('المتجر ده بيتاخد سعره باليد، ومالوش كتالوج يتحمّل');
+      const { shopWorkbook } = await import('./shop-excel');
+      return shopWorkbook(k);
+    }
     case 'POST /api/export': {
       const { workbook } = await import('./excel');
       const items = body?.ids ? body.ids.map((id: string) => book.find(id)).filter((i: number) => i >= 0) : [...pick(body?.query ?? {})];
