@@ -1,0 +1,19 @@
+sample 60 ["3401321229601"]
+asked 9 found 18 missing 
+with lang 9
+nice "8809447251394,8809447256221"
+  isbn : 0
+  isbn = Error: x: HTTP 400 {"status":400,"message":"Filters: Unexpected token string(8809447251394
+  barcodes : 0
+  barcodes = Error: x: HTTP 400 {"status":400,"message":"Filters: Unexpected token string(8809447251394
+  sku : 0
+  sku = Error: x: HTTP 400 {"status":400,"message":"Filters: Unexpected token string(AA-01.006) ex
+  product_id : 1
+  product_id = 1
+  plain query 0
+boots 5045099479981
+  attr_aims_barcode : 0
+  attr_aims_barcode = 1
+  sku : 1
+  sku = 0
+  plain query 0
