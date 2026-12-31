@@ -12,7 +12,7 @@ const GATE = process.argv.includes('gate');
 const a = await openApp(town());
 const { page, ask, shot, back, shops } = a;
 const prices = (r: any): Record<string, number | null> => Object.fromEntries(Object.values(r.stores as Record<string, any>).map((s) => [s.store, s.found ? s.price : null]));
-const EXPECTED = { daralamirat: 13.57, niceone: 15, nahdi: 18.95, careoutlet: 13.8, whites: 24.27, united: 21.16, lemon: 22, boots: null, dawaa: null, sephora: null, amazon: null, noon: null };
+const EXPECTED = { daralamirat: 13.57, niceone: 15, nahdi: 18.95, careoutlet: 13.8, whites: 24.27, united: 21.16, lemon: 22, boots: null, dawaa: null, sephora: null, amazon: null, noon: null, bader: null };
 const noSideScroll = async (where: string): Promise<void> => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `sideways scroll: ${where}`);
 const done = async (): Promise<never> => {
   assert.deepEqual(a.errors, []);

@@ -238,13 +238,15 @@ const whites: Source = {
 export const AGENT = 'https://raw.githubusercontent.com/ziadjksi-creator/rasad/refs/heads/v2/agent.json';
 const UCP = 'https://care-outlet.com/api/v1/ucp/catalog';
 export const CARE = `${UCP}/search`;
-export interface UcpProduct { id: string; handle?: string; title?: string; url?: string; media?: { url?: string }[]; variants?: { id: string; sku?: string; title?: string; price?: { amount?: number }; list_price?: { amount?: number }; availability?: { available?: boolean } }[] }
-interface UcpAnswer { products?: UcpProduct[]; pagination?: { has_next_page?: boolean; cursor?: string; total_count?: number } }
+export interface UcpProduct { id: string; handle?: string; title?: string; url?: string; brand?: { name?: string }; media?: { url?: string }[]; variants?: { id: string; sku?: string; title?: string; price?: { amount?: number }; list_price?: { amount?: number }; availability?: { available?: boolean } }[] }
+interface UcpAnswer { products?: UcpProduct[]; pagination?: { has_next_page?: boolean; cursor?: string; total_count?: number }; next_cursor?: string }
 export const ucpInit = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'UCP-Agent': `profile="${AGENT}"` }, body: JSON.stringify(body) });
-export const careItems = (list: UcpProduct[]): Item[] => list.flatMap((p) => (p.variants || []).map((v) => item({
-  i: v.id, n: clean(p.variants!.length > 1 && v.title && !clean(p.title).includes(clean(v.title)) ? `${p.title} ${v.title}` : p.title), p: money((v.price?.amount ?? 0) / 100), o: money((v.list_price?.amount ?? 0) / 100),
-  x: v.availability?.available === false ? 1 : undefined, b: codesOf(v.sku), u: p.handle ? encodeURIComponent(p.handle) : after('https://care-outlet.com/products/', p.url?.split('?')[0]), m: after('https://media.zid.store/', p.media?.[0]?.url?.replace(/^https:\/\/img\.zid\.store\/img\/[^/]*\//, '')),
+/** One product of a UCP catalogue as the shop's own pages show it: `page` and `image` start its addresses. */
+const ucpItems = (list: UcpProduct[], page: string, image: string, brand: boolean, trim: (u: string) => string = (u) => u): Item[] => list.flatMap((p) => (p.variants || []).map((v) => item({
+  i: v.id, n: clean((p.variants || []).length > 1 && v.title && !clean(p.title).includes(clean(v.title)) ? `${p.title} ${v.title}` : p.title), g: brand ? clean(p.brand?.name) : undefined, p: money((v.price?.amount ?? 0) / 100), o: money((v.list_price?.amount ?? 0) / 100),
+  x: v.availability?.available === false ? 1 : undefined, b: codesOf(v.sku), u: p.handle ? encodeURIComponent(p.handle) : after(page, p.url?.split('?')[0]), m: after(image, trim(p.media?.[0]?.url ?? '')),
 }))).filter(good);
+export const careItems = (list: UcpProduct[]): Item[] => ucpItems(list, 'https://care-outlet.com/products/', 'https://media.zid.store/', false, (u) => u.replace(/^https:\/\/img\.zid\.store\/img\/[^/]*\//, ''));
 const care: Source = {
   codes: true, parallel: 4, page: 'https://care-outlet.com/products/', image: 'https://media.zid.store/',
   async read({ shop, take, progress }) {
@@ -280,6 +282,45 @@ const care: Source = {
   },
   quick: 8,
   seek: (shop, codes, take, progress) => inParts(codes, 1, 8, async ([code]) => careItems((await shop.json<UcpAnswer>(CARE, ucpInit({ query: code, pagination: { limit: 5 } }), 15_000)).products || []), take, progress),
+};
+
+// --- Bader International (Salla): the same kind of interface for shopping agents, published by the shop ----
+// https://bader-intl.com/agents.md: fifteen products a page, the next page by the cursor of the one before
+export const BADER = 'https://bader-intl.com/_app/ucp/catalog';
+const BADER_PAGE = 'https://bader-intl.com/ar/';
+const BADER_IMAGE = 'https://cdn.salla.sa/Rvrqw/';
+export const baderItems = (list: UcpProduct[]): Item[] => ucpItems(list, BADER_PAGE, BADER_IMAGE, true);
+const baderAsk = async (shop: Shop, body: unknown, timeout = 20_000): Promise<UcpAnswer> => shop.json<UcpAnswer>(`${BADER}/search`, ucpInit(body), timeout);
+const bader: Source = {
+  codes: true, parallel: 1, page: BADER_PAGE, image: BADER_IMAGE,
+  async read({ shop, take, progress }) {
+    let cursor: string | undefined;
+    let pages = 0;
+    const seen = new Set<string>();
+    do {
+      const d = await baderAsk(shop, cursor ? { pagination: { cursor } } : {}, 45_000);
+      const list = d.products || [];
+      // A cursor that gives back what was already read would go round for ever
+      if (!list.length || list.every((p) => seen.has(p.id))) break;
+      list.forEach((p) => seen.add(p.id));
+      take(baderItems(list));
+      cursor = d.next_cursor || d.pagination?.cursor;
+      // About 4,000 products: some 270 pages
+      progress(Math.min(0.99, ++pages / 280));
+    } while (cursor && pages < 3000);
+    return { whole: !cursor, expected: seen.size };
+  },
+  async ask(shop, ids, take) {
+    await each(Array.from({ length: Math.ceil(ids.length / 10) }, (_, i) => ids.slice(i * 10, i * 10 + 10)), 2, async (part) => {
+      const got = new Map(baderItems((await shop.json<UcpAnswer>(`${BADER}/lookup`, ucpInit({ ids: part }), 20_000)).products || []).map((x) => [x.i, x]));
+      take(part.map((i) => { const x = got.get(i); return x ? asPrice(i, x.p, x.o ?? 0, Boolean(x.x)) : { i, p: 0 }; }));
+    });
+  },
+  async find(shop, code) {
+    return baderItems((await baderAsk(shop, { query: code, pagination: { limit: 5 } }, 9000)).products || []).find((x) => sameCode(x.b, code)) ?? null;
+  },
+  quick: 3,
+  seek: (shop, codes, take, progress) => inParts(codes, 1, 3, async ([code]) => baderItems((await baderAsk(shop, { query: code, pagination: { limit: 5 } }, 15_000)).products || []), take, progress),
 };
 
 // --- Lemon Pharmacy ---------------------------------------------------------------------------------
@@ -334,4 +375,4 @@ const boots: Source = {
     algoliaInit(BOOTS, { query: '', filters: part.map((c) => `attr_aims_barcode=${Number(c)}`).join(' OR '), hitsPerPage: 200, attributesToRetrieve: BOOTS_FIELDS, attributesToHighlight: [] }), 20_000)).hits?.map(bootsItem) ?? [], take, progress),
 };
 
-export const SOURCES: Partial<Record<StoreKey, Source>> = { daralamirat: dar, niceone: nice, nahdi, careoutlet: care, whites, united, lemon, boots };
+export const SOURCES: Partial<Record<StoreKey, Source>> = { daralamirat: dar, niceone: nice, nahdi, careoutlet: care, whites, united, lemon, boots, bader };

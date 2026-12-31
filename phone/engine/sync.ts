@@ -42,7 +42,7 @@ export async function loadSync(): Promise<void> {
   state.took = kept.took ?? {};
 }
 /** The slowest keeps one of the two lanes to itself; in the other the quick ones come first, so prices show within seconds. */
-export const ORDER: StoreKey[] = ['careoutlet', 'boots', 'lemon', 'whites', 'daralamirat', 'niceone', 'united', 'nahdi'];
+export const ORDER: StoreKey[] = ['careoutlet', 'bader', 'boots', 'lemon', 'whites', 'daralamirat', 'niceone', 'united', 'nahdi'];
 /** Those he has turned on. */
 const wanted = (list: StoreKey[]): StoreKey[] => list.filter((k) => !book.off.has(k));
 /** A shop is read from end to end this often, to find what is new in it; in between only prices are asked. */

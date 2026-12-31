@@ -1,4 +1,4 @@
-/** Stand-ins for the eight shops: they answer the same questions in the same shapes, from lists of products. */
+/** Stand-ins for the nine shops: they answer the same questions in the same shapes, from lists of products. */
 import type { Item } from '../phone/catalog/stores';
 import type { StoreKey } from '../phone/types';
 
@@ -79,6 +79,16 @@ export class Shops {
       const page = Number(d.pagination?.cursor || 1);
       return ok({ pagination: { total_count: got.length }, products: got.slice((page - 1) * 100, page * 100).map((x) => ({ id: x.i, title: x.n, handle: x.u, variants: [{ id: x.i, sku: x.b?.[0], price: { amount: Math.round(x.p * 100) }, list_price: { amount: Math.round((x.o ?? x.p) * 100) }, availability: { available: !x.x } }] })) });
     }
+    if (url.hostname === 'bader-intl.com') {
+      if (!enter('bader')) return closed;
+      const d = JSON.parse(body || '{}');
+      const all = this.list('bader');
+      // Fifteen a page whatever is asked, like the shop itself; the cursor names the next page
+      const got = d.ids ? all.filter((x) => d.ids.includes(x.i)) : d.query ? all.filter((x) => x.b?.includes(d.query)) : all;
+      const page = Number(d.pagination?.cursor || 1);
+      const more = !d.ids && page * 15 < got.length;
+      return ok({ products: (d.ids ? got : got.slice((page - 1) * 15, page * 15)).map((x) => ({ id: x.i, title: x.n, brand: { name: x.g }, url: `https://bader-intl.com/ar/${x.u ?? `p${x.i}`}`, variants: [{ id: x.i, sku: x.b?.[0], price: { amount: Math.round(x.p * 100) }, availability: { available: !x.x } }] })), ...(more ? { next_cursor: String(page + 1) } : {}) });
+    }
     return null;
   }
 }
@@ -116,6 +126,7 @@ export function town(): Shops {
     put('nahdi', { i: String(100000000 + n), n: t.ar, g: t.brand, p: at(3.25), x: i % 11 === 0 ? 1 : undefined });
     if (i % 6) put('united', { i: String(200000 + n), n: t.ar, a: t.en, g: t.brand, p: at(1.75) });
     if (i % 4 === 1) put('lemon', { i: String(i + 1), n: t.ar, a: t.en, g: t.brand, p: at(4) });
+    if (i % 3 === 2) put('bader', { i: String(5000 + n), n: t.ar, g: t.brand, p: at(-1.25), b: [t.code], x: i % 13 === 2 ? 1 : undefined });
   });
   return new Shops(g, Object.fromEntries([['100009001', LOREAL.en], ...TOWN.map((t, i): [string, string] => [String(100001000 + i), t.en])]));
 }

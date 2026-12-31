@@ -56,3 +56,28 @@ test('Al-Nahdi "OOS" can be bought, and Dar Al Amirat goes by its status', async
     assert.deepEqual(got.map((x) => [x.i, x.x]), [['7', undefined], ['sale', undefined], ['out', 1], ['hidden', 1]]);
   } finally { globalThis.fetch = was; }
 });
+
+test('Bader International: VAT-inclusive prices, barcode, its own page, every page of fifteen and no more', async () => {
+  const was = globalThis.fetch;
+  const asked: string[] = [];
+  const product = (n: number) => ({ id: String(n), title: `منتج ${n} - 150 مل`, brand: { name: 'ريكسونا REXONA' }, url: `https://bader-intl.com/ar/منتج-${n}/p${n}`,
+    media: [{ url: `https://cdn.salla.sa/Rvrqw/${n}.png` }], variants: [{ id: String(n), sku: String(6281006623500 + n), price: { amount: 1525 }, availability: { available: n !== 3 } }] });
+  globalThis.fetch = (async (_u: string, init: RequestInit) => {
+    const d = JSON.parse(String(init.body));
+    asked.push(d.pagination?.cursor ?? '-');
+    const page = Number(d.pagination?.cursor || 1);
+    // Like the shop: fifteen a page, and no cursor after the last
+    return new Response(JSON.stringify({ products: Array.from({ length: page < 3 ? 15 : 4 }, (_, k) => product((page - 1) * 15 + k + 1)), ...(page < 3 ? { next_cursor: String(page + 1) } : {}) }));
+  }) as typeof fetch;
+  try {
+    const { SOURCES } = await import('../phone/catalog/stores');
+    const { Shop } = await import('../phone/catalog/http');
+    const items: Item[] = [];
+    const out = await SOURCES.bader!.read({ shop: new Shop('t', 1, undefined, 0), since: null, take: (l) => items.push(...l), known: () => true, alias: () => undefined, progress: () => undefined });
+    assert.equal(items.length, 34);
+    assert.deepEqual(asked, ['-', '2', '3']);
+    assert.deepEqual(out, { whole: true, expected: 34 });
+    assert.deepEqual(items[0], { i: '1', n: 'منتج 1 - 150 مل', g: 'ريكسونا REXONA', p: 15.25, b: ['6281006623501'], u: 'منتج-1/p1', m: '1.png' });
+    assert.equal(items[2].x, 1);
+  } finally { globalThis.fetch = was; }
+});

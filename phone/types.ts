@@ -1,5 +1,5 @@
-export type StoreKey = 'daralamirat' | 'niceone' | 'nahdi' | 'careoutlet' | 'whites' | 'united' | 'lemon' | 'boots' | 'dawaa' | 'sephora' | 'amazon' | 'noon';
-export const STORE_KEYS: StoreKey[] = ['daralamirat', 'niceone', 'nahdi', 'careoutlet', 'whites', 'united', 'lemon', 'boots', 'dawaa', 'sephora', 'amazon', 'noon'];
+export type StoreKey = 'daralamirat' | 'niceone' | 'nahdi' | 'careoutlet' | 'whites' | 'united' | 'lemon' | 'boots' | 'dawaa' | 'sephora' | 'amazon' | 'noon' | 'bader';
+export const STORE_KEYS: StoreKey[] = ['daralamirat', 'niceone', 'nahdi', 'careoutlet', 'whites', 'united', 'lemon', 'boots', 'dawaa', 'sephora', 'amazon', 'noon', 'bader'];
 /** These shops let no program in: the user opens their page himself and takes the price from it. New shops go last: saved changes keep a shop by its place. */
 export const BY_HAND: StoreKey[] = ['dawaa', 'sephora', 'amazon', 'noon'];
 export const STORES: Record<StoreKey, { name: string; color: string; letter: string; site: string }> = {
@@ -15,6 +15,7 @@ export const STORES: Record<StoreKey, { name: string; color: string; letter: str
   sephora: { name: 'سيفورا', color: '#111827', letter: 'س', site: 'sephora.me' },
   amazon: { name: 'أمازون', color: '#C2410C', letter: 'ز', site: 'amazon.sa' },
   noon: { name: 'نون', color: '#854D0E', letter: 'و', site: 'noon.com' },
+  bader: { name: 'بدر العالمية', color: '#9F1239', letter: 'ر', site: 'bader-intl.com' },
 };
 
 export interface ProductItem { /** barcode */ id: string; name: string; brand: string; category: string; size: string }
